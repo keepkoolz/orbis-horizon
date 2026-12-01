@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.logging.Level;
 
 /**
- * Pure rule of the steamboat paddle wheels and of the shuttle's single propeller: which spin each wheel (or the propeller) wants, the animation names, and when a
+ * Pure rule of the steamboat paddle wheels and of the single propeller of the small boats: which spin each wheel (or the propeller) wants, the animation names, and when a
  * spin change may be applied (at the end of the current cycle, where the wheel looks like at frame 0).
  * The animation names and frame counts must stay equal to WHEEL_SPINS and WHEEL_STEP_DEG of scripts/prefab_to_model.py.
  */
@@ -98,8 +98,8 @@ final class PaddleWheels {
     }
 
     /**
-     * Wanted spin of the single propeller of the shuttle: forward at full speed while moving ahead (turning or not), slowly astern
-     * when reversing, slowly forward when it only turns in place, else still. A sideways slide is set by the caller (slideWheels).
+     * Wanted spin of the single propeller of a small boat: forward at full speed while moving ahead (turning or not), slowly astern
+     * when reversing, slowly forward when it only turns in place, else still. A back-off slide is set by the caller (slideWheels).
      */
     static Spin propellerFor(boolean moving, boolean reversing, int turnDir) {
         if (moving) {
@@ -114,7 +114,7 @@ final class PaddleWheels {
         return suffix == null ? null : prefix + "_" + suffix;
     }
 
-    /** The shuttle slides sideways in or out of its berth: both wheels turn slowly forward, whatever the slide direction. */
+    /** The boat slides in a back-off: both wheels turn slowly forward, whatever the slide direction. */
     static Spin[] slideWheels() {
         return new Spin[]{Spin.FWD_SLOW, Spin.FWD_SLOW};
     }
@@ -127,7 +127,7 @@ final class PaddleWheels {
 
     /**
      * The wheels stay still: off, landing, or (for a ship that burns fuel) dry, without engines or without a pilot. A fuelless
-     * ship (the maritime shuttle) has no engines and no pilot but its wheels follow its movement. A ship sailed by the autopilot
+     * ship has no engines and no pilot but its wheels follow its movement. A ship sailed by the autopilot
      * (a steamboat voyage with the NPC pilot: no player pilot) counts as piloted.
      */
     static boolean still(boolean dry, boolean off, boolean landing, boolean hasEngines, boolean pilotless, boolean fuelless,

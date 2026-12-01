@@ -4,5 +4,6 @@
       "SpawnerId": "Orbis_Chimney_Smoke_Main"
     }
   ],
-  "CullDistance": 300
+  "CullDistance": 300,
+  "IsImportant": true
 }

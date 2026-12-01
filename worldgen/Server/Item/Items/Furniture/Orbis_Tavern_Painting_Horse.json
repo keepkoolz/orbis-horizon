@@ -1,0 +1,63 @@
+{
+  "TranslationProperties": {
+    "Name": "server.orbis_horizon.items.orbis_tavern_painting_horse.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Orbis_Tavern_Painting_Horse.png",
+  "Categories": [
+    "Furniture.Signs"
+  ],
+  "PlayerAnimationsId": "Block",
+  "IconProperties": {
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Scale": 0.68,
+    "Translation": [
+      8.5,
+      -19.700001
+    ]
+  },
+  "BlockType": {
+    "BlockParticleSetId": "Wood",
+    "BlockSoundSetId": "Wood",
+    "PhysicalMaterialId": "Wood",
+    "CustomModel": "Blocks/Decorative_Sets/Tavern/Orbis_Tavern_Painting.blockymodel",
+    "CustomModelScale": 1,
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Decorative_Sets/Tavern/Orbis_Tavern_Painting_Horse.png",
+        "Weight": 1
+      }
+    ],
+    "DrawType": "Model",
+    "Gathering": {
+      "Soft": {
+        "IsWeaponBreakable": false
+      }
+    },
+    "HitboxType": "Painting",
+    "Material": "Solid",
+    "Opacity": "Transparent",
+    "ParticleColor": "#543022",
+    "Support": {
+      "North": [
+        {
+          "FaceType": "Full"
+        }
+      ]
+    },
+    "VariantRotation": "NESW",
+    "TextureComputedColor": "#4F3A29"
+  },
+  "ItemSoundSetId": "ISS_Blocks_Wood",
+  "Tags": {
+    "Type": [
+      "Furniture"
+    ],
+    "Family": [
+      "Tavern"
+    ]
+  }
+}

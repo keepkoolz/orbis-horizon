@@ -24,7 +24,24 @@ final class TransitUiTexts {
         cmd.set("#HireButton.Text", m("crew.hire"));
         cmd.set("#RecallButton.Text", m("crew.recall"));
         cmd.set("#ContractButton.Text", m("contract.buy"));
-        cmd.set("#ArrivalButton.Text", m("dest.arrivalButton"));
+        cmd.set("#ContractPrice.Text", m("contract.price")
+                .param("essence", TransitSettings.contractEssences())
+                .param("concentrated", TransitSettings.contractConcentrated()));
+        cmd.set("#HirePrice.Text", m("crew.hirePrice")
+                .param("gold", PilotContract.PRICE.get(PilotContract.GOLD))
+                .param("silver", PilotContract.PRICE.get(PilotContract.SILVER))
+                .param("essence", PilotContract.PRICE.get(PilotContract.ESSENCE)));
+    }
+
+    static void skiffRental(UICommandBuilder cmd, String masterTitleKey) {
+        cmd.set("#TitleText.Text", m(masterTitleKey));
+        cmd.set("#Heading.Text", m("skiff.rental.title"));
+        cmd.set("#FarePrice.Text", m(TransitSettings.fareEnabled() ? "fare.price" : "fare.free"));
+        cmd.set("#Warning.Text", m("skiff.rental.warning"));
+        cmd.set("#RentButton.Text", m("skiff.rental.rent"));
+        cmd.set("#HireButton.Text", m("crew.hire"));
+        cmd.set("#ContractButton.Text", m("contract.buy"));
+        cmd.set("#CloseButton.Text", m("close"));
         cmd.set("#ContractPrice.Text", m("contract.price")
                 .param("essence", TransitSettings.contractEssences())
                 .param("concentrated", TransitSettings.contractConcentrated()));

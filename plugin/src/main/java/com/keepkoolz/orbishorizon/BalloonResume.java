@@ -50,7 +50,8 @@ final class BalloonResume {
     /** A flight read back from disk. */
     record Record(UUID pilot, String world, Deployables.Kind kind, Vector3i origin, Rotation rotation, UUID balloon,
                   BurnerFuel burner, BalloonCargo cargo, List<Seated> passengers, List<CageAnimals.Animal> animals,
-                  String transitFrom, String transitTo, int cageDescent, int cageHomeY, Ownership ownership, CrewRecord crew, SkyLog sky, RecallState.Saved recall) {
+                  String transitFrom, String transitTo, int cageDescent, int cageHomeY, Ownership ownership, CrewRecord crew, SkyLog sky, RecallState.Saved recall,
+                  List<Vector3i> transitVia, int transitViaIndex) {
         /** A transit flight: nothing is placed on resume, only the passengers are set down at the destination station. */
         boolean transit() {
             return transitFrom != null;
@@ -62,12 +63,12 @@ final class BalloonResume {
                 return this;
             }
             return new Record(pilot, world, kind, new Vector3i((int) Math.floor(recall.retreatX()), origin.y, (int) Math.floor(recall.retreatZ())),
-                    rotation, balloon, burner, cargo, passengers, animals, transitFrom, transitTo, cageDescent, cageHomeY, ownership, crew, sky, recall);
+                    rotation, balloon, burner, cargo, passengers, animals, transitFrom, transitTo, cageDescent, cageHomeY, ownership, crew, sky, recall, transitVia, transitViaIndex);
         }
 
         /** the same record with the origin moved vertically (resume of a pose outside the height range). */
         Record shiftedBy(int dy) {
-            return new Record(pilot, world, kind, new Vector3i(origin).add(0, dy, 0), rotation, balloon, burner, cargo, passengers, animals, transitFrom, transitTo, cageDescent, cageHomeY, ownership, crew, sky, recall);
+            return new Record(pilot, world, kind, new Vector3i(origin).add(0, dy, 0), rotation, balloon, burner, cargo, passengers, animals, transitFrom, transitTo, cageDescent, cageHomeY, ownership, crew, sky, recall, transitVia, transitViaIndex);
         }
     }
 
@@ -118,6 +119,7 @@ final class BalloonResume {
                 if (f.transit.to != null) {
                     doc.put("transitTo", new BsonString(f.transit.to));
                 }
+                putVia(doc, f.transit.via, f.transit.viaIndex);
             }
             doc.put("savedAtMs", new org.bson.BsonInt64(System.currentTimeMillis()));
             // seated passengers (uuid and stool cell), to put them back down if the resume happens.
@@ -204,6 +206,47 @@ final class BalloonResume {
         }
     }
 
+    /** Writes the stations a route flight still had to fly over (origins) and the next one. No key when there is none. */
+    static void putVia(BsonDocument doc, List<Vector3i> via, int viaIndex) {
+        if (via.isEmpty()) {
+            return;
+        }
+        BsonArray arr = new BsonArray();
+        for (Vector3i c : via) {
+            arr.add(new BsonArray(List.of(new BsonInt32(c.x), new BsonInt32(c.y), new BsonInt32(c.z))));
+        }
+        doc.put("transitVia", arr);
+        doc.put("transitViaIndex", new BsonInt32(viaIndex));
+    }
+
+    /** The "transitVia" key, empty if absent or malformed (an older file, or an ordinary flight). */
+    static List<Vector3i> viaFromBson(BsonDocument doc) {
+        List<Vector3i> out = new ArrayList<>();
+        try {
+            if (doc.containsKey("transitVia") && doc.get("transitVia").isArray()) {
+                for (org.bson.BsonValue v : doc.getArray("transitVia")) {
+                    BsonArray c = v.asArray();
+                    if (c.size() != 3) {
+                        return List.of();
+                    }
+                    out.add(new Vector3i(c.get(0).asNumber().intValue(), c.get(1).asNumber().intValue(), c.get(2).asNumber().intValue()));
+                }
+            }
+        } catch (RuntimeException e) {
+            return List.of();
+        }
+        return List.copyOf(out);
+    }
+
+    /** The "transitViaIndex" key, 0 if absent or malformed. */
+    static int viaIndexFromBson(BsonDocument doc) {
+        try {
+            return doc.containsKey("transitViaIndex") ? Math.max(0, doc.getNumber("transitViaIndex").intValue()) : 0;
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
     /** The "recall" key of a resume file, null if absent (a flight that holds no quay, or an older file). */
     static RecallState.Saved recallFromBson(BsonDocument doc) {
         return doc.containsKey("recall") && doc.get("recall").isDocument() ? RecallState.Saved.fromBson(doc.getDocument("recall")) : null;
@@ -267,7 +310,7 @@ final class BalloonResume {
                         Ownership.readFrom(doc),
                         doc.containsKey("crew") ? crewFromBson(doc.get("crew").isDocument() ? doc.getDocument("crew") : null) : null,
                         doc.containsKey("sky") ? SkyLog.fromBson(doc.getDocument("sky")) : null,
-                        recallFromBson(doc)));
+                        recallFromBson(doc), viaFromBson(doc), viaIndexFromBson(doc)));
             } catch (IOException | RuntimeException e) {
                 LOGGER.at(Level.SEVERE).withCause(e).log("Resume file unreadable: %s", p);
                 try {
@@ -306,19 +349,6 @@ final class BalloonResume {
             Files.writeString(strandedFile(player), doc.toJson(), StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Resume position of passenger %s not written", player);
-        }
-    }
-
-    /** Deletes the player's resume position (a boarding safety entry that is no longer needed). Never throws. */
-    static synchronized void deleteStranded(UUID player) {
-        Path d = strandedDir;
-        if (d == null) {
-            return;
-        }
-        try {
-            Files.deleteIfExists(strandedFile(player));
-        } catch (IOException | RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Resume position of passenger %s not deleted", player);
         }
     }
 

@@ -59,4 +59,6 @@ final class TransitConstants {
     static final int STATION_ZONE_RADIUS = 32;
     /** Height of the protected cylinder above the pad (blocks). */
     static final int STATION_ZONE_HEIGHT = 40;
+    /** Horizontal distance (blocks) under which a balloon counts as having reached a via station. */
+    static final int VIA_PASS_RADIUS = 30;
 }

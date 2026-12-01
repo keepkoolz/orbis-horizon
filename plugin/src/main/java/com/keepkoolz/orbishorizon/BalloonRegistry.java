@@ -194,6 +194,18 @@ final class BalloonRegistry {
         return list;
     }
 
+    /** The entry of the balloon station (the mod's or a village one) at this origin and rotation, null if none. */
+    static Entry stationEntryAt(World world, Vector3i origin, Rotation rotation) {
+        String name = world.getName();
+        for (Entry e : ENTRIES) {
+            if (e.world.equals(name) && e.x == origin.x && e.y == origin.y && e.z == origin.z && e.rotation == rotation
+                    && Deployables.isStationKind(e.kind)) {
+                return e;
+            }
+        }
+        return null;
+    }
+
     /** The entry of this structure (equality: world, origin, rotation, kind), null if none. */
     static Entry get(World world, Vector3i origin, Rotation rotation, String kind) {
         Entry probe = new Entry(world.getName(), origin.x, origin.y, origin.z, rotation, kind, null);
@@ -221,8 +233,8 @@ final class BalloonRegistry {
             return STATION_SHAPES.computeIfAbsent(e.kind() + "/" + e.stone(),
                     k -> remapStationShape(base, null, new BiomeStone.Stone(e.stone()), BiomeWood::blockExists));
         }
-        if (base != null && (e.wood() != null || e.stone() != null) && Deployables.STATION_KIND.equals(e.kind())) {
-            return STATION_SHAPES.computeIfAbsent(e.wood() + "/" + e.stone(), k -> remapStationShape(base,
+        if (base != null && (e.wood() != null || e.stone() != null) && Deployables.isStationKind(e.kind())) {
+            return STATION_SHAPES.computeIfAbsent(e.kind() + "/" + e.wood() + "/" + e.stone(), k -> remapStationShape(base,
                     e.wood() == null ? null : BiomeWood.woodOf(e.wood()),
                     e.stone() == null ? null : new BiomeStone.Stone(e.stone()), BiomeWood::blockExists));
         }
@@ -599,7 +611,7 @@ final class BalloonRegistry {
 
     /** True for a station entry whose station is editable and whose cell is outside the quay core: that cell is not locked. */
     private static boolean outsideQuayCore(World world, Entry e, Vector3i pos) {
-        if (!Deployables.STATION_KIND.equals(e.kind) && !Deployables.BOAT_STATION_KIND.equals(e.kind)) {
+        if (!Deployables.isStationKind(e.kind) && !Deployables.BOAT_STATION_KIND.equals(e.kind)) {
             return false;
         }
         try {

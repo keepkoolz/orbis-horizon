@@ -151,16 +151,25 @@ public final class BuiltBlocks {
 
     /**
      * True for a trunk, foliage, plant, decorative pebble or tree decoration block (vegetation that a station clears). A leading *
-     * (block state) is ignored.
+     * (block state) is ignored. The full cubes of moss and coral are terrain, not plants, and stay.
      */
     public static boolean removable(String blockId) {
         if (blockId == null) {
             return false;
         }
         String n = blockId.startsWith("*") ? blockId.substring(1) : blockId;
-        return n.startsWith("Plant_") || n.startsWith("Rubble_") || n.equals("Wood_Sticks") || n.startsWith("Deco_Nest")
-                || n.startsWith("Deco_SpiderWeb") || n.startsWith("Deco_Spider_Cocoon")
-                || (n.startsWith("Wood_") && n.matches("Wood_[A-Za-z]+_(Trunk(_Full|_Half|_Stairs)?|Branch_(Short|Long|Corner)|Roots)"));
+        return (n.startsWith("Plant_") && !n.startsWith("Plant_Moss_Block") && !n.startsWith("Plant_Coral_Block")) || n.startsWith("Rubble_")
+                || n.equals("Wood_Sticks") || n.startsWith("Deco_Nest") || n.startsWith("Deco_SpiderWeb") || n.startsWith("Deco_Spider_Cocoon")
+                || isTreeWood(n);
+    }
+
+    /** True for a trunk, branch or root block of a tree (species of one or two words, for example Wood_Oak_Trunk or Wood_Fig_Blue_Roots). */
+    public static boolean isTreeWood(String blockId) {
+        if (blockId == null) {
+            return false;
+        }
+        String n = blockId.startsWith("*") ? blockId.substring(1) : blockId;
+        return n.startsWith("Wood_") && n.matches("Wood_[A-Za-z]+(_[A-Za-z]+)?_(Trunk(_Full|_Half|_Stairs)?|Branch_(Short|Long|Corner)|Roots)");
     }
 
     /** True when the block is natural terrain or vegetation that may be dug: not null, not empty and not built. */

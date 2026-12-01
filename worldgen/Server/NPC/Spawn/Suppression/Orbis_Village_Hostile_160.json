@@ -1,0 +1,9 @@
+{
+  "SuppressionRadius": 160,
+  "SuppressedGroups": [
+    "Aggressive",
+    "Outlander",
+    "Scarak"
+  ],
+  "SuppressSpawnMarkers": true
+}

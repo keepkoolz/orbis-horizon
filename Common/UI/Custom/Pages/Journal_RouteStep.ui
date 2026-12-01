@@ -1,0 +1,11 @@
+Button #Step {
+  Anchor: (Height: 32, Bottom: 4);
+  LayoutMode: Left;
+  Style: (
+    Hovered: (
+      Background: #5a1e0e(0.14),
+    )
+  );
+  Label #Check { Anchor: (Width: 24); Style: (RenderBold: true, TextColor: #5a1e0e); Text: ""; }
+  Label #Text { FlexWeight: 1; Style: (TextColor: #3b2a1a, Wrap: true); Text: ""; }
+}

@@ -58,6 +58,31 @@ public interface Stations {
     /** World thread. Registers a pasted station in the network without an owner. A null name takes an automatic one. */
     void register(World world, String kind, Vector3i origin, Rotation rotation, String name);
 
+    /**
+     * World thread. Registers in the network, without an owner, a balloon station whose prefab is a village station already pasted
+     * at origin with the rotation. The master cell and the point the master looks towards are given in the frame of the prefab
+     * as the game pastes it (prefab anchor removed), before rotation, and so is quayPos, the centre of the 7 x 7 landing pad (the
+     * Rock_Basalt block), used as the quay as it is. The registry of structures keeps the shape of that prefab, so its blocks are locked like those of a
+     * generated station, and the station keeps these cells. A null name takes an automatic one. True when the station is registered or
+     * already was (same village station), false on a conflict with another station or on an error (logged). The category is stored with
+     * the station (VILLAGE or PORTAL_VILLAGE for a village, PORTAL, SEA or STATION for a lone station) and also set on a repeated call.
+     */
+    boolean registerVillageStation(World world, String prefabPath, Vector3i origin, Rotation rotation, String name, int[] masterPos,
+                                float[] masterLook, int[] quayPos, StationCategory category);
+
+    /**
+     * Sets the category of the station of this column (origin x and z) of a world, saved with the station. Idempotent. False when there
+     * is no station there or it already has the category. Used to categorise a station registered by {@link #register} and the
+     * stations built before categories existed.
+     */
+    boolean setCategory(String world, int x, int z, StationCategory category);
+
+    /** The category of the station of this column, the default one (player with an owner, station without) when none is stored; null when there is no station. */
+    StationCategory category(String world, int x, int z);
+
+    /** World thread. Removes the structure of a village station from the registry of placed structures. */
+    void releaseVillageStation(World world, String prefabPath, Vector3i origin, Rotation rotation);
+
     /** World thread. Removes the structure of the registry of placed structures. */
     void release(World world, String kind, Vector3i origin, Rotation rotation);
 

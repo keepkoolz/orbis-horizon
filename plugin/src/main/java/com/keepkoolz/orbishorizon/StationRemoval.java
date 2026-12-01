@@ -13,9 +13,8 @@ final class StationRemoval {
     }
 
     /**
-     * World thread: refunds the tickets of the station, removes its master NPC and its network entry, then drops its quay, ends the
-     * flights and shuttles heading to it and removes it from the other queues. Each step is guarded on its own, in this order, so a
-     * failure does not stop the next ones. Never throws.
+     * World thread: refunds the tickets of the station, removes its master NPC and its network entry, then removes it from the
+     * queues. Each step is guarded on its own, in this order, so a failure does not stop the next ones. Never throws.
      */
     static void fromNetwork(World world, TransitNetwork.Station s) {
         // Refund first: the payments must be written to refunds.json before the station leaves stations.json.
@@ -25,7 +24,6 @@ final class StationRemoval {
         step(s, "save", () -> TransitNetwork.get().save());
         step(s, "names", StationCommand.StationNameType::stationsChanged);
         step(s, "queue", () -> StationQueue.onStationRemoved(world, s));
-        step(s, "quay", () -> BoatQuay.onStationRemoved(world, s));
     }
 
     private static void step(TransitNetwork.Station s, String phase, Runnable action) {

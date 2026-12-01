@@ -44,7 +44,7 @@ final class SkiffPacker {
             boolean owner = entry.owner() != null && entry.owner().equals(self);
             boolean op = !owner && StructureRemoval.isOp(self);
             boolean underway = AirshipManager.get().underwayFrom(world, new Vector3i(entry.x(), entry.y(), entry.z()), entry.kind());
-            return refusal(owner, op, underway, false);
+            return refusal(isRented(entry), owner, op, underway, false);
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Skiff: early packing check failed");
             Telemetry.error("boat.skiff.pack", e, Deployables.STEAMBOAT_SKIFF_KIND, "check");
@@ -53,9 +53,12 @@ final class SkiffPacker {
     }
 
     /**
-     * Refusal key (chat key without prefix) or null. Order: rights (owner or op), then under way, then someone else aboard.
+     * Refusal key (chat key without prefix) or null. Order: rented skiff, rights (owner or op), then under way, then someone else aboard.
      */
-    static String refusal(boolean owner, boolean op, boolean underway, boolean othersAboard) {
+    static String refusal(boolean rented, boolean owner, boolean op, boolean underway, boolean othersAboard) {
+        if (rented) {
+            return "skiff.rented";
+        }
         if (!owner && !op) {
             return "skiff.notOwner";
         }
@@ -66,6 +69,11 @@ final class SkiffPacker {
             return "skiff.occupied";
         }
         return null;
+    }
+
+    /** True if this skiff is a rental (its structure id is in the rentals table). */
+    private static boolean isRented(BalloonRegistry.Entry entry) {
+        return entry.ownership() != null && SkiffRentals.contains(entry.ownership().id());
     }
 
     /** True if the position is in the world box {minX, minY, minZ, maxX, maxY, maxZ} widened by one cell (3 in height, as StructureRemoval). */
@@ -118,7 +126,7 @@ final class SkiffPacker {
             }
             int[] box = worldBox(shape, origin, entry);
             // Rights and under way come before anything else (the chunk test only matters for a legitimate pack).
-            String early = refusal(owner || !checkRights, op || !checkRights, underway, false);
+            String early = refusal(isRented(entry), owner || !checkRights, op || !checkRights, underway, false);
             if (early != null) {
                 return refuse(playerRef, early);
             }
@@ -146,7 +154,7 @@ final class SkiffPacker {
                     }
                 }
             }
-            String refusal = refusal(owner || !checkRights, op || !checkRights, underway, others);
+            String refusal = refusal(isRented(entry), owner || !checkRights, op || !checkRights, underway, others);
             if (refusal != null) {
                 return refuse(playerRef, refusal);
             }
@@ -181,7 +189,7 @@ final class SkiffPacker {
     }
 
     /** World box {minX, minY, minZ, maxX, maxY, maxZ} of the placed prefab. */
-    private static int[] worldBox(StructureShape shape, Vector3i origin, BalloonRegistry.Entry entry) {
+    static int[] worldBox(StructureShape shape, Vector3i origin, BalloonRegistry.Entry entry) {
         int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
         for (StructureShape.Cell c : shape.cells()) {
             Vector3i p = c.rotated(entry.rotation()).add(origin);

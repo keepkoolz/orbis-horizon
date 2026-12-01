@@ -1,0 +1,43 @@
+Group #Header {
+  LayoutMode: Top;
+  Anchor: (Height: 56, Top: 6, Bottom: 4);
+
+  Group #TitleRow {
+    LayoutMode: Left;
+    Anchor: (Height: 30);
+
+    Group #IconTravel {
+      LayoutMode: Top;
+      Anchor: (Width: 26);
+      Visible: false;
+
+      Group { Anchor: (Height: 7); }
+      Group { Anchor: (Width: 16, Height: 16); Background: "Journal/IconTravel.png"; }
+    }
+    Group #IconTavern {
+      LayoutMode: Top;
+      Anchor: (Width: 26);
+      Visible: false;
+
+      Group { Anchor: (Height: 7); }
+      Group { Anchor: (Width: 16, Height: 16); Background: "Journal/IconTavern.png"; }
+    }
+    Group #IconAlbum {
+      LayoutMode: Top;
+      Anchor: (Width: 26);
+      Visible: false;
+
+      Group { Anchor: (Height: 7); }
+      Group { Anchor: (Width: 16, Height: 16); Background: "Journal/IconAlbum.png"; }
+    }
+    Label #Text { Style: (RenderBold: true, FontSize: 16, TextColor: #5a1e0e, RenderUppercase: true, LetterSpacing: 2, VerticalAlignment: Center); FlexWeight: 1; Text: ""; }
+  }
+  Group #Rule {
+    LayoutMode: Left;
+    Anchor: (Height: 8, Top: 6);
+
+    Group { FlexWeight: 1; Background: (TexturePath: "Journal/RuleLeft.png", HorizontalBorder: 24, VerticalBorder: 2); }
+    Group { Anchor: (Width: 24); Background: "Journal/RuleMid.png"; }
+    Group { FlexWeight: 1; Background: (TexturePath: "Journal/RuleRight.png", HorizontalBorder: 24, VerticalBorder: 2); }
+  }
+}

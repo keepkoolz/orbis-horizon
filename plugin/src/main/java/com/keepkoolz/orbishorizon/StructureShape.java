@@ -215,6 +215,14 @@ public final class StructureShape {
         return load(prefabPath, anchorBlock, requireBurner, null);
     }
 
+    /**
+     * Cells of any prefab, in the paste frame, for the structures that are not registered (the buildings of a village): no marker
+     * block is needed and the first cell stands for the anchor.
+     */
+    public static StructureShape loadCells(String prefabPath) throws IOException {
+        return load(prefabPath, null, false, null);
+    }
+
     /** Same, with the anchor taken among the cells of its block at the prefab position anchorAt {x, y, z} (null: the last one). */
     public static StructureShape load(String prefabPath, String anchorBlock, boolean requireBurner, int[] anchorAt) throws IOException {
         Path path = PrefabStore.get().findAssetPrefabPath(prefabPath);
@@ -223,22 +231,30 @@ public final class StructureShape {
         }
         BsonDocument doc = BsonDocument.parse(Files.readString(path, StandardCharsets.UTF_8));
         BsonArray blocks = doc.getArray("blocks");
+        // The game removes the prefab anchor from the block coordinates when it loads a prefab: cells are in the paste frame.
+        int ax = doc.containsKey("anchorX") ? doc.getNumber("anchorX").intValue() : 0;
+        int ay = doc.containsKey("anchorY") ? doc.getNumber("anchorY").intValue() : 0;
+        int az = doc.containsKey("anchorZ") ? doc.getNumber("anchorZ").intValue() : 0;
         List<Cell> cells = new ArrayList<>(blocks.size());
         Cell anchor = null;
         Cell burner = null;
         List<Cell> seats = new ArrayList<>();
         for (BsonValue v : blocks) {
             BsonDocument b = v.asDocument();
-            Cell c = new Cell(b.getNumber("x").intValue(), b.getNumber("y").intValue(),
-                    b.getNumber("z").intValue(), b.getString("name").getValue(),
+            if ("Empty".equals(b.getString("name").getValue())) {
+                // An empty block only clears space when the prefab is pasted: it is no block of the structure.
+                continue;
+            }
+            Cell c = new Cell(b.getNumber("x").intValue() - ax, b.getNumber("y").intValue() - ay,
+                    b.getNumber("z").intValue() - az, b.getString("name").getValue(),
                     b.containsKey("filler") ? b.getNumber("filler").intValue() : 0);
             cells.add(c);
             // Filler cells of a multi-cell block never serve as anchor or burner: only the origin cell does.
-            if (isMarker(c, anchorBlock) && (anchorAt == null || (c.x() == anchorAt[0] && c.y() == anchorAt[1] && c.z() == anchorAt[2]))) {
+            if (anchorBlock != null && isMarker(c, anchorBlock) && (anchorAt == null || (c.x() == anchorAt[0] && c.y() == anchorAt[1] && c.z() == anchorAt[2]))) {
                 anchor = c;
             }
             // With requireBurner the anchor is the burner (the transit balloon's own burner block is its anchor, not the standard one).
-            if (isMarker(c, requireBurner ? anchorBlock : BURNER_BLOCK)) {
+            if (anchorBlock != null && isMarker(c, requireBurner ? anchorBlock : BURNER_BLOCK)) {
                 burner = c;
             }
             if (SEAT_BLOCK.equals(c.baseName())) {
@@ -247,6 +263,10 @@ public final class StructureShape {
         }
         // Stable order of the seats: by z then by x, in the prefab frame.
         seats.sort(Comparator.comparingInt(Cell::z).thenComparingInt(Cell::x));
+        if (anchorBlock == null && !cells.isEmpty()) {
+            // A building without a marker block: any cell stands for the anchor (nothing reads it).
+            anchor = cells.get(0);
+        }
         if (anchor == null) {
             throw new IOException("The prefab has no anchor block " + anchorBlock);
         }

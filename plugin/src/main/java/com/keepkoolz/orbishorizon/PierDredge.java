@@ -16,8 +16,8 @@ import java.util.function.Predicate;
 import java.util.logging.Level;
 
 /**
- * The basin dug in front of the pier end of a boat station placed by a player: the corridor of the shuttle (pier frame, x from -8 to
- * 8, z from 1 to 20) is deepened in a natural bowl, so a pier set near a beach still has water for the shuttle.
+ * The basin dug in front of the pier end of a boat station placed by a player: the zone in front of the pier end (pier frame, x from -8 to
+ * 8, z from 1 to 20) is deepened in a natural bowl, so a pier set near a beach still has water for the boats moored there.
  *
  * Profile: the depth below the water surface, counted in water cells including the surface cell, is
  * max(2, round(4 * sqrt(1 - (x / 9)^2))) for x in the pier frame: 4 on the centre line, a half ellipse toward the sides, never
@@ -30,7 +30,7 @@ final class PierDredge {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
     private static final int SET_NO_PARTICLES = 4;
 
-    /** Half width of the zone (shuttle length 11 + 3 on each side = 17 columns) and its length toward the sea. */
+    /** Half width of the basin zone (17 columns) and its length toward the sea. */
     static final int HALF_WIDTH = 8;
     static final int LENGTH = 20;
     /** Depth on the centre line, depth at the edges and rows next to the pier, in water cells. */

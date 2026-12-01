@@ -70,10 +70,10 @@ final class AirshipCrew {
      * Fixed outfit of every pilot, "slot=Id.Colour" (format of the character creator). It is validated by
      * CosmeticsModule.validateSkin before it is ever put on an NPC: a refused skin crashes the client.
      */
-    static final String OUTFIT = "head=ExplorerGoggles.Brown,overtop=Jacket_Voyager.Brown,undertop=LongSleeveShirt.Cream,"
-            + "pants=Explorer_Trousers.BrownDark,shoes=HeavyLeather.Black,gloves=LeatherMittens.Brown,ear=EarHoops.Gold_Red.Left";
+    static final String OUTFIT = "head=LeatherCap.Brown.Default,face=AviatorGlasses.Black,overtop=AviatorJacket.Brown,undertop=LongSleeveShirt.Cream,"
+            + "pants=Explorer_Trousers.BrownDark,shoes=HeavyLeather.Black,gloves=LeatherMittens.Brown,overpants=none,cape=none";
     /** Head accessory of the outfit: a skin that already carries it is not rebuilt. */
-    private static final String OUTFIT_MARK = "ExplorerGoggles.Brown";
+    private static final String OUTFIT_MARK = "LeatherCap.Brown.Default";
 
     private static final long ENTITY_GRACE_MS = 2_000;
     private static final long REWIRE_INTERVAL_MS = 2_000;
@@ -172,7 +172,7 @@ final class AirshipCrew {
         }
     }
 
-    /** Parses "slot=Id.Colour,..." onto a skin. Returns the unknown slots (empty if none). */
+    /** Parses "slot=Id.Colour,..." onto a skin ("slot=none" empties the slot). Returns the unknown slots (empty if none). */
     static String applyOutfit(PlayerSkin sk, String spec) {
         StringBuilder bad = new StringBuilder();
         for (String part : spec.split(",")) {
@@ -181,6 +181,9 @@ final class AirshipCrew {
                 continue;
             }
             String v = kv[1].trim();
+            if (v.equals("none")) {
+                v = null;
+            }
             switch (kv[0].trim().toLowerCase()) {
                 case "head" -> sk.headAccessory = v;
                 case "face" -> sk.faceAccessory = v;
@@ -398,36 +401,6 @@ final class AirshipCrew {
         }
     }
 
-    /**
-     * Standalone mannequin (not mounted on anything) standing at a world point, turned to a yaw: the pilot of the moored shuttle. Same look
-     * as the flight mannequin, never saved with the world. Returns null on failure. Never throws.
-     */
-    static Mannequin createStandalone(Store<EntityStore> store, UUID uuid, Vector3d at, float yaw, Object[] look, long now, String animId) {
-        if (look == null || uuid == null) {
-            return null;
-        }
-        try {
-            Ref<EntityStore> ref = PassengerSeatView.spawnStandalone(store, (Model) look[0], uuid, at, yaw, (PlayerSkinComponent) look[1]);
-            if (ref == null) {
-                return null;
-            }
-            if (!ref.isValid()) { // stored away at once (section not ticking): no ghost kept
-                LOGGER.at(Level.WARNING).log("Pilot: pier mannequin stored straight away by the world (inactive section)");
-                return null;
-            }
-            Mannequin m = new Mannequin();
-            m.ref = ref;
-            m.createdMs = now;
-            m.lastAnimMs = now;
-            m.animId = animId;
-            return m;
-        } catch (RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Pilot: pier mannequin failed");
-            Telemetry.error("airship.crew", e, null, null);
-            return null;
-        }
-    }
-
     /** The dual rendering collapsed (no captain aboard): the twin goes with the observer entity, the original becomes visible to all. */
     static void collapseMannequin(Store<EntityStore> store, Mannequin m) {
         if (m == null) {
@@ -544,7 +517,7 @@ final class AirshipCrew {
 
     /** The pilot NPC of an airship, found by uuid, or null. */
     static Ref<EntityStore> refOf(World world, BalloonRegistry.Entry e) {
-        if (e == null || e.crew() == null) {
+        if (e == null || e.crew() == null || e.crew().uuid() == null) {
             return null;
         }
         Ref<EntityStore> ref = world.getEntityStore().getRefFromUUID(e.crew().uuid());
@@ -1083,6 +1056,28 @@ final class AirshipCrew {
         return new Vector3d(stool.x, stool.y + seatHeight, stool.z);
     }
 
+    /** Movement states at rest, then Frozen (no role tick, so no gravity): the NPC stays where it was put. Shared by the seated pilot and the seated patrons. */
+    static void freezeAtRest(Store<EntityStore> store, Ref<EntityStore> ref) {
+        MovementStatesComponent msc = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        if (msc != null && msc.getMovementStates() != null) {
+            MovementStates ms = msc.getMovementStates();
+            ms.walking = false;
+            ms.running = false;
+            ms.sprinting = false;
+            ms.jumping = false;
+            ms.falling = false;
+            ms.fallingFar = false;
+            ms.climbing = false;
+            ms.flying = false;
+            ms.swimming = false;
+            ms.swimJumping = false;
+            ms.crouching = false;
+            ms.idle = true;
+            ms.horizontalIdle = true;
+        }
+        store.putComponent(ref, Frozen.getComponentType(), Frozen.get());
+    }
+
     /**
      * Seats the pilot on the stool: teleport to the stool point raised by the seat height, leash on that point, movement states
      * at rest, Frozen (no role tick, so no gravity: the pilot stays in the air at seat height), looping Sit animation, seated
@@ -1094,24 +1089,7 @@ final class AirshipCrew {
             SEATED.add(npc);
             store.putComponent(ref, Teleport.getComponentType(), new Teleport(stool, yawRotation(bowYaw(e))).withoutVelocityReset());
             setLeash(store, ref, stool);
-            MovementStatesComponent msc = store.getComponent(ref, MovementStatesComponent.getComponentType());
-            if (msc != null && msc.getMovementStates() != null) {
-                MovementStates ms = msc.getMovementStates();
-                ms.walking = false;
-                ms.running = false;
-                ms.sprinting = false;
-                ms.jumping = false;
-                ms.falling = false;
-                ms.fallingFar = false;
-                ms.climbing = false;
-                ms.flying = false;
-                ms.swimming = false;
-                ms.swimJumping = false;
-                ms.crouching = false;
-                ms.idle = true;
-                ms.horizontalIdle = true;
-            }
-            store.putComponent(ref, Frozen.getComponentType(), Frozen.get());
+            freezeAtRest(store, ref);
             startSit(ref, store, npc);
         } catch (RuntimeException ex) {
             LOGGER.at(Level.WARNING).withCause(ex).log("Pilot: seating on the stool failed");

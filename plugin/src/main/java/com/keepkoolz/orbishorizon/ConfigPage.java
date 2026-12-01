@@ -44,13 +44,15 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
     static final String PROTECT = "protect";
     static final String FARE = "fare";
     static final String GENERATED_EDITABLE = "generatedStationsEditable";
+    static final String VILLAGES_EDITABLE = "generatedVillagesEditable";
     static final String CONSOLE_LOG_LEVEL = "consoleLogLevel";
     static final String CONTRACT_ESSENCES = "contractEssences";
     static final String CONTRACT_CONCENTRATED = "contractConcentrated";
+    static final String TRANSIT_MAX_MINUTES = "transitMaxMinutes";
 
     /** Keys of the built-in rows, which an extension row cannot take. */
-    static final Set<String> BUILT_IN_KEYS = Set.of(MARKER_SHARING, PACK_BACK, DISCOVERY, PROTECT, FARE, GENERATED_EDITABLE, CONSOLE_LOG_LEVEL,
-            CONTRACT_ESSENCES, CONTRACT_CONCENTRATED);
+    static final Set<String> BUILT_IN_KEYS = Set.of(MARKER_SHARING, PACK_BACK, DISCOVERY, PROTECT, FARE, GENERATED_EDITABLE, VILLAGES_EDITABLE, CONSOLE_LOG_LEVEL,
+            CONTRACT_ESSENCES, CONTRACT_CONCENTRATED, TRANSIT_MAX_MINUTES);
 
     static final class Data {
         static final BuilderCodec<Data> CODEC = BuilderCodec.builder(Data.class, Data::new)
@@ -109,9 +111,11 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
         }
         boolean fareShown = settingVisible(FARE, lang);
         boolean editableShown = settingVisible(GENERATED_EDITABLE, lang);
+        boolean villagesShown = settingVisible(VILLAGES_EDITABLE, lang);
         boolean essencesShown = settingVisible(CONTRACT_ESSENCES, lang);
         boolean concentratedShown = settingVisible(CONTRACT_CONCENTRATED, lang);
-        if (fareShown || editableShown || essencesShown || concentratedShown) {
+        boolean maxMinutesShown = settingVisible(TRANSIT_MAX_MINUTES, lang);
+        if (fareShown || editableShown || villagesShown || essencesShown || concentratedShown || maxMinutesShown) {
             section(cmd, index, "section.transit");
         }
         if (fareShown) {
@@ -121,11 +125,18 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
             toggleRow(cmd, events, index, GENERATED_EDITABLE, Message.translation(UI + GENERATED_EDITABLE), null,
                     TransitSettings.generatedStationsEditable());
         }
+        if (villagesShown) {
+            toggleRow(cmd, events, index, VILLAGES_EDITABLE, Message.translation(UI + VILLAGES_EDITABLE), null,
+                    TransitSettings.generatedVillagesEditable());
+        }
         if (essencesShown) {
             numberRow(cmd, events, index, CONTRACT_ESSENCES, TransitSettings.contractEssences());
         }
         if (concentratedShown) {
             numberRow(cmd, events, index, CONTRACT_CONCENTRATED, TransitSettings.contractConcentrated());
+        }
+        if (maxMinutesShown) {
+            numberRow(cmd, events, index, TRANSIT_MAX_MINUTES, TransitSettings.transitMaxMinutes());
         }
         if (settingVisible(PACK_BACK, lang)) {
             section(cmd, index, "section.camping");
@@ -251,6 +262,7 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
             case MARKER_SHARING -> TransitSettings.setMarkerSharing(on);
             case FARE -> TransitSettings.setFareEnabled(on);
             case GENERATED_EDITABLE -> TransitSettings.setGeneratedStationsEditable(on);
+            case VILLAGES_EDITABLE -> TransitSettings.setGeneratedVillagesEditable(on);
             case PACK_BACK -> PackBackView.set(on);
             case DISCOVERY -> TransitSettings.setFurnitureDiscovery(on);
             default -> RecipeToggles.set(key, on); // ignores an id that is not a mod item
@@ -263,6 +275,7 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
         switch (key) {
             case CONTRACT_ESSENCES -> TransitSettings.setContractEssences(n);
             case CONTRACT_CONCENTRATED -> TransitSettings.setContractConcentrated(n);
+            case TRANSIT_MAX_MINUTES -> TransitSettings.setTransitMaxMinutes(n);
             default -> LOGGER.at(Level.WARNING).log("Number ignored: unknown setting '%s'", key);
         }
     }

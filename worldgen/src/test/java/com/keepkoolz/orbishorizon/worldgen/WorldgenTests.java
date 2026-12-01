@@ -30,6 +30,7 @@ public class WorldgenTests {
     public static void main(String[] args) throws Exception {
         TestSupport.installApi();
         run("nextSiteSkipsTooClose", WorldgenTests::nextSiteSkipsTooClose);
+        run("settlementLockLeavesTheStationOut", WorldgenTests::settlementLockLeavesTheStationOut);
         run("namesDeterministic", WorldgenTests::namesDeterministic);
         run("namesKindPrefix", WorldgenTests::namesKindPrefix);
         run("namesTooClose", WorldgenTests::namesTooClose);
@@ -143,6 +144,382 @@ public class WorldgenTests {
         runQuiet("reconcileSkipsUntrustedNetwork", WorldgenTests::reconcileSkipsUntrustedNetwork);
         run("manifestsAligned", WorldgenTests::manifestsAligned);
         run("worldgenLangKeysComplete", WorldgenTests::worldgenLangKeysComplete);
+        run("shopSignsInCreative", WorldgenTests::shopSignsInCreative);
+        run("ownerSignsGiveOnly", WorldgenTests::ownerSignsGiveOnly);
+        run("tavernSeats", WorldgenTests::tavernSeats);
+        run("tavernCoffeeTables", WorldgenTests::tavernCoffeeTables);
+        run("tavernSideTable", WorldgenTests::tavernSideTable);
+        run("tavernBarrelLying", WorldgenTests::tavernBarrelLying);
+        run("trophyOriginTags", WorldgenTests::trophyOriginTags);
+        run("trophiesKeepToTheEnvironmentOfTheVillage", VillageTests::trophiesKeepToTheEnvironmentOfTheVillage);
+        run("trophiesFallBackToTheZoneThenToThePrefab", VillageTests::trophiesFallBackToTheZoneThenToThePrefab);
+        run("trophiesCompleteWithTheStartingZoneWithoutTwins", VillageTests::trophiesCompleteWithTheStartingZoneWithoutTwins);
+        run("trophiesAreReadFromTheItemsNotFromAList", VillageTests::trophiesAreReadFromTheItemsNotFromAList);
+        run("villagePlaceVotesForTheEnvironmentOfItsGround", VillageTests::villagePlaceVotesForTheEnvironmentOfItsGround);
+        run("containerLootKnowsChestsOnly", VillageTests::containerLootKnowsChestsOnly);
+        run("containerLootIsTheLowestEncounterTierOfTheZone", VillageTests::containerLootIsTheLowestEncounterTierOfTheZone);
+        run("shippedBuildingsListTheirChestsOnly", VillageTests::shippedBuildingsListTheirChestsOnly);
+        run("mirroredVariantsMirrorTheirSource", VillageTests::mirroredVariantsMirrorTheirSource);
+        run("mirroredVariantsAreInTheCatalog", VillageTests::mirroredVariantsAreInTheCatalog);
+        run("mirroredVariantIsNotATwinOfItsSource", VillageTests::mirroredVariantIsNotATwinOfItsSource);
+        run("farmIsInTheCatalog", VillageTests::farmIsInTheCatalog);
+        run("mirroredFarmKeepsAnimalsInTheirPen", VillageTests::mirroredFarmKeepsAnimalsInTheirPen);
+        run("farmAnimalsSpawnOnFreeCells", VillageTests::farmAnimalsSpawnOnFreeCells);
+        run("witchHousesAreInTheCatalog", VillageTests::witchHousesAreInTheCatalog);
+        run("witchHousesKeepAllTheirExteriorDecor", VillageTests::witchHousesKeepAllTheirExteriorDecor);
+        run("shippedWitchPrefabsAreSound", VillageTests::shippedWitchPrefabsAreSound);
+        run("villageChestsGetTheListOfTheirZone", VillageTests::villageChestsGetTheListOfTheirZone);
+        run("chestListsStayModest", VillageTests::chestListsStayModest);
+        run("villageMarkersGiveOnly", VillageTests::villageMarkersGiveOnly);
+        run("anchorsReadFromPrefab", VillageTests::anchorsReadFromPrefab);
+        run("anchorMissingOrDoubleRefused", VillageTests::anchorMissingOrDoubleRefused);
+        run("fountainHasFourAnchors", VillageTests::fountainHasFourAnchors);
+        run("fountainBasinHoldsWater", VillageTests::fountainBasinHoldsWater);
+        run("planJoinsEveryAnchorOfTheFountain", VillageTests::planJoinsEveryAnchorOfTheFountain);
+        run("wellHasFourAnchors", VillageTests::wellHasFourAnchors);
+        run("wellShaftHoldsWater", VillageTests::wellShaftHoldsWater);
+        run("planJoinsEveryAnchorOfTheWell", VillageTests::planJoinsEveryAnchorOfTheWell);
+        run("wellKeepsItsRopeAndBucket", VillageTests::wellKeepsItsRopeAndBucket);
+        run("centralPiecesAreRound", VillageTests::centralPiecesAreRound);
+        run("roundPlotIsLevelAndSmooth", VillageTests::roundPlotIsLevelAndSmooth);
+        run("roundPlotFillsACave", VillageTests::roundPlotFillsACave);
+        run("drawKeepsOneCentralPiece", VillageTests::drawKeepsOneCentralPiece);
+        run("mainStreetAimsAtAnAnchor", VillageTests::mainStreetAimsAtAnAnchor);
+        run("anchorInsideFootprintRefused", VillageTests::anchorInsideFootprintRefused);
+        run("anchorOnCornerTieRefused", VillageTests::anchorOnCornerTieRefused);
+        run("anchorOnEdgeAndFarRefused", VillageTests::anchorOnEdgeAndFarRefused);
+        run("prefabAnchorOffsetIsRemoved", VillageTests::prefabAnchorOffsetIsRemoved);
+        run("quayIsPadCentre", VillageTests::quayIsPadCentre);
+        run("basaltWithoutPadIsIgnored", VillageTests::basaltWithoutPadIsIgnored);
+        run("shippedStationQuay", VillageTests::shippedStationQuay);
+        run("minYBelowAnchor", VillageTests::minYBelowAnchor);
+        run("sideRotatesLikeThePaste", VillageTests::sideRotatesLikeThePaste);
+        run("catalogParsesShippedFile", VillageTests::catalogParsesShippedFile);
+        run("catalogRejectsBadRule", VillageTests::catalogRejectsBadRule);
+        run("catalogReadsSalePrice", VillageTests::catalogReadsSalePrice);
+        run("catalogRefusesBadSalePrice", VillageTests::catalogRefusesBadSalePrice);
+        run("shippedCatalogPrices", VillageTests::shippedCatalogPrices);
+        run("saleDrawRules", VillageTests::saleDrawRules);
+        run("shippedHousesHaveOneSaleSign", VillageTests::shippedHousesHaveOneSaleSign);
+        run("saleTypeWithoutSignIsDropped", VillageTests::saleTypeWithoutSignIsDropped);
+        run("saleSignOfLoadedHouse", VillageTests::saleSignOfLoadedHouse);
+        run("ownerSignActions", VillageTests::ownerSignActions);
+        run("wantedFollowsDrawAndRotation", VillageTests::wantedFollowsDrawAndRotation);
+        run("legacyHandledHouses", VillageTests::legacyHandledHouses);
+        run("everyPricedHouseIsDeclared", VillageTests::everyPricedHouseIsDeclared);
+        run("ownerSignsPersists", VillageTests::ownerSignsPersists);
+        run("ownerSignsTrackingMigrates", VillageTests::ownerSignsTrackingMigrates);
+        run("handledHousesAreNeverActedOnAgain", VillageTests::handledHousesAreNeverActedOnAgain);
+        run("singleLockSettlement", VillageTests::singleLockSettlement);
+        run("catalogDropsMissingVariant", VillageTests::catalogDropsMissingVariant);
+        run("stationNeedsQuayAndOneNpc", VillageTests::stationNeedsQuayAndOneNpc);
+        run("catalogDropsInvalidPrefab", VillageTests::catalogDropsInvalidPrefab);
+        run("sitePrefersBiomeCore", VillageTests::sitePrefersBiomeCore);
+        run("siteRefusesRelief", VillageTests::siteRefusesRelief);
+        run("siteKeepsSpacing", VillageTests::siteKeepsSpacing);
+        run("siteCountsProbeCalls", VillageTests::siteCountsProbeCalls);
+        run("plotWithRecordedGroundSkipsSlopeCheck", VillageTests::plotWithRecordedGroundSkipsSlopeCheck);
+        run("plotWritesAvoidNeighbourFootprint", VillageTests::plotWritesAvoidNeighbourFootprint);
+        run("twoPadsDropOnlyAStation", VillageTests::twoPadsDropOnlyAStation);
+        run("villageRegistryForgetsWorldAndCountsPlanned", VillageTests::villageRegistryForgetsWorldAndCountsPlanned);
+        run("siteTriesAtMostTwentyFourCandidates", VillageTests::siteTriesAtMostTwentyFourCandidates);
+        run("cellWithTypesWithoutVariantsGivesStationWithoutSiteSearch", VillageTests::cellWithTypesWithoutVariantsGivesStationWithoutSiteSearch);
+        run("compositionRules", VillageTests::compositionRules);
+        run("compositionPrefersZoneVariant", VillageTests::compositionPrefersZoneVariant);
+        run("compositionSkipsTypeWithoutVariant", VillageTests::compositionSkipsTypeWithoutVariant);
+        run("compositionGroupSkipsUnavailableMember", VillageTests::compositionGroupSkipsUnavailableMember);
+        run("planIsDenserThanBefore", VillageTests::planIsDenserThanBefore);
+        run("planHasNoDeadRoads", VillageTests::planHasNoDeadRoads);
+        run("hamletHasNoLoop", VillageTests::hamletHasNoLoop);
+        run("villageHousesStandOnBothSides", VillageTests::villageHousesStandOnBothSides);
+        run("catalogLayoutsFieldIsIgnored", VillageTests::catalogLayoutsFieldIsIgnored);
+        run("planKeepsItsInvariantsWithShippedPrefabs", VillageTests::planKeepsItsInvariantsWithShippedPrefabs);
+        run("everyBuildingHasRoadInFrontOfItsFacade", VillageTests::everyBuildingHasRoadInFrontOfItsFacade);
+        run("everyAccessJunctionIsOnAPaintedRoad", VillageTests::everyAccessJunctionIsOnAPaintedRoad);
+        run("planDeterministic", VillageTests::planDeterministic);
+        run("planNoOverlap", VillageTests::planNoOverlap);
+        run("planAnchorsReachStreet", VillageTests::planAnchorsReachStreet);
+        run("planNotAligned", VillageTests::planNotAligned);
+        run("planVillageHasStation", VillageTests::planVillageHasStation);
+        run("planStationTooBigBecomesHamlet", VillageTests::planStationTooBigBecomesHamlet);
+        run("planBoundsAndChunks", VillageTests::planBoundsAndChunks);
+        run("planPlacesMostBuildings", VillageTests::planPlacesMostBuildings);
+        run("planExtentWithinSite", VillageTests::planExtentWithinSite);
+        run("planRoadsOneNetwork", VillageTests::planRoadsOneNetwork);
+        run("planPublicsNearerThanHouses", VillageTests::planPublicsNearerThanHouses);
+        run("recessedDoorGivesTheStreetSide", VillageTests::recessedDoorGivesTheStreetSide);
+        run("doorWithAnchorDeepInsideWorks", VillageTests::doorWithAnchorDeepInsideWorks);
+        run("doorAboveTheAnchorHeightCounts", VillageTests::doorAboveTheAnchorHeightCounts);
+        run("disagreeingDoorsRefused", VillageTests::disagreeingDoorsRefused);
+        run("trapdoorAndGateAreNotDoors", VillageTests::trapdoorAndGateAreNotDoors);
+        run("shippedPrefabsKeepTheirStreetSide", VillageTests::shippedPrefabsKeepTheirStreetSide);
+        run("recessWithOverhangAndGrassStaysWalkable", VillageTests::recessWithOverhangAndGrassStaysWalkable);
+        run("entryZoneStaysAtPadLevelOnASlope", VillageTests::entryZoneStaysAtPadLevelOnASlope);
+        run("entryZoneCoversTheWayInFrontOfTheDoor", VillageTests::entryZoneCoversTheWayInFrontOfTheDoor);
+        run("cargoLoadsVaryWithinTheBedAndTheAllowedBlocks", VillageTests::cargoLoadsVaryWithinTheBedAndTheAllowedBlocks);
+        run("cargoSitsOnTheWagonOfTheShippedPrefab", VillageTests::cargoSitsOnTheWagonOfTheShippedPrefab);
+        run("cargoFollowsTheDecorGroupOfTheWagon", VillageTests::cargoFollowsTheDecorGroupOfTheWagon);
+        run("cargoOptionsThatDoNotExistAreDropped", VillageTests::cargoOptionsThatDoNotExistAreDropped);
+        run("suppressionAssetsAndSpot", VillageTests::suppressionAssetsAndSpot);
+        run("settlementMarkersAreFoundInTheirZone", VillageTests::settlementMarkersAreFoundInTheirZone);
+        run("smoothingFillsTheScatteredPits", VillageTests::smoothingFillsTheScatteredPits);
+        run("smoothingLeavesDeepPitsStructuresAndFarColumns", VillageTests::smoothingLeavesDeepPitsStructuresAndFarColumns);
+        run("smoothingCutsBumpsOnlyInTheFadeBand", VillageTests::smoothingCutsBumpsOnlyInTheFadeBand);
+        run("smoothingKeepsAStepOfOneBlockNextToTheGroundItLeavesAlone", VillageTests::smoothingKeepsAStepOfOneBlockNextToTheGroundItLeavesAlone);
+        run("boxedInAnchorIsDropped", VillageTests::boxedInAnchorIsDropped);
+        run("planPlacesTheShippedInn", VillageTests::planPlacesTheShippedInn);
+        run("catalogFoodFlag", VillageTests::catalogFoodFlag);
+        run("everyVillageHasAFoodShop", VillageTests::everyVillageHasAFoodShop);
+        run("hamletsKeepTheirDraw", VillageTests::hamletsKeepTheirDraw);
+        run("villageTakesAFoodShopWhenTheDrawnOnesHaveNoPrefab", VillageTests::villageTakesAFoodShopWhenTheDrawnOnesHaveNoPrefab);
+        run("foodSparesStandOnHouseSlots", VillageTests::foodSparesStandOnHouseSlots);
+        run("foodShopTakesAHouseSlotWhenItsPlotIsRefused", VillageTests::foodShopTakesAHouseSlotWhenItsPlotIsRefused);
+        run("planRecessedDoorsStayConnectedAndClear", VillageTests::planRecessedDoorsStayConnectedAndClear);
+        run("planRecessedFacadeNearTheRoad", VillageTests::planRecessedFacadeNearTheRoad);
+        run("pathGroundDensity", VillageTests::pathGroundDensity);
+        run("pathStylesFollowTheClimate", VillageTests::pathStylesFollowTheClimate);
+        run("portalVillageThatLosesItsStationGetsALoneStation", WorldgenTests::portalVillageThatLosesItsStationGetsALoneStation);
+        run("stationGroundBlendsIntoTheSlope", VillageTests::stationGroundBlendsIntoTheSlope);
+        run("stationPadIsFilledOverADeepHole", VillageTests::stationPadIsFilledOverADeepHole);
+        run("stationShapeCoversTheFlightSquare", VillageTests::stationShapeCoversTheFlightSquare);
+        run("supportFillsWithTheColumnFillBlock", VillageTests::supportFillsWithTheColumnFillBlock);
+        run("supportDropsTheWriteOverAnUnloadedSection", VillageTests::supportDropsTheWriteOverAnUnloadedSection);
+        run("supportFillsAKeptColumnToTheBound", VillageTests::supportFillsAKeptColumnToTheBound);
+        run("supportSearchReadsLittle", VillageTests::supportSearchReadsLittle);
+        run("supportHoldsUpABlockAfterALaterCut", VillageTests::supportHoldsUpABlockAfterALaterCut);
+        run("pathOutlineAndProtection", VillageTests::pathOutlineAndProtection);
+        run("pathHalfBlockOnStep", VillageTests::pathHalfBlockOnStep);
+        run("pathClearsVegetationOnRoad", VillageTests::pathClearsVegetationOnRoad);
+        run("pathDeterministicAndOrderFree", VillageTests::pathDeterministicAndOrderFree);
+        run("plotCutsAboveAndFillsBelow", VillageTests::plotCutsAboveAndFillsBelow);
+        run("plotTooSteepDropsBuilding", VillageTests::plotTooSteepDropsBuilding);
+        run("plotFadeSteps", VillageTests::plotFadeSteps);
+        run("plotFadeWidensWithTheGap", VillageTests::plotFadeWidensWithTheGap);
+        run("plotStaysInBounds", VillageTests::plotStaysInBounds);
+        run("plotNeverWritesRoads", VillageTests::plotNeverWritesRoads);
+        run("structureBlockTable", VillageTests::structureBlockTable);
+        run("plotLeavesAStructureIntact", VillageTests::plotLeavesAStructureIntact);
+        run("plotOverlappingAStructureIsDropped", VillageTests::plotOverlappingAStructureIsDropped);
+        run("plotCutRefusedUnderTheGround", VillageTests::plotCutRefusedUnderTheGround);
+        run("roadNeverPaintedOverAStructure", VillageTests::roadNeverPaintedOverAStructure);
+        run("apronNeverOverAStructure", VillageTests::apronNeverOverAStructure);
+        run("floatingKeepsAStructureOverhang", VillageTests::floatingKeepsAStructureOverhang);
+        run("treeCutKeepsTheLogsOfAHut", VillageTests::treeCutKeepsTheLogsOfAHut);
+        run("plotAccessPathIsOnTheLevel", VillageTests::plotAccessPathIsOnTheLevel);
+        run("plotPlansTwoCloseBuildingsWithoutHole", VillageTests::plotPlansTwoCloseBuildingsWithoutHole);
+        run("plotsOnAContinuousSlopeLeaveNoWallBetweenThem", VillageTests::plotsOnAContinuousSlopeLeaveNoWallBetweenThem);
+        run("plotsBetweenMoundsAndRampsLeaveNoTwoBlockStep", VillageTests::plotsBetweenMoundsAndRampsLeaveNoTwoBlockStep);
+        run("plotLaneStepsDownWithoutTrench", VillageTests::plotLaneStepsDownWithoutTrench);
+        run("plotNextToAStreetStaysWithinABlockOfIt", VillageTests::plotNextToAStreetStaysWithinABlockOfIt);
+        run("plotOfKeptBuildingsIgnoresDroppedOnes", VillageTests::plotOfKeptBuildingsIgnoresDroppedOnes);
+        run("plotAccessLevelsThreeCells", VillageTests::plotAccessLevelsThreeCells);
+        run("plotRoadStripGetsPlantsLikeTheSurroundings", VillageTests::plotRoadStripGetsPlantsLikeTheSurroundings);
+        run("plotRestoresTheNaturalSurface", VillageTests::plotRestoresTheNaturalSurface);
+        run("plotReplantsLikeTheSurroundings", VillageTests::plotReplantsLikeTheSurroundings);
+        run("pathNeverDigsTheGround", VillageTests::pathNeverDigsTheGround);
+        run("pathClearsPebblesBesideTheRoad", VillageTests::pathClearsPebblesBesideTheRoad);
+        run("treeCrownLeftAfterTrunkCutIsRemoved", VillageTests::treeCrownLeftAfterTrunkCutIsRemoved);
+        run("treeWithTouchedTrunkIsRemovedWholeEvenOnSolidGround", VillageTests::treeWithTouchedTrunkIsRemovedWholeEvenOnSolidGround);
+        run("treeNotTouchedStays", VillageTests::treeNotTouchedStays);
+        run("treeTrimmedCrownOnlyKeepsTheTree", VillageTests::treeTrimmedCrownOnlyKeepsTheTree);
+        run("treeSharedCanopyStaysWithTheOtherTrunk", VillageTests::treeSharedCanopyStaysWithTheOtherTrunk);
+        run("treeFloatingGroupOnNothingIsRemoved", VillageTests::treeFloatingGroupOnNothingIsRemoved);
+        run("treeGroupBoundsAreRespected", VillageTests::treeGroupBoundsAreRespected);
+        run("treeHugeCanopyStillRemovesTheTouchedTrunk", VillageTests::treeHugeCanopyStillRemovesTheTouchedTrunk);
+        run("treeTooBigLeafSearchCutsTheNearLeaves", VillageTests::treeTooBigLeafSearchCutsTheNearLeaves);
+        run("treeInAForestCanopyIsCutWithoutTheCanopy", VillageTests::treeInAForestCanopyIsCutWithoutTheCanopy);
+        run("treeCutInAForestOfGamePrefabsLeavesNoFloatingLeaf", VillageTests::treeCutInAForestOfGamePrefabsLeavesNoFloatingLeaf);
+        run("settlementSettleCoversTheChunksOfThePlanWithItsMargin", VillageTests::settlementSettleCoversTheChunksOfThePlanWithItsMargin);
+        run("settlementSettleSliceStopsAtTheDeadlineInsideASection", VillageTests::settlementSettleSliceStopsAtTheDeadlineInsideASection);
+        run("treeBatchInACanopyReadsOnlyNearTheTree", VillageTests::treeBatchInACanopyReadsOnlyNearTheTree);
+        run("treeNeighbourOfABigTreeIsJudgedOnItsOwn", VillageTests::treeNeighbourOfABigTreeIsJudgedOnItsOwn);
+        run("treeFarTipLeavesGoWithTheTree", VillageTests::treeFarTipLeavesGoWithTheTree);
+        run("treeTouchingCrownsOnlyTheCutTreeGoes", VillageTests::treeTouchingCrownsOnlyTheCutTreeGoes);
+        run("pathRegionsGiveTheSameRoadAsTheWholeNetwork", VillageTests::pathRegionsGiveTheSameRoadAsTheWholeNetwork);
+        run("pathPaintingTwiceChangesNothing", VillageTests::pathPaintingTwiceChangesNothing);
+        run("treeThickTrunkAndRootSlabAreGround", VillageTests::treeThickTrunkAndRootSlabAreGround);
+        run("treeBuriedTrunkIsGroundNotVegetation", VillageTests::treeBuriedTrunkIsGroundNotVegetation);
+        run("buriedTrunkLeavesNoPit", VillageTests::buriedTrunkLeavesNoPit);
+        run("removableCoversTwoWordTreesButNotMossBlocks", VillageTests::removableCoversTwoWordTreesButNotMossBlocks);
+        run("plotFillsWithNeighbourSoil", VillageTests::plotFillsWithNeighbourSoil);
+        run("plotFillsUnderVegetationAndCutsOverhangs", VillageTests::plotFillsUnderVegetationAndCutsOverhangs);
+        run("villageRegistryKeepsStep", VillageTests::villageRegistryKeepsStep);
+        run("villageRegistryBadFile", VillageTests::villageRegistryBadFile);
+        run("villageRegistryKeepsBuildingsAndState", VillageTests::villageRegistryKeepsBuildingsAndState);
+        run("villagesSettingDefaultsOn", VillageTests::villagesSettingDefaultsOn);
+        run("villagesSettingAbsentKeyReadsOn", VillageTests::villagesSettingAbsentKeyReadsOn);
+        run("cellTriesVillageThenStation", VillageTests::cellTriesVillageThenStation);
+        run("villagesOffGivesStation", VillageTests::villagesOffGivesStation);
+        run("cellWithoutCatalogTypesGivesStation", VillageTests::cellWithoutCatalogTypesGivesStation);
+        run("cellDrawsVillageTwoOutOfThree", VillageTests::cellDrawsVillageTwoOutOfThree);
+        run("hamletIgnoresStationSpacing", VillageTests::hamletIgnoresStationSpacing);
+        run("villageSpacingRule", VillageTests::villageSpacingRule);
+        run("stationClearanceRule", VillageTests::stationClearanceRule);
+        run("stationClearanceOfPlan", VillageTests::stationClearanceOfPlan);
+        run("hamletNextToStationKeepsItsClearance", VillageTests::hamletNextToStationKeepsItsClearance);
+        run("gentleTerracesAtTheReliefLimitKeepEveryPlot", VillageTests::gentleTerracesAtTheReliefLimitKeepEveryPlot);
+        run("hamletMayStandSixtyToAHundredBlocksFromAStation", VillageTests::hamletMayStandSixtyToAHundredBlocksFromAStation);
+        run("hamletTreesStayInTheBand", VillageTests::hamletTreesStayInTheBand);
+        run("villageNextToAStationHasNoStationAndKeepsTheClearance", VillageTests::villageNextToAStationHasNoStationAndKeepsTheClearance);
+        run("villageKeepsFourHundredBlocksFromVillagesAndHamlets", VillageTests::villageKeepsFourHundredBlocksFromVillagesAndHamlets);
+        run("villageDrawWithoutSiteTriesAHamletBeforeALoneStation", VillageTests::villageDrawWithoutSiteTriesAHamletBeforeALoneStation);
+        run("landCellFallsBackToALoneStationLast", VillageTests::landCellFallsBackToALoneStationLast);
+        run("villagePlanningIsDeterministicWithStations", VillageTests::villagePlanningIsDeterministicWithStations);
+        run("stationlessVillageSurvivesResumeAndRegister", VillageTests::stationlessVillageSurvivesResumeAndRegister);
+        run("portalAndFallbackEntriesPersist", VillageTests::portalAndFallbackEntriesPersist);
+        run("portalGetsAVillageOnAPlain", VillageTests::portalGetsAVillageOnAPlain);
+        run("templePlainsAreAVillageBiomeWithTemperateStyles", VillageTests::templePlainsAreAVillageBiomeWithTemperateStyles);
+        run("portalCandidatesReachTwoHundredFiftyBlocksNearestFirst", VillageTests::portalCandidatesReachTwoHundredFiftyBlocksNearestFirst);
+        run("portalVillageIsFoundBeyondTwoHundredBlocks", VillageTests::portalVillageIsFoundBeyondTwoHundredBlocks);
+        run("portalSearchStaysWithinItsBudget", VillageTests::portalSearchStaysWithinItsBudget);
+        run("barePadColumnsKeepTheSurface", VillageTests::barePadColumnsKeepTheSurface);
+        run("footprintCoversTheFluidCellsOfAPrefab", VillageTests::footprintCoversTheFluidCellsOfAPrefab);
+        run("villagePrefabsLeaveNoTrenchAlongTheirWalls", VillageTests::villagePrefabsLeaveNoTrenchAlongTheirWalls);
+        run("portalPlanTime", VillageTests::portalPlanTime);
+        run("portalWithoutASiteKeepsTheLoneStation", VillageTests::portalWithoutASiteKeepsTheLoneStation);
+        run("portalVillageKeepsItsSpacing", VillageTests::portalVillageKeepsItsSpacing);
+        run("landCellKeepsPortalVillageSpacing", VillageTests::landCellKeepsPortalVillageSpacing);
+        run("settlementsFourHundredBlocksApartAreBothPlanned", VillageTests::settlementsFourHundredBlocksApartAreBothPlanned);
+        run("villageStationIsMeasuredOnItsBuilding", VillageTests::villageStationIsMeasuredOnItsBuilding);
+        run("portalVillageNextToAHamletBeingBuilt", VillageTests::portalVillageNextToAHamletBeingBuilt);
+        run("halfBuiltVillageKeepsItsStationAfterARestart", VillageTests::halfBuiltVillageKeepsItsStationAfterARestart);
+        run("villageSpacingPlanningIsDeterministic", VillageTests::villageSpacingPlanningIsDeterministic);
+        run("refusedSitesAreReportedWithTheirReason", VillageTests::refusedSitesAreReportedWithTheirReason);
+        run("plannedCommandTargetsOneType", VillageTests::plannedCommandTargetsOneType);
+        run("stationPlannedLaterKeepsItsRoomFromASettlement", VillageTests::stationPlannedLaterKeepsItsRoomFromASettlement);
+        run("portalStationKeepsItsRoomFromASettlement", VillageTests::portalStationKeepsItsRoomFromASettlement);
+        run("settlementsOfTheRegistryAreTheHamletsAndStationlessVillages", VillageTests::settlementsOfTheRegistryAreTheHamletsAndStationlessVillages);
+        run("everySiteOfAPortalVillageKeepsItsLayoutOffThePortal", VillageTests::everySiteOfAPortalVillageKeepsItsLayoutOffThePortal);
+        run("portalVillageTakesTheRoomOfPlannedVillagesOnly", VillageTests::portalVillageTakesTheRoomOfPlannedVillagesOnly);
+        run("aBuilderTakesLessTimeWhenTheWorldIsBusy", VillageTests::aBuilderTakesLessTimeWhenTheWorldIsBusy);
+        run("settlementsNearTheSpawnTempleWaitForItsPortal", VillageTests::settlementsNearTheSpawnTempleWaitForItsPortal);
+        run("aMovedStationKeepsItsRoomFromSettlementsOnItsNextSite", VillageTests::aMovedStationKeepsItsRoomFromSettlementsOnItsNextSite);
+        run("frozenFrostPlainsAreAVillageBiomeAndTheReliefLimitsAreWider", VillageTests::frozenFrostPlainsAreAVillageBiomeAndTheReliefLimitsAreWider);
+        run("plotLeavesNoFloatingBlockNextToARuin", VillageTests::plotLeavesNoFloatingBlockNextToARuin);
+        run("plotLeavesNoFloatingBlockOnRandomRuins", VillageTests::plotLeavesNoFloatingBlockOnRandomRuins);
+        run("roadLeavesNoFloatingBlockOnAWrongSurface", VillageTests::roadLeavesNoFloatingBlockOnAWrongSurface);
+        run("supportFillsDownToTheGroundAndGivesUpWhenFar", VillageTests::supportFillsDownToTheGroundAndGivesUpWhenFar);
+        run("clearedBuriedCellIsHeldUp", VillageTests::clearedBuriedCellIsHeldUp);
+        run("villageForgetLeavesNoPlannedEntry", VillageTests::villageForgetLeavesNoPlannedEntry);
+        run("builderStepsInOrder", VillageTests::builderStepsInOrder);
+        run("villageRegistryKeepsDroppedNameAndKind", VillageTests::villageRegistryKeepsDroppedNameAndKind);
+        run("keptDecisionUsesRecordNotGround", VillageTests::keptDecisionUsesRecordNotGround);
+        run("droppedBuildingTakesItsAccessPath", VillageTests::droppedBuildingTakesItsAccessPath);
+        run("sharedAccessPathStays", VillageTests::sharedAccessPathStays);
+        run("accessPathWithoutLaneNearAnchorStays", VillageTests::accessPathWithoutLaneNearAnchorStays);
+        run("stationSiteAvoidsPlannedVillage", VillageTests::stationSiteAvoidsPlannedVillage);
+        run("stationCategoriesBackfill", VillageTests::stationCategoriesBackfill);
+        run("builtVillageStationIsPersisted", VillageTests::builtVillageStationIsPersisted);
+        run("decorFindsExteriorGroups", VillageTests::decorFindsExteriorGroups);
+        run("decorInteriorAlwaysKeptExteriorHalf", VillageTests::decorInteriorAlwaysKeptExteriorHalf);
+        run("decorDrawIsDeterministicPerSeedBuildingAndAttempt", VillageTests::decorDrawIsDeterministicPerSeedBuildingAndAttempt);
+        run("decorNextToTheDoorIsAlwaysDroppedAndNextToAnNpcPointKept", VillageTests::decorNextToTheDoorIsAlwaysDroppedAndNextToAnNpcPointKept);
+        run("decorLeavesWallsDoorsAndSignsAlone", VillageTests::decorLeavesWallsDoorsAndSignsAlone);
+        run("decorMultiCellBlockHalfUnderAnOverhangStays", VillageTests::decorMultiCellBlockHalfUnderAnOverhangStays);
+        run("decorShippedPrefabsHaveGroupsAndKeepTheirRooms", VillageTests::decorShippedPrefabsHaveGroupsAndKeepTheirRooms);
+        run("swapsRenameARoofFamilyKeepingShapeAndState", VillageTests::swapsRenameARoofFamilyKeepingShapeAndState);
+        run("swapsLeaveARoofShapeMissingInTheTargetFamily", VillageTests::swapsLeaveARoofShapeMissingInTheTargetFamily);
+        run("swapsRoofAndTrimNeverMixFamilies", VillageTests::swapsRoofAndTrimNeverMixFamilies);
+        run("swapsKeepInteriorFloorsAndStairsWood", VillageTests::swapsKeepInteriorFloorsAndStairsWood);
+        run("swapsKeepEveryFloorAndCoveredStairWood", VillageTests::swapsKeepEveryFloorAndCoveredStairWood);
+        run("smallHouseFloorsAndStairsStayWood", VillageTests::smallHouseFloorsAndStairsStayWood);
+        run("gorgeAndRiverPlainsAreVillageBiomes", VillageTests::gorgeAndRiverPlainsAreVillageBiomes);
+        run("catalogForestBiomesAreParsedAndTheOthersAbsent", VillageTests::catalogForestBiomesAreParsedAndTheOthersAbsent);
+        run("forestBiomesHaveClimatesTreesAndGroundStyles", VillageTests::forestBiomesHaveClimatesTreesAndGroundStyles);
+        run("forestBeltSamplesBeyondTheExtentOfEachSize", VillageTests::forestBeltSamplesBeyondTheExtentOfEachSize);
+        run("forestBeltAcceptsTheInsideOfAForestAndRefusesItsEdge", VillageTests::forestBeltAcceptsTheInsideOfAForestAndRefusesItsEdge);
+        run("siteSearchInALargeForestIsUnchanged", VillageTests::siteSearchInALargeForestIsUnchanged);
+        run("siteSearchRefusesASmallWoodAndAForestEdge", VillageTests::siteSearchRefusesASmallWoodAndAForestEdge);
+        run("siteSearchKeepsTodaysResultForAPlainsCentre", VillageTests::siteSearchKeepsTodaysResultForAPlainsCentre);
+        run("siteSearchBeltCapDoesNotEndTheSearch", VillageTests::siteSearchBeltCapDoesNotEndTheSearch);
+        run("portalSearchFollowsTheForestRule", VillageTests::portalSearchFollowsTheForestRule);
+        run("siteRefusalAppliesThePointRules", VillageTests::siteRefusalAppliesThePointRules);
+        run("forcedEntryIsSavedAndNeverMoves", VillageTests::forcedEntryIsSavedAndNeverMoves);
+        run("forestCellPlansAVillageOnlyInALargeForest", VillageTests::forestCellPlansAVillageOnlyInALargeForest);
+        run("swapsFollowTheRealBiomeMapping", VillageTests::swapsFollowTheRealBiomeMapping);
+        run("cabinCatalogEntryIsParsed", VillageTests::cabinCatalogEntryIsParsed);
+        run("shippedCabinFitsItsSite", VillageTests::shippedCabinFitsItsSite);
+        run("cabinPlanHasOneBuildingAndAShortPath", VillageTests::cabinPlanHasOneBuildingAndAShortPath);
+        run("forestCellWithoutVillageGetsACabin", VillageTests::forestCellWithoutVillageGetsACabin);
+        run("swampSiteGetsAWitchHouse", VillageTests::swampSiteGetsAWitchHouse);
+        run("forestSiteStillGetsACabin", VillageTests::forestSiteStillGetsACabin);
+        run("noWitchHouseOutsideZoneOne", VillageTests::noWitchHouseOutsideZoneOne);
+        run("swampWaterOutsideTheFootprintIsTolerated", VillageTests::swampWaterOutsideTheFootprintIsTolerated);
+        run("cabinSearchReadsEachPointOnce", VillageTests::cabinSearchReadsEachPointOnce);
+        run("waterUnderTheFootprintIsRefused", VillageTests::waterUnderTheFootprintIsRefused);
+        run("swampPuddleBetweenReliefSamplesIsRefused", VillageTests::swampPuddleBetweenReliefSamplesIsRefused);
+        run("swampBeltNeedsSixtyPercent", VillageTests::swampBeltNeedsSixtyPercent);
+        run("existingCabinsKeepTheirType", VillageTests::existingCabinsKeepTheirType);
+        run("forcedDwellingsKeepTheirKind", VillageTests::forcedDwellingsKeepTheirKind);
+        run("plainsCellNeverGetsACabin", VillageTests::plainsCellNeverGetsACabin);
+        run("cabinsKeepTheirSpacingOverManySeeds", VillageTests::cabinsKeepTheirSpacingOverManySeeds);
+        run("stationNeededByTheNetworkIsNeverReplaced", VillageTests::stationNeededByTheNetworkIsNeverReplaced);
+        run("settlementsAreUnchangedWithoutCabins", VillageTests::settlementsAreUnchangedWithoutCabins);
+        run("cabinRegistryAndBiomeArePersisted", VillageTests::cabinRegistryAndBiomeArePersisted);
+        run("plannedCommandFindsCabins", VillageTests::plannedCommandFindsCabins);
+        run("cabinStaysAfterARestart", VillageTests::cabinStaysAfterARestart);
+        run("stationMovesAndRevivesBeforeCabins", VillageTests::stationMovesAndRevivesBeforeCabins);
+        run("portalVillageMovesACabinOnItsDiagonal", VillageTests::portalVillageMovesACabinOnItsDiagonal);
+        run("villagesAndCabinsKeepTheirRoomInEitherOrder", VillageTests::villagesAndCabinsKeepTheirRoomInEitherOrder);
+        run("swapsBeamsFollowTheirFormAndState", VillageTests::swapsBeamsFollowTheirFormAndState);
+        run("swapsCropsTurnTheCornOfAFarmIntoACropOfItsClimate", VillageTests::swapsCropsTurnTheCornOfAFarmIntoACropOfItsClimate);
+        run("swapsCropsParse", VillageTests::swapsCropsParse);
+        run("swapsTextilesTakeTheirAccordOnCurtainsAndRugs", VillageTests::swapsTextilesTakeTheirAccordOnCurtainsAndRugs);
+        run("swapsAwningsKeepOneColourForFlapAndFlat", VillageTests::swapsAwningsKeepOneColourForFlapAndFlat);
+        run("swapsPaintingsAreNeverRepeatedInABuildingAndKeepTheirSize", VillageTests::swapsPaintingsAreNeverRepeatedInABuildingAndKeepTheirSize);
+        run("swapsPaintingSetsShareTheirHitbox", VillageTests::swapsPaintingSetsShareTheirHitbox);
+        run("swapsEveryCatalogTargetExists", VillageTests::swapsEveryCatalogTargetExists);
+        run("swapsDropMissingOptionsOnce", VillageTests::swapsDropMissingOptionsOnce);
+        run("swapsCatalogToleratesBadFields", VillageTests::swapsCatalogToleratesBadFields);
+        run("twinsNeverStandCloseWithTheSameLook", VillageTests::twinsNeverStandCloseWithTheSameLook);
+        run("varietyNeedsNoDrawForAStationOrAnUnknownPrefab", VillageTests::varietyNeedsNoDrawForAStationOrAnUnknownPrefab);
+        run("varietyBuildsTheVariationOfADraw", VillageTests::varietyBuildsTheVariationOfADraw);
+        run("treesStayClearOfRoadsFootprintsAnchorsAndTheStation", VillageTests::treesStayClearOfRoadsFootprintsAnchorsAndTheStation);
+        run("treesNeedAGroupForTheBiomeAndADensity", VillageTests::treesNeedAGroupForTheBiomeAndADensity);
+        run("villageStepIsSavedByNameWithALegacyTable", VillageTests::villageStepIsSavedByNameWithALegacyTable);
+        run("treeBuilderPlantsAfterTheBuildings", VillageTests::treeBuilderPlantsAfterTheBuildings);
+        run("villageRegistryKeepsTheAbandonReason", VillageTests::villageRegistryKeepsTheAbandonReason);
+        run("aRestoredSaveForgetsTheAbandonedVillagesOfAnEarlierSession", VillageTests::aRestoredSaveForgetsTheAbandonedVillagesOfAnEarlierSession);
+        run("oldChunksAreCountedInRealChunksOf32Blocks", VillageTests::oldChunksAreCountedInRealChunksOf32Blocks);
+        run("constructionRefusalsHaveTheirOwnReasonAndAreNotRevived", VillageTests::constructionRefusalsHaveTheirOwnReasonAndAreNotRevived);
+        run("aConvertedHamletKeepsItsKindAndIsDrawnAgainOnAnotherSite", VillageTests::aConvertedHamletKeepsItsKindAndIsDrawnAgainOnAnotherSite);
+        run("abandonedVillageStateTextNamesItsReason", VillageTests::abandonedVillageStateTextNamesItsReason);
+        run("abandonedOldTerrainVillagesAreRevivedOnTheFirstSiteThatFits", VillageTests::abandonedOldTerrainVillagesAreRevivedOnTheFirstSiteThatFits);
+        run("cellPutsTheVillageOnNewTerrainWhenASiteHasIt", VillageTests::cellPutsTheVillageOnNewTerrainWhenASiteHasIt);
+        run("terracedGroundIsNotRefusedAndStrayColumnsAreLevelled", VillageTests::terracedGroundIsNotRefusedAndStrayColumnsAreLevelled);
+        run("plotLevelsAFewStrayColumnsButNotMany", VillageTests::plotLevelsAFewStrayColumnsButNotMany);
+        run("smallBumpIsCutFlushAndAHollowIsStillRefused", VillageTests::smallBumpIsCutFlushAndAHollowIsStillRefused);
+        run("apronIsRaggedOnThePadOutsideFootprintsAndRoads", VillageTests::apronIsRaggedOnThePadOutsideFootprintsAndRoads);
+        run("apronAndPadRepairCoverBareColumnsUnderEaves", VillageTests::apronAndPadRepairCoverBareColumnsUnderEaves);
+        run("doorFrontCellAndAccessCellsAreLevelAndFree", VillageTests::doorFrontCellAndAccessCellsAreLevelAndFree);
+        run("doorDecorOfTheShippedHousesIsNeverKept", VillageTests::doorDecorOfTheShippedHousesIsNeverKept);
+        run("spireCutAtItsBaseLeavesNothingFloating", VillageTests::spireCutAtItsBaseLeavesNothingFloating);
+        run("apronMaterialsFollowTheClimate", VillageTests::apronMaterialsFollowTheClimate);
+        run("plotOnGentleTerracesIsNeverSunkAndHasNoLongStraightStep", VillageTests::plotOnGentleTerracesIsNeverSunkAndHasNoLongStraightStep);
+        run("oneSpikeOnTheEdgeDoesNotLiftThePad", VillageTests::oneSpikeOnTheEdgeDoesNotLiftThePad);
+        run("plotOnSteeperAndRoughGroundHasNoLongStraightStep", VillageTests::plotOnSteeperAndRoughGroundHasNoLongStraightStep);
+        run("plotsAlongAStreetOnTerracesHaveNoLongStraightStep", VillageTests::plotsAlongAStreetOnTerracesHaveNoLongStraightStep);
+        run("plotBesideNeighbourOnTerracesLeavesItsFootprintAndReadsNothingFar", VillageTests::plotBesideNeighbourOnTerracesLeavesItsFootprintAndReadsNothingFar);
+        run("aVillageThatLosesItsStationPlotBecomesAHamlet", VillageTests::aVillageThatLosesItsStationPlotBecomesAHamlet);
+        run("rootSlabLayersAreExaminedOnceForAllItsColumns", VillageTests::rootSlabLayersAreExaminedOnceForAllItsColumns);
+        run("aTreeTooBigToCutIsSearchedOnceNotFromEverySeed", VillageTests::aTreeTooBigToCutIsSearchedOnceNotFromEverySeed);
+        run("sectionsThatUnloadedMidBuildAreWaitedForLongerThanTheFirstLoad", VillageTests::sectionsThatUnloadedMidBuildAreWaitedForLongerThanTheFirstLoad);
+        run("replantSamplesTheSameColumnsOnBothSidesOfARegionSeam", VillageTests::replantSamplesTheSameColumnsOnBothSidesOfARegionSeam);
+        run("swapsStoneRoofIgnoresFencesAndGates", VillageTests::swapsStoneRoofIgnoresFencesAndGates);
+        run("seaCellPlanningWalksOnlyTheNearestShores", VillageTests::seaCellPlanningWalksOnlyTheNearestShores);
+        run("worstUnitOfTheBuildIsMeasured", VillageTests::worstUnitOfTheBuildIsMeasured);
+        run("seaCellPlanningReadsEachColumnOnce", VillageTests::seaCellPlanningReadsEachColumnOnce);
+        run("prunerKeepsTheStreetsWhenTheSquareIsCovered", VillageTests::prunerKeepsTheStreetsWhenTheSquareIsCovered);
+        run("plansOnThePlanningThreadGiveTheDirectResult", VillageTests::plansOnThePlanningThreadGiveTheDirectResult);
+        run("guessingViewNotesMissingCellsOnce", VillageTests::guessingViewNotesMissingCellsOnce);
+        run("readAheadKeepsRoundsLowAndGivesUpWithoutRaising", VillageTests::readAheadKeepsRoundsLowAndGivesUpWithoutRaising);
+        run("portalPlanningHoldsTheSettlementsUntilItEnds", VillageTests::portalPlanningHoldsTheSettlementsUntilItEnds);
+        run("aSlowPlannerNeverMakesATickWait", VillageTests::aSlowPlannerNeverMakesATickWait);
+        run("registryFilesAreWrittenOffTheCallingThread", VillageTests::registryFilesAreWrittenOffTheCallingThread);
+        run("registryChangesQueuedBeforeAStopAreOnDisk", VillageTests::registryChangesQueuedBeforeAStopAreOnDisk);
+        run("spawnPortalFindsThePlainBehindRoughRings", VillageTests::spawnPortalFindsThePlainBehindRoughRings);
+        passed += ResidentPlanTests.runAll();
+        passed += RumourSpotTests.runAll();
         System.out.println("WorldgenTests: " + passed + " OK");
     }
 
@@ -172,7 +549,9 @@ public class WorldgenTests {
     static void worldgenLangKeysComplete() throws Exception {
         Set<String> en = langKeys(Path.of("worldgen/Server/Languages/en-US/server.lang"));
         Set<String> fr = langKeys(Path.of("worldgen/Server/Languages/fr-FR/server.lang"));
-        eq(23, en.size());
+        eq(160, en.size());
+        check(en.contains("orbis_horizon.chat." + WorldgenCommands.stateKey("village") + "abandoned"), "masculine state key exists");
+        check(en.contains("orbis_horizon.chat." + WorldgenCommands.stateKey("boat") + "abandoned"), "feminine state key exists");
         eq(en, fr);
         for (String lang : new String[] {"en-US", "fr-FR"}) {
             String ext = Files.readString(Path.of("worldgen/Server/Languages/" + lang + "/server.lang"));
@@ -180,6 +559,230 @@ public class WorldgenTests {
             Set<String> mod = langKeys(Path.of("Server/Languages/" + lang + "/server.lang"));
             for (String k : en) {
                 check(!mod.contains(k), lang + " mod texts do not hold " + k);
+            }
+        }
+    }
+
+    /** The shop signs, the tavern paintings and the trophies are in the creative inventory with the game's signs, have no recipe, share the model of their kind and use their own texture and icon of worldgen/Common. */
+    /** The tavern armchairs and settles, in their three colours, sit in the creative inventory with the game's furniture, have no recipe, one seat per block (the settle's second seat on the block to the left) and the texture they share in worldgen/Common. */
+    static void tavernSeats() throws Exception {
+        String[][] seats = {
+            {"Orbis_Tavern_Armchair", "Chair", "1", ""}, {"Orbis_Tavern_Settle", "Bench_Backrest", "2", ""},
+            {"Orbis_Tavern_Armchair_Brown", "Chair", "1", "_Brown"}, {"Orbis_Tavern_Settle_Brown", "Bench_Backrest", "2", "_Brown"},
+            {"Orbis_Tavern_Armchair_Emerald", "Chair", "1", "_Emerald"}, {"Orbis_Tavern_Settle_Emerald", "Bench_Backrest", "2", "_Emerald"},
+        };
+        for (String[] entry : seats) {
+            String id = entry[0];
+            var root = org.bson.BsonDocument.parse(Files.readString(Path.of("worldgen/Server/Item/Items/Furniture/" + id + ".json")));
+            eq("Furniture.Furniture", root.getArray("Categories").get(0).asString().getValue());
+            check(!root.containsKey("Recipe"), "no Recipe " + id);
+            check(!root.containsKey("Quality"), "no Quality " + id);
+            eq("server.orbis_horizon.items." + id.toLowerCase() + ".name",
+                    root.getDocument("TranslationProperties").getString("Name").getValue());
+            var block = root.getDocument("BlockType");
+            eq(entry[1], block.getString("HitboxType").getValue());
+            eq("Block_Seat", block.getDocument("Interactions").getString("Use").getValue());
+            var list = block.getArray("Seats");
+            eq(Integer.parseInt(entry[2]), list.size());
+            for (int i = 0; i < list.size(); i++) {
+                eq((double) -i, list.get(i).asDocument().getDocument("Offset").get("X").asNumber().doubleValue());
+            }
+            String model = block.getString("CustomModel").getValue();
+            eq("Blocks/Decorative_Sets/Tavern/" + id.replace(entry[3], "") + ".blockymodel", model);
+            String texture = block.getArray("CustomModelTexture").get(0).asDocument().getString("Texture").getValue();
+            eq("Blocks/Decorative_Sets/Tavern/Orbis_Tavern_Seating" + entry[3] + ".png", texture);
+            check(Files.isRegularFile(Path.of("worldgen/Common", model)), "model in worldgen/Common " + id);
+            check(Files.isRegularFile(Path.of("worldgen/Common", texture)), "texture in worldgen/Common " + id);
+            check(Files.isRegularFile(Path.of("worldgen/Common", root.getString("Icon").getValue())), "icon in worldgen/Common " + id);
+        }
+    }
+
+    /** The tavern coffee table, all of wood, sits in the creative inventory with the game's furniture, has no recipe and no seat, the low two-block hitbox Bench, its model and the first colour's texture. */
+    static void tavernCoffeeTables() throws Exception {
+        for (String colour : new String[] {""}) {
+            String id = "Orbis_Tavern_Coffee_Table" + colour;
+            check(!Files.exists(Path.of("worldgen/Server/Item/Items/Furniture/" + id + "_Brown.json")), "a single table");
+            var root = org.bson.BsonDocument.parse(Files.readString(Path.of("worldgen/Server/Item/Items/Furniture/" + id + ".json")));
+            eq("Furniture.Furniture", root.getArray("Categories").get(0).asString().getValue());
+            check(!root.containsKey("Recipe"), "no Recipe " + id);
+            eq("server.orbis_horizon.items." + id.toLowerCase() + ".name",
+                    root.getDocument("TranslationProperties").getString("Name").getValue());
+            var block = root.getDocument("BlockType");
+            eq("Bench", block.getString("HitboxType").getValue());
+            check(!block.containsKey("Seats"), "no Seats " + id);
+            String model = block.getString("CustomModel").getValue();
+            eq("Blocks/Decorative_Sets/Tavern/Orbis_Tavern_Coffee_Table.blockymodel", model);
+            String texture = block.getArray("CustomModelTexture").get(0).asDocument().getString("Texture").getValue();
+            eq("Blocks/Decorative_Sets/Tavern/Orbis_Tavern_Seating" + colour + ".png", texture);
+            check(Files.isRegularFile(Path.of("worldgen/Common", model)), "model in worldgen/Common " + id);
+            check(Files.isRegularFile(Path.of("worldgen/Common", root.getString("Icon").getValue())), "icon in worldgen/Common " + id);
+        }
+    }
+
+    /** The tavern side table fills one block a block high (hitbox Full), carries what is set on it (Supporting Up), has no recipe and no seat, its model and the coffee table's texture. */
+    static void tavernSideTable() throws Exception {
+        String id = "Orbis_Tavern_Side_Table";
+        var root = org.bson.BsonDocument.parse(Files.readString(Path.of("worldgen/Server/Item/Items/Furniture/" + id + ".json")));
+        eq("Furniture.Furniture", root.getArray("Categories").get(0).asString().getValue());
+        check(!root.containsKey("Recipe"), "no Recipe " + id);
+        eq("server.orbis_horizon.items." + id.toLowerCase() + ".name", root.getDocument("TranslationProperties").getString("Name").getValue());
+        var block = root.getDocument("BlockType");
+        eq("Full", block.getString("HitboxType").getValue());
+        check(block.getDocument("Supporting").containsKey("Up"), "Supporting Up " + id);
+        check(!block.containsKey("Seats"), "no Seats " + id);
+        String model = block.getString("CustomModel").getValue();
+        eq("Blocks/Decorative_Sets/Tavern/" + id + ".blockymodel", model);
+        eq("Blocks/Decorative_Sets/Tavern/Orbis_Tavern_Seating.png",
+                block.getArray("CustomModelTexture").get(0).asDocument().getString("Texture").getValue());
+        check(Files.isRegularFile(Path.of("worldgen/Common", model)), "model in worldgen/Common " + id);
+        check(Files.isRegularFile(Path.of("worldgen/Common", root.getString("Icon").getValue())), "icon in worldgen/Common " + id);
+    }
+
+    /** The lying tavern barrel sits with the game's containers, turns to the four directions, drops itself, uses its own model in worldgen/Common and the game's barrel texture. */
+    static void tavernBarrelLying() throws Exception {
+        String id = "Orbis_Tavern_Barrel_Lying";
+        var root = org.bson.BsonDocument.parse(Files.readString(Path.of("worldgen/Server/Item/Items/Furniture/" + id + ".json")));
+        eq("Furniture.Containers", root.getArray("Categories").get(0).asString().getValue());
+        check(!root.containsKey("Recipe"), "no Recipe " + id);
+        eq("server.orbis_horizon.items." + id.toLowerCase() + ".name", root.getDocument("TranslationProperties").getString("Name").getValue());
+        var block = root.getDocument("BlockType");
+        eq("NESW", block.getString("VariantRotation").getValue());
+        check(!block.containsKey("RandomRotation"), "no RandomRotation " + id);
+        check(!block.getDocument("Gathering").getDocument("Soft").containsKey("DropList"), "drops itself " + id);
+        String model = block.getString("CustomModel").getValue();
+        eq("Blocks/Decorative_Sets/Tavern/" + id + ".blockymodel", model);
+        eq("Blocks/Decorative_Sets/Village/Barrel_Tavern.png",
+                block.getArray("CustomModelTexture").get(0).asDocument().getString("Texture").getValue());
+        check(Files.isRegularFile(Path.of("worldgen/Common", model)), "model in worldgen/Common " + id);
+        check(Files.isRegularFile(Path.of("worldgen/Common", root.getString("Icon").getValue())), "icon in worldgen/Common " + id);
+    }
+
+    /** Every trophy names the game environments its creature spawns in (Env_Zone<n>_...) and the zones of these environments, Zone0 written Ocean. */
+    static void trophyOriginTags() throws Exception {
+        int count = 0;
+        try (var files = Files.list(Path.of("worldgen/Server/Item/Items/Furniture"))) {
+            for (Path file : files.filter(f -> f.getFileName().toString().startsWith("Orbis_Trophy_")).sorted().toList()) {
+                var tags = org.bson.BsonDocument.parse(Files.readString(file)).getDocument("Tags");
+                var environments = tags.getArray("Environment");
+                check(!environments.isEmpty(), "environments " + file.getFileName());
+                var expected = new java.util.TreeSet<String>();
+                for (var e : environments) {
+                    String env = e.asString().getValue();
+                    check(env.matches("Env_Zone[0-4]_\\w+"), "environment " + env + " " + file.getFileName());
+                    String zone = env.substring(4, 9);
+                    expected.add(zone.equals("Zone0") ? "Ocean" : zone);
+                }
+                var zones = new java.util.TreeSet<String>();
+                for (var z : tags.getArray("Zone")) zones.add(z.asString().getValue());
+                eq(expected, zones);
+                count++;
+            }
+        }
+        eq(33, count);
+    }
+
+    static void shopSignsInCreative() throws Exception {
+        String[][] blocks = {
+            {"Orbis_Village_Sign_Bread", "Village", "Orbis_Village_Sign"},
+            {"Orbis_Village_Sign_Tavern", "Village", "Orbis_Village_Sign"},
+            {"Orbis_Village_Sign_Balloon_Station", "Village", "Orbis_Village_Sign"},
+            {"Orbis_Village_Sign_Inn", "Village", "Orbis_Village_Sign"},
+            {"Orbis_Village_Sign_For_Sale", "Village", "Orbis_Village_Sign"},
+            {"Orbis_Tavern_Painting_Stag", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Tavern_Painting_Still_Life", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Tavern_Painting_Balloon", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Tavern_Painting_Wolf", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Tavern_Painting_Feran", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Tavern_Painting_Horse", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Tavern_Painting_Bear", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Tavern_Painting_Fox", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Tavern_Painting_Whale", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Tavern_Painting_Owl", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Tavern_Painting_Sheep", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Tavern_Painting_Kweebec", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Tavern_Painting_Goblin", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Tavern_Painting_Fish", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Tavern_Painting_Dragon", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Tavern_Painting_Lighthouse", "Tavern", "Orbis_Tavern_Painting"},
+            {"Orbis_Trophy_Stag", "Trophy", "Orbis_Trophy_Stag"},
+            {"Orbis_Trophy_Moose", "Trophy", "Orbis_Trophy_Moose"},
+            {"Orbis_Trophy_Boar", "Trophy", "Orbis_Trophy_Boar"},
+            {"Orbis_Trophy_Bear", "Trophy", "Orbis_Trophy_Bear"},
+            {"Orbis_Trophy_Wolf", "Trophy", "Orbis_Trophy_Wolf"},
+            {"Orbis_Trophy_Ram", "Trophy", "Orbis_Trophy_Ram"},
+            {"Orbis_Trophy_Bison", "Trophy", "Orbis_Trophy_Bison"},
+            {"Orbis_Trophy_Sabertooth", "Trophy", "Orbis_Trophy_Sabertooth"},
+            {"Orbis_Trophy_Fox", "Trophy", "Orbis_Trophy_Fox"},
+            {"Orbis_Trophy_Hyena", "Trophy", "Orbis_Trophy_Hyena"},
+            {"Orbis_Trophy_Warthog", "Trophy", "Orbis_Trophy_Warthog"},
+            {"Orbis_Trophy_Mouflon", "Trophy", "Orbis_Trophy_Mouflon"},
+            {"Orbis_Trophy_Doe", "Trophy", "Orbis_Trophy_Doe"},
+            {"Orbis_Trophy_Goat", "Trophy", "Orbis_Trophy_Goat"},
+            {"Orbis_Trophy_Antelope", "Trophy", "Orbis_Trophy_Antelope"},
+            {"Orbis_Trophy_Bear_Polar", "Trophy", "Orbis_Trophy_Bear_Polar"},
+            {"Orbis_Trophy_Wolf_White", "Trophy", "Orbis_Trophy_Wolf_White"},
+            {"Orbis_Trophy_Snow_Leopard", "Trophy", "Orbis_Trophy_Snow_Leopard"},
+            {"Orbis_Trophy_Bluegill", "Trophy", "Orbis_Trophy_Bluegill"},
+            {"Orbis_Trophy_Catfish", "Trophy", "Orbis_Trophy_Catfish"},
+            {"Orbis_Trophy_Frostgill", "Trophy", "Orbis_Trophy_Frostgill"},
+            {"Orbis_Trophy_Minnow", "Trophy", "Orbis_Trophy_Minnow"},
+            {"Orbis_Trophy_Pike", "Trophy", "Orbis_Trophy_Pike"},
+            {"Orbis_Trophy_Piranha", "Trophy", "Orbis_Trophy_Piranha"},
+            {"Orbis_Trophy_Piranha_Black", "Trophy", "Orbis_Trophy_Piranha_Black"},
+            {"Orbis_Trophy_Salmon", "Trophy", "Orbis_Trophy_Salmon"},
+            {"Orbis_Trophy_Trout", "Trophy", "Orbis_Trophy_Trout"},
+            {"Orbis_Trophy_Clownfish", "Trophy", "Orbis_Trophy_Clownfish"},
+            {"Orbis_Trophy_Pufferfish", "Trophy", "Orbis_Trophy_Pufferfish"},
+            {"Orbis_Trophy_Tang_Blue", "Trophy", "Orbis_Trophy_Tang_Blue"},
+            {"Orbis_Trophy_Tang_Chevron", "Trophy", "Orbis_Trophy_Tang_Chevron"},
+            {"Orbis_Trophy_Tang_Lemon_Peel", "Trophy", "Orbis_Trophy_Tang_Lemon_Peel"},
+            {"Orbis_Trophy_Tang_Sailfin", "Trophy", "Orbis_Trophy_Tang_Sailfin"},
+        };
+        for (String[] entry : blocks) {
+            String id = entry[0], dir = entry[1].equals("Trophy") ? "Blocks/Trophies/" : "Blocks/Decorative_Sets/" + entry[1] + "/";
+            var root = org.bson.BsonDocument.parse(Files.readString(Path.of("worldgen/Server/Item/Items/Furniture/" + id + ".json")));
+            eq("Furniture.Signs", root.getArray("Categories").get(0).asString().getValue());
+            eq(1, root.getArray("Categories").size());
+            check(!root.containsKey("Recipe"), "no Recipe " + id);
+            check(!root.containsKey("Quality"), "no Quality " + id);
+            eq(entry[1], root.getDocument("Tags").getArray("Family").get(0).asString().getValue());
+            eq("server.orbis_horizon.items." + id.toLowerCase() + ".name",
+                    root.getDocument("TranslationProperties").getString("Name").getValue());
+            var block = root.getDocument("BlockType");
+            String model = block.getString("CustomModel").getValue();
+            eq(dir + entry[2] + ".blockymodel", model);
+            String texture = block.getArray("CustomModelTexture").get(0).asDocument().getString("Texture").getValue();
+            eq(dir + id + ".png", texture);
+            check(Files.isRegularFile(Path.of("worldgen/Common", model)), "model in worldgen/Common " + id);
+            check(Files.isRegularFile(Path.of("worldgen/Common", texture)), "texture in worldgen/Common " + id);
+            eq("Icons/ItemsGenerated/" + id + ".png", root.getString("Icon").getValue());
+            check(Files.isRegularFile(Path.of("worldgen/Common", root.getString("Icon").getValue())), "icon in worldgen/Common " + id);
+        }
+    }
+
+    static void ownerSignsGiveOnly() throws Exception {
+        String[][] signs = {
+            {"Orbis_Village_Sign_Owner_Player", "Owner sign", "Pancarte de propri\u00e9taire"},
+            {"Orbis_Village_Sign_Owner_Villager", "Villager's house sign", "Pancarte de maison de villageois"},
+        };
+        for (String[] sign : signs) {
+            String id = sign[0];
+            var root = org.bson.BsonDocument.parse(Files.readString(Path.of("worldgen/Server/Item/Items/Furniture/" + id + ".json")));
+            check(!root.containsKey("Categories"), "give only, no Categories " + id);
+            eq(1, root.getInt32("MaxStack").getValue());
+            String key = "orbis_horizon.items." + id.toLowerCase() + ".name";
+            eq("server." + key, root.getDocument("TranslationProperties").getString("Name").getValue());
+            var block = root.getDocument("BlockType");
+            eq("Blocks/Decorative_Sets/Village/Orbis_Village_Sign.blockymodel", block.getString("CustomModel").getValue());
+            String texture = block.getArray("CustomModelTexture").get(0).asDocument().getString("Texture").getValue();
+            eq("Blocks/Decorative_Sets/Village/" + id + ".png", texture);
+            check(Files.isRegularFile(Path.of("worldgen/Common", texture)), "texture " + id);
+            eq("Icons/ItemsGenerated/" + id + ".png", root.getString("Icon").getValue());
+            check(Files.isRegularFile(Path.of("worldgen/Common", root.getString("Icon").getValue())), "icon " + id);
+            for (int i = 0; i < 2; i++) {
+                String lang = i == 0 ? "en-US" : "fr-FR";
+                String line = key + " = " + sign[i + 1];
+                check(Files.readAllLines(Path.of("worldgen/Server/Languages/" + lang + "/server.lang")).contains(line), lang + " name " + id);
             }
         }
     }
@@ -196,6 +799,34 @@ public class WorldgenTests {
     }
 
     interface Test { void run() throws Exception; }
+
+    static void settlementLockLeavesTheStationOut() {
+        GeneratedVillages.Entry v = new GeneratedVillages.Entry("w", 3, -2, 1L, GeneratedVillages.Kind.VILLAGE, List.<int[]>of(new int[] {100, 200}));
+        v.name = "Brume";
+        eq(false, SettlementLocks.lockable(v));
+        v.buildings.add(new GeneratedVillages.Built("station", "Village/Station/Station_001.prefab.json", 90, 70, 190, Rotation.None, List.of()));
+        v.buildings.add(new GeneratedVillages.Built("inn", "Village/Inn/Inn_002.prefab.json", 110, 70, 210, Rotation.Ninety, List.of()));
+        eq(false, SettlementLocks.lockable(v)); // still planned
+        v.state = GeneratedVillages.State.BUILT;
+        eq(true, SettlementLocks.lockable(v));
+        com.keepkoolz.orbishorizon.api.GeneratedSettlement g = SettlementLocks.of(v, VillageAssets.current());
+        eq("village:3:-2", g.id());
+        eq("Brume", g.name());
+        eq(1, g.buildings().size());
+        eq(new com.keepkoolz.orbishorizon.api.GeneratedSettlement.Building("Village/Inn/Inn_002.prefab.json", 110, 70, 210, Rotation.Ninety),
+                g.buildings().get(0));
+        v.state = GeneratedVillages.State.REMOVED;
+        eq(true, SettlementLocks.lockable(v)); // its buildings still stand
+        v.state = GeneratedVillages.State.ABANDONED;
+        eq(false, SettlementLocks.lockable(v));
+        GeneratedVillages.Entry cabin = new GeneratedVillages.Entry("w", 3, -2, 1L, GeneratedVillages.Kind.CABIN, List.<int[]>of(new int[] {100, 200}));
+        cabin.state = GeneratedVillages.State.BUILT;
+        cabin.buildings.add(new GeneratedVillages.Built("cabin", "Village/House_Small/House_Small_001.prefab.json", 100, 70, 200, Rotation.None, List.of()));
+        com.keepkoolz.orbishorizon.api.GeneratedSettlement c = SettlementLocks.of(cabin, VillageAssets.current());
+        eq("cabin:3:-2", c.id());
+        check(c.name() == null, "a cabin has no name");
+        eq(1, SettlementLocks.lockable(List.of(v, cabin)).size());
+    }
 
     private static void run(String name, Test t) {
         try {
@@ -413,6 +1044,30 @@ public class WorldgenTests {
         check(outsidePortal(s, 0, 0), "outside the portal square");
         long d2 = (long) s.x() * s.x() + (long) s.z() * s.z();
         check(d2 >= 40L * 40 && d2 <= 90L * 90, "within the ring");
+    }
+
+    /** A village planned for a portal that loses its station plot becomes a hamlet, and the portal gets its lone station away from it. */
+    static void portalVillageThatLosesItsStationGetsALoneStation() throws Exception {
+        check(VillageBuilder.needsPortalStation(VillageBuilder.verdict(true, true, 5, false), GeneratedVillages.Kind.VILLAGE, new int[] {1, 2}), "portal village without station");
+        check(!VillageBuilder.needsPortalStation(VillageBuilder.verdict(true, true, 5, false), GeneratedVillages.Kind.VILLAGE, null), "a village of a land cell has no portal to serve");
+        check(!VillageBuilder.needsPortalStation(VillageBuilder.verdict(true, true, 5, true), GeneratedVillages.Kind.VILLAGE, new int[] {1, 2}), "station kept");
+        int found = 0;
+        for (long seed = 1; seed <= 12; seed++) {
+            VillagePlan plan = VillageTests.plan(seed);
+            int cx = (plan.minX() + plan.maxX()) / 2, cz = (plan.minZ() + plan.maxZ()) / 2;
+            int px = cx + 110, pz = cz;
+            TerrainProbe t = heights((x, z) -> 120);
+            StationClearance.Settlement hamlet = new StationClearance.Settlement(cx, cz, plan, VillageSites.HAMLET_RADIUS + VillagePlanning.OLD_REACH);
+            WorldStationPlanner.PlannedSite s = WorldStationPlanner.planPortal(px, pz, t, List.of(), List.of(hamlet));
+            if (s == null) {
+                continue;
+            }
+            found++;
+            check(outsidePortal(s, px, pz), "outside the portal square");
+            check(StationClearance.clear(hamlet, s.x(), s.z(), StationClearance.half(StationKinds.AIR)), "keeps the clearance from the hamlet " + seed);
+            check(s.fallbacks().stream().allMatch(f -> StationClearance.clear(hamlet, f.x(), f.z(), StationClearance.half(StationKinds.AIR))), "fallback sites keep it too");
+        }
+        check(found >= 6, "the lone station is found for most hamlets: " + found);
     }
 
     static void portalAvoidsWater() {
@@ -1155,6 +1810,7 @@ public class WorldgenTests {
         Path tmp = Files.createTempDirectory("prep-reg");
         try {
             registryOf3(tmp);
+            JsonFiles.flush();
             Files.copy(tmp.resolve("generated-stations.json"), legacy.resolve("generated-stations.json"));
         } finally {
             deleteAll(tmp);
@@ -1178,6 +1834,7 @@ public class WorldgenTests {
             GeneratedStations.get().add("w", new WorldStationPlanner.PlannedSite(StationKinds.AIR, 5, 5, Rotation.None, false));
             NewChunks.forWorld("w", UUID.randomUUID()).mark(1, 1);
             NewChunks.flushAll();
+            JsonFiles.flush();
             check(!Files.exists(dir.resolve("generated-stations.json")), "no registry written in dir after a failure");
             check(!Files.exists(dir.resolve("generated-chunks-w.bin")), "no chunk map written in dir after a failure");
             deleteAll(block);
@@ -1289,7 +1946,7 @@ public class WorldgenTests {
 
     static void worldgenCountersDeclared() throws Exception {
         List<String> counters = WorldgenExtension.COUNTERS;
-        check(counters.size() == 11, "11 worldgen counters");
+        check(counters.size() == 19, "19 worldgen counters");
         String project = Files.readString(Path.of("Server/Beacon/project.json"));
         String usageCounters = Files.readString(Path.of("plugin/src/main/java/com/keepkoolz/orbishorizon/UsageCounters.java"));
         for (String n : counters) {
@@ -1308,9 +1965,10 @@ public class WorldgenTests {
         try {
             WorldgenSettings.load(dir, dir);
             List<com.keepkoolz.orbishorizon.api.ConfigRow> rows = new WorldgenExtension().configRows();
-            eq(2, rows.size());
+            eq(3, rows.size());
             eq("worldgen", rows.get(0).key());
             eq("worldgenOldTerrain", rows.get(1).key());
+            eq("worldgenVillages", rows.get(2).key());
             for (com.keepkoolz.orbishorizon.api.ConfigRow r : rows) {
                 eq("server.orbis_horizon.ui.config.section.world", r.sectionKey());
             }
@@ -1324,7 +1982,12 @@ public class WorldgenTests {
             eq(true, WorldgenSettings.enabled());
             rows.get(1).write().accept(false);
             eq(false, WorldgenSettings.oldTerrain());
+            eq("server.orbis_horizon.ui.config.worldgenVillages", rows.get(2).labelKey());
+            eq(WorldgenSettings.villages(), rows.get(2).read().getAsBoolean());
+            rows.get(2).write().accept(false);
+            eq(false, WorldgenSettings.villages());
         } finally {
+            WorldgenSettings.setVillages(true);
             WorldgenSettings.setEnabled(true);
             deleteAll(dir);
         }
@@ -1999,6 +2662,7 @@ public class WorldgenTests {
         check(g.markCell("w", 8, -8), "neighbouring area is free");
         // the conversion is written back as version 2 with the new size, and is not applied twice
         g.load(dir);
+        JsonFiles.flush();
         String json = Files.readString(dir.resolve("generated-stations.json"));
         check(json.contains("\"cellSize\": 1024") && json.contains("\"version\": 2"), "rewritten as version 2");
         check(!g.markCell("w", 7, -7) && !g.markCell("w", 3, -4) && !g.markCell("w", 8, -8), "second load keeps the cells");
@@ -2283,6 +2947,8 @@ public class WorldgenTests {
         check(!Files.exists(dir.resolve("generated-stations.json")), "corrupt file moved away");
         eq(0, g.entries("w").size());
         g.add("w", new WorldStationPlanner.PlannedSite(StationKinds.AIR, 1, 2, Rotation.None, false));
+        // the file is written on the saving thread
+        check(JsonFiles.flush(), "the write ends");
         check(Files.exists(dir.resolve("generated-stations.json")), "new file written");
         eq("{ not json", Files.readString(dir.resolve("generated-stations.json.bad")));
     }
@@ -2419,6 +3085,7 @@ public class WorldgenTests {
         eq(GeneratedStations.Reason.UNKNOWN, es.get(2).reason);
         eq(GeneratedStations.State.ABANDONED, es.get(0).state);
         // a file without the field, or with an unknown value, reads as unknown
+        JsonFiles.flush();
         String json = Files.readString(dir.resolve("generated-stations.json"));
         check(json.contains("\"reason\""), "reason written");
         Files.writeString(dir.resolve("generated-stations.json"), json.replace("OLD_TERRAIN", "SOMETHING"));

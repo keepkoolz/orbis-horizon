@@ -175,7 +175,7 @@ public class DeployBalloonInteraction extends SimpleInstantInteraction {
         if (shape != null) {
             PlayerRef placer = commandBuffer.getComponent(player, PlayerRef.getComponentType());
             Ownership own = placer != null ? Ownership.of(placer.getUuid(), placer.getUsername()) : Ownership.NONE;
-            BalloonManager.pasteKeepingTerrain(buffer, world, shape, origin, rotation, flags, commandBuffer, kind.id, own);
+            pasteVehicle(world, kind, shape, buffer, origin, rotation, flags, own, commandBuffer);
             Telemetry.count("deploy." + kind.id);
             if (Deployables.AIRSHIP_KIND.equals(kind.id)) {
                 AirshipCaptainChest.give(world, origin, rotation);
@@ -190,6 +190,40 @@ public class DeployBalloonInteraction extends SimpleInstantInteraction {
         } else {
             // Unreadable shape: placed without terrain protection and without registry entry (logged by shapeOrNull).
             PrefabUtil.paste(buffer, world, origin, rotation, new FastRandom(), flags, 0, commandBuffer);
+        }
+    }
+
+    /**
+     * Pastes the prefab of a vehicle without overwriting the terrain and registers it with this ownership (an id is created if
+     * the ownership has none). Returns the registered ownership. Used by the crate and by the skiff rental.
+     */
+    static Ownership pasteVehicle(World world, Deployables.Kind kind, StructureShape shape,
+                                  com.hypixel.hytale.server.core.prefab.selection.buffer.impl.IPrefabBuffer buffer,
+                                  Vector3i origin, Rotation rotation, int flags, Ownership own,
+                                  com.hypixel.hytale.component.ComponentAccessor<EntityStore> accessor) {
+        Ownership registered = own.withId();
+        BalloonManager.pasteKeepingTerrain(buffer, world, shape, origin, rotation, flags, accessor, kind.id, registered);
+        return registered;
+    }
+
+    /**
+     * Same with the prefab of the kind and the same options as a landing (replace, no particles). Null when the prefab or its
+     * shape cannot be read or the paste fails. Never throws.
+     */
+    static Ownership pasteVehicle(World world, Deployables.Kind kind, Vector3i origin, Rotation rotation, Ownership own,
+                                  com.hypixel.hytale.component.ComponentAccessor<EntityStore> accessor) {
+        try {
+            Path path = PrefabStore.get().findAssetPrefabPath(kind.prefabPath);
+            StructureShape shape = kind.shapeOrNull();
+            if (path == null || shape == null) {
+                LOGGER.at(Level.WARNING).log("Vehicle prefab %s not readable, nothing placed", kind.prefabPath);
+                return null;
+            }
+            return pasteVehicle(world, kind, shape, PrefabBufferUtil.getCached(path), origin, rotation, 1 | 8, own, accessor);
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Vehicle %s not placed", kind.id);
+            Telemetry.error("deploy", e, kind.id, "paste");
+            return null;
         }
     }
 

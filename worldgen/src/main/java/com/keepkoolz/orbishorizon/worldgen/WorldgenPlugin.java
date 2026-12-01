@@ -49,8 +49,10 @@ public final class WorldgenPlugin extends JavaPlugin {
         WorldgenSettings.load(dir, legacyDir);
         if (generation) {
             GeneratedStations.get().load(dir);
+            GeneratedVillages.get().load(dir);
             NewChunks.init(dir);
             WorldgenReconcile.run(GeneratedStations.get(), stations);
+            WorldgenReconcile.backfillCategories(GeneratedStations.get(), GeneratedVillages.get(), stations);
         } else {
             // The registry and the chunk maps are not loaded: neither is written to dir until the files are migrated.
             int failed = migration == null ? 0 : migration.failed();
@@ -67,18 +69,23 @@ public final class WorldgenPlugin extends JavaPlugin {
         // The counters are declared before the first count, which ignores a name that is not registered.
         WorldgenApi.telemetry().registerCounters(WorldgenExtension.COUNTERS);
         if (generation) {
+            VillageAssets.load(getIdentifier().toString());
             try {
                 GenerationListener.start();
                 getEventRegistry().registerGlobal(ChunkPreLoadProcessEvent.class, GenerationListener::onChunk);
+                // hostile spawn markers of a game structure added next to a settlement are removed
+                getEntityStoreRegistry().registerSystem(new SettlementMarkers.Added());
             } catch (RuntimeException e) {
                 LOGGER.at(Level.WARNING).withCause(e).log("Generated stations: chunk listening disabled");
             }
         }
         OrbisHorizonApi.get().register(new WorldgenExtension(generation));
+        WorldgenApi.registerRumours();
     }
 
     @Override
     protected void shutdown() {
+        WorldgenApi.unregisterRumours();
         try {
             GenerationListener.stop();
         } catch (RuntimeException e) {

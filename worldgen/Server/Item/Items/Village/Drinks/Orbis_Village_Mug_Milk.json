@@ -1,0 +1,101 @@
+{
+  "TranslationProperties": {
+    "Name": "server.orbis_horizon.items.orbis_village_mug_milk.name",
+    "Description": "server.orbis_horizon.items.orbis_village_mug_milk.description"
+  },
+  "Parent": "Template_Food",
+  "Interactions": {
+    "Secondary": "Root_Secondary_Consume_Food_T2"
+  },
+  "Quality": "Uncommon",
+  "Icon": "Icons/ItemsGenerated/Orbis_Village_Mug_Milk.png",
+  "Categories": [
+    "Items.Foods"
+  ],
+  "BlockType": {
+    "Material": "Empty",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Miscellaneous/Mug.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Village/Drinks/Mug_Texture_Milk.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelAnimation": "Blocks/Miscellaneous/Mug_Full.blockyanim",
+    "CustomModelScale": 0.6,
+    "HitboxType": "Food_Medium",
+    "RandomRotation": "YawStep1",
+    "Gathering": {
+      "Harvest": {},
+      "Soft": {
+        "IsWeaponBreakable": false
+      }
+    },
+    "BlockParticleSetId": "Stone",
+    "BlockSoundSetId": "Wood",
+    "TextureComputedColor": "#F4F1E8",
+    "ParticleColor": "#F4F1E8"
+  },
+  "PlayerAnimationsId": {
+    "Parent": "Item",
+    "Animations": {
+      "Consume": {
+        "FirstPerson": "Characters/Animations/Items/Main_Handed/Item/Attacks/Drink/Drink_FPS.blockyanim",
+        "ThirdPerson": "Characters/Animations/Items/Main_Handed/Item/Attacks/Drink/Drink.blockyanim",
+        "Speed": 1,
+        "Looping": true
+      }
+    }
+  },
+  "InteractionVars": {
+    "Effect": {
+      "Interactions": [
+        {
+          "Type": "ApplyEffect",
+          "EffectId": "Antidote"
+        },
+        {
+          "Type": "ApplyEffect",
+          "EffectId": "Food_Health_Restore_Tiny"
+        }
+      ]
+    },
+    "ConsumeSFX": {
+      "Interactions": [
+        {
+          "Parent": "Consume_SFX",
+          "Effects": {
+            "LocalSoundEventId": "SFX_Health_Potion_Low_Drink"
+          }
+        }
+      ]
+    },
+    "ConsumedSFX": {
+      "Interactions": [
+        {
+          "Parent": "Consumed_SFX",
+          "Effects": {
+            "LocalSoundEventId": "SFX_Water_MoveOut"
+          }
+        }
+      ]
+    }
+  },
+  "Scale": 1.43,
+  "IconProperties": {
+    "Scale": 0.8,
+    "Rotation": [
+      22.5,
+      278.0,
+      328.0
+    ],
+    "Translation": [
+      0.0,
+      -9.0
+    ]
+  },
+  "ItemLevel": 5,
+  "MaxStack": 16
+}

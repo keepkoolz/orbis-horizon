@@ -388,7 +388,7 @@ final class AirshipManager {
 
     /**
      * First world cell refusing this hull pose, as {x, y, z, wet (1 = a cell under the waterline that is not water)}, or null when the pose is
-     * free. For logs and for the cells a shuttle route must avoid; same samples and tests as {@link #blocked}.
+     * free. For logs and for the cells a boat route must avoid; same samples and tests as {@link #blocked}.
      */
     static int[] firstBlockingCell(World world, Hull h, double px, double py, double pz, double theta, int allowed) {
         SectionReader reader = new SectionReader(world.getChunkStore());
@@ -721,7 +721,7 @@ final class AirshipManager {
             rotation = found.rotation();
         }
         BalloonRegistry.Entry entry = BalloonRegistry.get(world, origin, rotation, kind.id);
-        if (entry == null || entry.crew() == null || e == null || e.crew() == null || !entry.crew().uuid().equals(e.crew().uuid())
+        if (entry == null || entry.crew() == null || e == null || e.crew() == null || !java.util.Objects.equals(entry.crew().uuid(), e.crew().uuid())
                 || !captain.getUuid().equals(entry.owner()) || AirshipCrew.state(world, entry) != AirshipCrew.CrewState.AT_HELM) {
             return Texts.ship(kind, "error.noAirship");
         }
@@ -740,14 +740,14 @@ final class AirshipManager {
             Message m = Texts.pilot(refusal, entry.crew());
             return "airship.error.full".equals(refusal) ? m.param("max", seats + 1).param("extra", onBoard - seats) : m;
         }
-        // A boat sails a path planned on its water log: planned first (over a few ticks), then this method runs again with it.
+        // A boat sails the path of its water log: no path, no departure.
         List<int[]> plan = null;
         if (spec(kind).waterborne()) {
-            plan = ShipVoyage.takePlan(world, entry, d);
-            if (plan == null) {
-                Message refused = ShipVoyage.plan(store, world, captain, entry, d, onAccepted);
-                return refused != null ? refused : DEFERRED;
+            ShipVoyage.Planned planned = ShipVoyage.plan(world, entry, d);
+            if (planned.refusal() != null) {
+                return planned.refusal();
             }
+            plan = planned.corridor();
         }
         // The rope ladders come up first; the voyage then starts by itself (the refusals are passed, onAccepted runs once).
         ShipLadder.Defer defer = !spec(kind).ladders ? ShipLadder.Defer.PROCEED : ShipLadder.deferDeparture(world, origin, rotation,
@@ -947,148 +947,9 @@ final class AirshipManager {
         return null;
     }
 
-    /**
-     * Maritime shuttle: a pilotless STEAMBOAT_PUBLIC flight that appears at this pivot and heading on the water (no blocks to remove:
-     * the departure from a moored shuttle in blocks removes them first), its height locked, sailed by BoatAutopilot. The riders
-     * (possibly none) are seated like voyage passengers. The helm mannequin stands at the pivot with the look of the departure
-     * station master (no mannequin if helmLook is null). No resume file is written for the shuttle. Returns the flight, or null if
-     * the prefab or the model is missing (the riders are then released). Call on the world thread.
-     */
-    AirshipFlight launchShuttle(Store<EntityStore> store, World world, Vector3d pivot, double theta, ShuttleState state,
-                                List<AirshipPassengers.Rider> riders, Object[] helmLook) {
-        Deployables.Kind kind = Deployables.STEAMBOAT_PUBLIC;
-        Deployables.AirshipSpec spec = spec(kind);
-        StructureShape s;
-        try {
-            s = kind.shape();
-        } catch (IOException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Shuttle: reading the prefab failed");
-            Telemetry.error("transit", e, Telemetry.kindId(kind), null);
-            passengers.releaseAll(store, riders);
-            return null;
-        }
-        UUID id = UUID.randomUUID();
-        AirshipFlight f = new AirshipFlight(id, id, null, "shuttle", world, kind);
-        long now = System.currentTimeMillis();
-        f.pos.set(pivot);
-        f.theta = theta;
-        f.lockedY = pivot.y; // the hull stays on the waterline
-        if (spec.wheelAnimPrefix != null || spec.propellerAnimPrefix != null) {
-            f.wheels = new PaddleWheels.State(spec.propellerAnimPrefix);
-        }
-        if (spec.helmAnimated) {
-            f.helmState = new ShipHelm.State();
-        }
-        f.modelId = spec.idleModelId;
-        f.lastValidPos.set(f.pos);
-        f.lastValidTheta = f.theta;
-        f.lastValidPivotCell.set(f.pivotCell(f.pos));
-        f.takeoffOrigin.set(f.lastValidPivotCell);
-        f.lastTickMs = now;
-        // A shuttle that appears slightly embedded may still move out (accept keeps the count up to date).
-        f.blockedNow = blocked(world, hullOf(kind, s), f.pos.x, f.pos.y, f.pos.z, f.theta, Integer.MAX_VALUE);
-        passengers.prepare(store, riders);
-        f.riders.addAll(riders);
-        Ref<EntityStore> ship = spawnShip(store, f, spec.idleModelId);
-        if (ship == null) {
-            LOGGER.at(Level.WARNING).log("Shuttle: model %s not found", spec.idleModelId);
-            passengers.releaseAll(store, f.riders);
-            f.riders.clear();
-            return null;
-        }
-        try {
-            // No pilot aboard: one entity seen by everybody (no observer entity, no helm helper).
-            f.parts = VehicleParts.spawn(store, partsMode, spec.modelId, ship, f.shipUuid, null, null);
-            if (helmLook != null) {
-                f.crewMan = AirshipCrew.createMannequin(store, f.shipUuid, ship, null, null, shipPoint(f, pivot(kind)), new Vector3f(),
-                        helmLook, now, AirshipCrew.POSE_STAND);
-                if (f.crewMan == null) {
-                    LOGGER.at(Level.WARNING).log("Shuttle %s: pilot mannequin not created (creation refused), retrying en route", f.id);
-                }
-            } else {
-                LOGGER.at(Level.WARNING).log("Shuttle %s: departure without a pilot mannequin (station master appearance not found), retrying en route", f.id);
-            }
-            f.takeoffMs = now;
-            spawnLights(store, f, s);
-            f.shuttle = state;
-            passengers.board(store, f);
-            flights.put(f.id, f);
-        } catch (RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Shuttle: departure failed, flight removed");
-            Telemetry.error("transit", e, Telemetry.kindId(kind), null);
-            endShuttle(store, f, "departure failed"); // ship entity, parts, mannequin, lights and prepared riders
-            return null;
-        }
-        return f;
-    }
-
     /** True while this flight is the registered flight of its id and is not ending. */
     boolean isActive(AirshipFlight f) {
         return f != null && !f.finishing && flights.get(f.id) == f;
-    }
-
-    /**
-     * Ends a shuttle flight without putting it down in blocks: the riders are released and put on the surface under their seat,
-     * every entity of the flight (ship, parts, mannequin, lights) is removed. Never throws.
-     */
-    void endShuttle(Store<EntityStore> store, AirshipFlight f, String reason) {
-        if (f.finishing) {
-            return;
-        }
-        f.finishing = true;
-        flights.remove(f.id);
-        ShuttleNav.removed(f.shuttle); // a trip in progress learns nothing
-        try {
-            passengers.releaseAll(store, f);
-            removeLights(store, f);
-            removeShipEntities(store, f);
-        } catch (RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Shuttle %s: removal incomplete", f.id);
-            Telemetry.error("transit", e, Telemetry.kindId(f.kind), null);
-        }
-    }
-
-    /**
-     * Maritime shuttle at its berth: the flight ends (riders released, every entity and light removed) and the shuttle is put down in
-     * blocks at this berth origin and rotation, without owner, its hold drained. None of the cargo, engine, bench, crew or ladder
-     * steps of a landing. Returns true if the structure is registered afterwards. Call on the world thread. Never throws.
-     */
-    boolean moorShuttle(Store<EntityStore> store, AirshipFlight f, Vector3i origin, Rotation rotation) {
-        endShuttle(store, f, "docking");
-        return pasteShuttle(store, f.world, origin, rotation);
-    }
-
-    /** Pastes the shuttle prefab without owner at this origin and rotation and drains its hold. True if registered. Never throws. */
-    boolean pasteShuttle(Store<EntityStore> store, World world, Vector3i origin, Rotation rotation) {
-        Deployables.Kind kind = Deployables.STEAMBOAT_PUBLIC;
-        try {
-            BalloonManager.get().pastePrefab(kind, world, store, origin, rotation, Ownership.NONE);
-            StructureShape s = kind.shapeOrNull();
-            if (s != null) {
-                drainHull(world, kind, s, origin, rotation);
-            }
-        } catch (RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Shuttle: docking at the pier failed at %s", origin);
-            Telemetry.error("transit", e, Telemetry.kindId(kind), null);
-        }
-        return BalloonRegistry.get(world, origin, rotation, kind.id) != null;
-    }
-
-    /**
-     * Moored shuttle leaving its berth: the registry entry and the blocks are removed (no particles left in the sky) and the hold gives
-     * its water back to the sea. Nothing else is kept (the shuttle has no cargo, fuel, bench or crew). Returns the number of blocks
-     * removed. Call on the world thread with the sections loaded.
-     */
-    int unmoorShuttle(World world, Vector3i origin, Rotation rotation) throws IOException {
-        Deployables.Kind kind = Deployables.STEAMBOAT_PUBLIC;
-        StructureShape s = kind.shape();
-        List<Fx> fx = collectParticles(world, s, origin, rotation);
-        MooredPilot.remove(world, origin);
-        BalloonRegistry.remove(world, origin, rotation, kind.id);
-        int removed = BalloonManager.removeBlocks(world, s, origin, rotation, true);
-        floodHull(world, kind, s, origin, rotation);
-        cancelParticles(world, fx);
-        return removed;
     }
 
     /** Box around a parked airship that holds all its cells for any rotation (prefab x -5..5, y 2..18, z -15..15). */
@@ -1386,7 +1247,7 @@ final class AirshipManager {
         BalloonRegistry.Entry registered = BalloonRegistry.get(world, origin, rotation, kind.id);
         f.ownership = registered != null ? registered.ownership() : Ownership.NONE;
         f.crew = spec(kind).hasCrew() && registered != null ? registered.crew() : null;
-        // A boat with voyages keeps a log of the water it sails (the shuttle and the skiff have none): the registry copy, or a new one.
+        // A boat with voyages keeps a log of the water it sails (the skiff has none): the registry copy, or a new one.
         f.water = spec(kind).waterborne() && spec(kind).voyage
                 ? (registered != null && registered.water() != null ? registered.water().copy() : new WaterLog()) : null;
         // A ship with a pilot that flies keeps what the pilot sees: the registry copy, or a new log (the take-off cell is recorded too).
@@ -1595,7 +1456,7 @@ final class AirshipManager {
             return playerOf(store, f.pilotRef);
         }
         VoyageState v = f.voyage;
-        if (v == null || v.fuelFree || f.shuttle != null || f.recall != null) {
+        if (v == null || v.fuelFree || f.recall != null) {
             return null;
         }
         for (AirshipPassengers.Rider r : f.riders) {
@@ -1737,7 +1598,7 @@ final class AirshipManager {
      */
     void updateThrust(Store<EntityStore> store, AirshipFlight f, long now) {
         if (f.off || f.landing || (!spec(f.kind).fuelless && (f.dry || f.engines == null))) {
-            return; // a fuelless ship (the shuttle) has no engines and is never dry: its thrust follows its movement
+            return; // a fuelless ship has no engines and is never dry: its thrust follows its movement
         }
         double rate = Math.toDegrees(f.yawRate);
         if (Math.abs(rate) >= TURN_FLAME_ON_DEG) {
@@ -1854,7 +1715,7 @@ final class AirshipManager {
         return hasEngines && !dry;
     }
 
-    /** Same, and a fuelless ship (the maritime shuttle) runs its engine for as long as it exists. */
+    /** Same, and a fuelless ship runs its engine for as long as it exists. */
     static boolean engineSoundWanted(boolean hasEngines, boolean dry, boolean fuelless) {
         return fuelless || engineSoundWanted(hasEngines, dry);
     }
@@ -2283,11 +2144,6 @@ final class AirshipManager {
 
     private void tickOne(Store<EntityStore> store, World world, AirshipFlight f, long now) {
         if (f.shipRef == null || !f.shipRef.isValid()) {
-            if (f.shuttle != null) {
-                LOGGER.at(Level.WARNING).log("Shuttle entity %s lost: fallback", f.id);
-                BoatAutopilot.rescue(store, f);
-                return;
-            }
             LOGGER.at(Level.WARNING).log("Airship entity %s lost: immediate landing", f.id);
             landImmediately(f);
             return;
@@ -2330,9 +2186,6 @@ final class AirshipManager {
         }
         if (f.landing) {
             landingStep(store, world, f, s, hull, dt, now);
-        } else if (f.pilotless() && f.shuttle != null) {
-            // Maritime shuttle: sails its water route between two boat stations, never lands by itself.
-            BoatAutopilot.step(store, world, f, dt, now);
         } else if (f.pilotless() && f.recall != null) {
             // the recalled ship flies to the station and hovers above it.
             AirshipRecall.step(store, world, f, dt, now);
@@ -2959,22 +2812,6 @@ final class AirshipManager {
     }
 
     /**
-     * Gives a shuttle that left without one its pilot mannequin, standing at the helm (look from the station master). No effect when it
-     * already has one or has no ship entity. Never throws.
-     */
-    void attachShuttleMannequin(Store<EntityStore> store, AirshipFlight f, Object[] look, long now) {
-        try {
-            if (f.crewMan != null || look == null || f.shipRef == null || !f.shipRef.isValid()) {
-                return;
-            }
-            f.crewMan = AirshipCrew.createMannequin(store, f.shipUuid, f.shipRef, null, null, shipPoint(f, pivot(f.kind)), new Vector3f(),
-                    look, now, AirshipCrew.POSE_STAND);
-        } catch (RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Shuttle %s: pilot mannequin not added", f.id);
-        }
-    }
-
-    /**
      * Tries the candidate pose, then position-only, then yaw-only (landing alignment, the ship is moved by the server). Returns
      * true if the full candidate was refused (a collision). Nothing is tested if the pose did not change.
      */
@@ -3161,7 +2998,7 @@ final class AirshipManager {
             abortLanding(store, f, "airship.landing.noRoom");
             return;
         }
-        String zone = safeZone(world, f.kind.id, s, origin, q);
+        String zone = safeZone(world, f.kind.id, SkiffRentals.contains(f.ownership.id()), s, origin, q);
         if (zone != null) {
             if (!f.automatic) {
                 abortLanding(store, f, Texts.t("deploy.stationZone").param("station", zone));
@@ -3179,9 +3016,9 @@ final class AirshipManager {
     }
 
     /** Zone lookup that can never break a pose: on failure it is logged and treated as "no zone". */
-    private static String safeZone(World world, String kindId, StructureShape s, Vector3i origin, Rotation q) {
+    private static String safeZone(World world, String kindId, boolean rentedSkiff, StructureShape s, Vector3i origin, Rotation q) {
         try {
-            return StationZone.blockingStation(world, kindId, s, origin, q);
+            return StationZone.blockingStation(world, kindId, rentedSkiff, s, origin, q);
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Station zone not checked for the airship (%s): treated as absent", kindId);
             return null;
@@ -3710,11 +3547,7 @@ final class AirshipManager {
                     continue;
                 }
                 boolean ok = BalloonManager.runOnWorld(f.world, () -> {
-                    if (f.shuttle != null) {
-                        BoatQuay.dropRider(f, r); // back on the departure pier, never an instant arrival
-                    } else {
-                        passengers.dropOne(f.world.getEntityStore().getStore(), f, r);
-                    }
+                    passengers.dropOne(f.world.getEntityStore().getStore(), f, r);
                 }, LAND_WAIT_MS);
                 if (!ok) {
                     LOGGER.at(Level.WARNING).log("Airship passenger %s left: release failed", r.p.name);
@@ -3790,12 +3623,6 @@ final class AirshipManager {
      * resume file (key "recall") puts it down at the leave point at the next load.
      */
     private boolean landForShutdown(AirshipFlight f) {
-        if (f.shuttle != null) {
-            // The shuttle is never put down in blocks at a shutdown: its riders go back to the departure pier first.
-            BoatQuay.dropAllRiders(f);
-            endShuttle(f.world.getEntityStore().getStore(), f, "server shutdown");
-            return true;
-        }
         RecallState r = f.recall != null ? f.recall : (f.quayStation != null ? f.recallInfo : null);
         if (r != null) {
             try {
@@ -4095,8 +3922,8 @@ final class AirshipManager {
         AirshipFlight flight = null;
         double flightDist = Double.MAX_VALUE;
         for (AirshipFlight f : flights.values()) {
-            if (f.world != world || f.shuttle != null || (onlyKinds != null && !onlyKinds.contains(f.kind.id))) {
-                continue; // the shuttle is not a player's ship: never removed by these commands
+            if (f.world != world || (onlyKinds != null && !onlyKinds.contains(f.kind.id))) {
+                continue;
             }
             double d = admin.getUuid().equals(f.pilotUuid) ? 0 : f.pos.distance(here);
             if (d <= DESPAWN_RADIUS && d < flightDist) {

@@ -93,7 +93,17 @@ final class WorldStationPlanner {
      * @param existingBoat positions {x, z} of the boat stations already planned or built
      * @return the cell station first, then its partners, or an empty list
      */
-    static List<PlannedSite> planSeaCell(long seed, int cellX, int cellZ, TerrainProbe t, List<int[]> existingBoat) {
+    static List<PlannedSite> planSeaCell(long seed, int cellX, int cellZ, TerrainProbe probe, List<int[]> existingBoat) {
+        return planSeaCell(seed, cellX, cellZ, probe, existingBoat, false);
+    }
+
+    /**
+     * Same, with the shore candidates either all computed first (eager, the reference of the tests) or one at a time in the order of
+     * their distance to the draw, stopping when the sites are found (lazy, the default). Both give the same sites.
+     */
+    static List<PlannedSite> planSeaCell(long seed, int cellX, int cellZ, TerrainProbe probe, List<int[]> existingBoat, boolean eager) {
+        // The shore search walks the same columns from neighbouring candidates: the heights are read once each.
+        TerrainProbe t = MemoProbe.of(probe);
         SplittableRandom rnd = new SplittableRandom(seed ^ (cellX * 0x9E3779B97F4A7C15L) ^ (cellZ * 0xC2B2AE3D27D4EB4FL) ^ 0x5EA);
         int baseX = cellX * CELL, baseZ = cellZ * CELL;
         int drawX = baseX + rnd.nextInt(CELL), drawZ = baseZ + rnd.nextInt(CELL);
@@ -102,32 +112,20 @@ final class WorldStationPlanner {
         if (seaSamples.isEmpty()) {
             return new ArrayList<>();
         }
-        List<long[]> candidates = new ArrayList<>();
+        List<int[]> grid = new ArrayList<>();
         for (int x = baseX; x < baseX + CELL; x += SHORE_STEP) {
             for (int z = baseZ; z < baseZ + CELL; z += SHORE_STEP) {
-                if (!nearSample(seaSamples, x, z)) {
-                    continue;
+                if (nearSample(seaSamples, x, z) && WorldgenApi.terrain().isLand(t, x, z)) {
+                    grid.add(new int[] {x, z});
                 }
-                if (!WorldgenApi.terrain().isLand(t, x, z)) {
-                    continue;
-                }
-                int[] shore = shoreline(t, x, z);
-                if (shore == null) {
-                    continue;
-                }
-                int sx = shore[0], sz = shore[1];
-                int[] dir = {shore[2], shore[3]};
-                long dx = sx - drawX, dz = sz - drawZ;
-                long d = dx * dx + dz * dz;
-                candidates.add(new long[] {d, sx, sz, dir[0], dir[1]});
             }
         }
-        candidates.sort((a, b) -> Long.compare(a[0], b[0]));
+        ShoreCandidates candidates = new ShoreCandidates(t, grid, drawX, drawZ, eager);
         List<PlannedSite> sites = new ArrayList<>();
         int bestX = 0, bestZ = 0;
         Rotation rotation = null;
         List<Site> fallbacks = new ArrayList<>();
-        for (long[] c : candidates) {
+        for (long[] c = candidates.next(); c != null; c = candidates.next()) {
             if (fallbacks.size() >= MAX_SITES - 1) {
                 break;
             }
@@ -163,6 +161,72 @@ final class WorldStationPlanner {
             }
         }
         return sites;
+    }
+
+    /**
+     * The shore candidates {squared distance to the draw, x, z, dx, dz} of the land columns of the grid, nearest first (ties in the order
+     * of the grid). A shore point lies at most SHORE_STEP + SEA_AHEAD columns from its grid column, so a grid column cannot give a shore
+     * nearer to the draw than its own distance minus that. Lazy, a grid column is only walked when no candidate already found can come
+     * before the nearest shore it could give: the walk of the shore, which reads up to 4 x 72 heights per column, is made for a few
+     * columns around the draw instead of for the whole cell. Eager, every column is walked first and the list is sorted.
+     */
+    static final class ShoreCandidates {
+        private static final int REACH = SHORE_STEP + SEA_AHEAD;
+        private final TerrainProbe t;
+        private final List<int[]> grid;
+        private final long drawX;
+        private final long drawZ;
+        private final java.util.PriorityQueue<long[]> queue;
+        /** Shorelines computed, for the count of the tests. */
+        int walked;
+
+        ShoreCandidates(TerrainProbe t, List<int[]> grid, int drawX, int drawZ, boolean eager) {
+            this.t = t;
+            this.grid = grid;
+            this.drawX = drawX;
+            this.drawZ = drawZ;
+            // {key, kind (0: lower bound of a grid column, 1: shore), index in the grid, then the shore: x, z, dx, dz}
+            this.queue = new java.util.PriorityQueue<>((a, b) -> a[0] != b[0] ? Long.compare(a[0], b[0])
+                    : a[1] != b[1] ? Long.compare(a[1], b[1]) : Long.compare(a[2], b[2]));
+            for (int i = 0; i < grid.size(); i++) {
+                int[] g = grid.get(i);
+                if (eager) {
+                    walk(i, 0);
+                } else {
+                    double d = Math.sqrt(sq(g[0] - this.drawX) + sq(g[1] - this.drawZ));
+                    long bound = (long) Math.floor(Math.max(0, d - REACH) * Math.max(0, d - REACH));
+                    queue.add(new long[] {bound, 0, i});
+                }
+            }
+        }
+
+        private static long sq(long v) {
+            return v * v;
+        }
+
+        private void walk(int index, int unused) {
+            int[] g = grid.get(index);
+            int[] shore = shoreline(t, g[0], g[1]);
+            walked++;
+            if (shore == null) {
+                return;
+            }
+            long dx = shore[0] - drawX, dz = shore[1] - drawZ;
+            queue.add(new long[] {dx * dx + dz * dz, 1, index, shore[0], shore[1], shore[2], shore[3]});
+        }
+
+        /** The next candidate {d, x, z, dx, dz}, or null when there is none left. */
+        long[] next() {
+            while (!queue.isEmpty()) {
+                long[] head = queue.poll();
+                if (head[1] == 0) {
+                    walk((int) head[2], 0);
+                    continue;
+                }
+                return new long[] {head[0], head[3], head[4], head[5], head[6]};
+            }
+            return null;
+        }
     }
 
     /**
@@ -322,6 +386,17 @@ final class WorldStationPlanner {
      * @return the station, or null when no column fits
      */
     static PlannedSite planLandCell(long seed, int cellX, int cellZ, TerrainProbe t, List<int[]> existingAir) {
+        return planLandCell(seed, cellX, cellZ, t, existingAir, List.of());
+    }
+
+    /**
+     * Same as the five-argument planLandCell. A column whose station structure would come within the clearance of a settlement (see
+     * {@link StationClearance}) is not a candidate.
+     * @param settlements the hamlets and villages without station already planned or built
+     */
+    static PlannedSite planLandCell(long seed, int cellX, int cellZ, TerrainProbe t, List<int[]> existingAir,
+                                    List<StationClearance.Settlement> settlements) {
+        int half = settlements.isEmpty() ? 0 : StationClearance.half(StationKinds.AIR);
         SplittableRandom rnd = new SplittableRandom(seed ^ (cellX * 0x9E3779B97F4A7C15L) ^ (cellZ * 0xC2B2AE3D27D4EB4FL) ^ 0x1A4D);
         int baseX = cellX * LAND_CELL, baseZ = cellZ * LAND_CELL;
         int drawX = baseX + rnd.nextInt(LAND_CELL), drawZ = baseZ + rnd.nextInt(LAND_CELL);
@@ -349,7 +424,8 @@ final class WorldStationPlanner {
             }
             int x = (int) c[1], z = (int) c[2];
             if (near(existingAir, x, z, BALLOON_SPACING)
-                    || (main != null && !farFromSites(fallbacks, main.x(), main.z(), x, z))) {
+                    || (main != null && !farFromSites(fallbacks, main.x(), main.z(), x, z))
+                    || !StationClearance.clear(settlements, x, z, half)) {
                 continue;
             }
             // Only a column that reaches the terrain probe counts as a try.
@@ -375,7 +451,8 @@ final class WorldStationPlanner {
 
     /** The flattest rotation of the station place box at the column (first one on a tie), or null when none is flat enough. */
     private static Site landSite(TerrainProbe t, int x, int z) {
-        int[] min = WorldgenApi.kinds().placeMin(StationKinds.AIR), max = WorldgenApi.kinds().placeMax(StationKinds.AIR);
+        LoneStation.Shape shape = LoneStation.shape(x, z);
+        int[] min = shape.min(), max = shape.max();
         Rotation best = null;
         int bestSlope = 0;
         for (Rotation r : ROTATIONS) {
@@ -434,10 +511,16 @@ final class WorldStationPlanner {
      *         balloon station
      */
     static PlannedSite planPortal(int portalX, int portalZ, TerrainProbe t, List<int[]> existingAir) {
+        return planPortal(portalX, portalZ, t, existingAir, List.of());
+    }
+
+    /** Same as the four-argument planPortal, leaving out the sites that would come within the clearance of a settlement. */
+    static PlannedSite planPortal(int portalX, int portalZ, TerrainProbe t, List<int[]> existingAir,
+                                  List<StationClearance.Settlement> settlements) {
+        int clearHalf = settlements.isEmpty() ? 0 : StationClearance.half(StationKinds.AIR);
         if (near(existingAir, portalX, portalZ, BALLOON_SPACING - RING_MAX)) {
             return null;
         }
-        int[] min = WorldgenApi.kinds().placeMin(StationKinds.AIR), max = WorldgenApi.kinds().placeMax(StationKinds.AIR);
         long ring2Min = (long) RING_MIN * RING_MIN, ring2Max = (long) RING_MAX * RING_MAX;
         List<long[]> fits = new ArrayList<>();
         for (int dx = -RING_MAX; dx <= RING_MAX; dx += RING_STEP) {
@@ -447,9 +530,11 @@ final class WorldStationPlanner {
                     continue;
                 }
                 int x = portalX + dx, z = portalZ + dz;
-                if (near(existingAir, x, z, BALLOON_SPACING)) {
+                if (near(existingAir, x, z, BALLOON_SPACING) || !StationClearance.clear(settlements, x, z, clearHalf)) {
                     continue;
                 }
+                LoneStation.Shape shape = LoneStation.shape(x, z);
+                int[] min = shape.min(), max = shape.max();
                 for (int ri = 0; ri < ROTATIONS.length; ri++) {
                     Rotation r = ROTATIONS[ri];
                     Vector3i a = r.rotateYaw(new Vector3i(min[0], 0, min[2]), new Vector3i());
@@ -464,7 +549,7 @@ final class WorldStationPlanner {
                     if (slope < 0 || slope > MAX_SLOPE) {
                         continue;
                     }
-                    int[] bp = WorldgenApi.kinds().airBoardingPoint();
+                    int[] bp = shape.boarding();
                     Vector3i p = r.rotateYaw(new Vector3i(bp[0], 0, bp[2]), new Vector3i());
                     long bx = x + p.x - portalX, bz = z + p.z - portalZ;
                     fits.add(new long[] {slope, d2, bx * bx + bz * bz, x, z, ri});

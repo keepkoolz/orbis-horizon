@@ -18,6 +18,7 @@ final class WorldgenSettings {
     private static final Object LOCK = new Object();
     private static volatile boolean enabled = true;
     private static volatile boolean oldTerrain = false;
+    private static volatile boolean villages = true;
     private static volatile Path file;
 
     private WorldgenSettings() {
@@ -33,13 +34,17 @@ final class WorldgenSettings {
             file = dir.resolve("worldgen-settings.json");
             enabled = true;
             oldTerrain = false;
+            villages = true;
             if (Files.isRegularFile(file)) {
                 try {
-                    read(Files.readString(file, StandardCharsets.UTF_8));
+                    String json = Files.readString(file, StandardCharsets.UTF_8);
+                    read(json);
+                    readVillages(json);
                 } catch (IOException | RuntimeException e) {
                     LOGGER.at(Level.WARNING).withCause(e).log("worldgen-settings.json unreadable, default settings");
                     enabled = true;
                     oldTerrain = false;
+                    villages = true;
                     try {
                         Files.move(file, file.resolveSibling(file.getFileName() + ".bad"), StandardCopyOption.REPLACE_EXISTING);
                     } catch (IOException e2) {
@@ -72,6 +77,12 @@ final class WorldgenSettings {
         oldTerrain = doc.containsKey("worldgenOldTerrain") && doc.getBoolean("worldgenOldTerrain").getValue();
     }
 
+    /** Reads the key worldgenVillages of the new file only; an absent key reads true. */
+    private static void readVillages(String json) {
+        BsonDocument doc = BsonDocument.parse(json);
+        villages = !doc.containsKey("worldgenVillages") || doc.getBoolean("worldgenVillages").getValue();
+    }
+
     private static void save() {
         Path f = file;
         if (f == null) return;
@@ -79,6 +90,7 @@ final class WorldgenSettings {
             BsonDocument doc = new BsonDocument();
             doc.put("worldgenEnabled", new BsonBoolean(enabled));
             doc.put("worldgenOldTerrain", new BsonBoolean(oldTerrain));
+            doc.put("worldgenVillages", new BsonBoolean(villages));
             Files.createDirectories(f.getParent());
             Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
             Files.writeString(tmp, doc.toJson(), StandardCharsets.UTF_8);
@@ -100,6 +112,20 @@ final class WorldgenSettings {
     /** Whether stations may also be generated on terrain explored before the mod generated stations. */
     static boolean oldTerrain() {
         return oldTerrain;
+    }
+
+    /** Whether villages and hamlets are generated with the world. */
+    static boolean villages() {
+        return villages;
+    }
+
+    /** Saves the villages setting. */
+    static void setVillages(boolean on) {
+        synchronized (LOCK) {
+            villages = on;
+            save();
+        }
+        WorldgenApi.setPilotHiringInTaverns(on);
     }
 
     /** Saves the setting and, when it goes from off to on with old terrain allowed, takes up the abandoned entries. */

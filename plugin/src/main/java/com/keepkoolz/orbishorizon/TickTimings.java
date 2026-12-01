@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.LongAdder;
 
 /** Per-system tick durations of the flight systems: count, total and worst tick, no player or position data. */
 final class TickTimings {
-    static final List<String> NAMES = List.of("tick.balloon", "tick.airship");
+    static final List<String> NAMES = List.of("tick.balloon", "tick.airship", "tick.residents");
 
     /** The ticks seen since the last reset, in nanoseconds. */
     record Snapshot(long ticks, long totalNanos, long maxNanos) {

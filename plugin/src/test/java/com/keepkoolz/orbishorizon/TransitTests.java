@@ -12,7 +12,6 @@ import com.keepkoolz.orbishorizon.api.StationKinds;
 import com.keepkoolz.orbishorizon.api.Terrain;
 import com.keepkoolz.orbishorizon.api.TerrainProbe;
 import com.keepkoolz.orbishorizon.api.WorldAccess;
-import com.keepkoolz.orbishorizon.TestSupport.ChartGrid;
 import com.keepkoolz.orbishorizon.TestSupport.GridProbe;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -138,388 +137,7 @@ public class TransitTests {
         check(!LegacyCamps.bagCellFree(false, true), "water");
     }
 
-    private record RouteView(Set<Long> closedCells, List<SeaChartBook.Segment> learned) implements ChartRoute.View {
-        @Override
-        public boolean closed(int cx, int cz) {
-            return closedCells.contains(((long) cx << 32) | (cz & 0xFFFFFFFFL));
-        }
-
-        @Override
-        public List<SeaChartBook.Segment> segments() {
-            return learned;
-        }
-    }
-
-    private static RouteView routeView(List<SeaChartBook.Segment> learned, int[]... closed) {
-        Set<Long> set = new java.util.HashSet<>();
-        for (int[] c : closed) {
-            set.add(((long) c[0] << 32) | (c[1] & 0xFFFFFFFFL));
-        }
-        return new RouteView(set, learned);
-    }
-
-    private static SeaChart routeChart(ChartGrid g, int cols, int rows) {
-        SeaChart c = new SeaChart(1L);
-        for (int cz = 0; cz < rows; cz++) {
-            for (int cx = 0; cx < cols; cx++) {
-                c.fill(g, cx * 16 + 8, cz * 16 + 8, 40);
-            }
-        }
-        return c;
-    }
-
-    private static ChartRoute.Status runRoute(ChartRoute r) {
-        ChartRoute.Status s = ChartRoute.Status.RUNNING;
-        for (int i = 0; i < 1000 && s == ChartRoute.Status.RUNNING; i++) {
-            s = r.step(100);
-        }
-        return s;
-    }
-
-    /** Route between two cells, centres in blocks. */
-    private static ChartRoute route(SeaChart c, RouteView v, int fx, int fz, int tx, int tz) {
-        return new ChartRoute(c, v, fx * 16 + 8, fz * 16 + 8, tx * 16 + 8, tz * 16 + 8);
-    }
-
-    static void corridorAroundIsland() {
-        String[] rows = {"#########", "#~~~~~~~#", "#~~###~~#", "#~~###~~#", "#~~~~~~~#", "#########"};
-        SeaChart c = routeChart(new ChartGrid(rows), 9, 6);
-        ChartRoute r = route(c, routeView(List.of()), 1, 2, 7, 2);
-        eq(ChartRoute.Status.FOUND, runRoute(r));
-        for (int[] p : r.points()) {
-            check(c.ocean(SeaChart.cellOf(p[0]), SeaChart.cellOf(p[1])) != 0, "point sur la terre " + p[0] + "," + p[1]);
-        }
-    }
-
-    static void corridorPrefersDeep() {
-        // the shallow top passage is shorter, both passages touch land all along: only the depth factor decides
-        String[] rows = {"#########", "#~33333~#", "#~#####~#", "#~#####~#", "#~~~~~~~#", "#########"};
-        SeaChart c = routeChart(new ChartGrid(rows), 9, 6);
-        ChartRoute r = route(c, routeView(List.of()), 1, 2, 7, 2);
-        eq(ChartRoute.Status.FOUND, runRoute(r));
-        boolean deepRow = false;
-        for (int[] p : r.points()) {
-            int cz = SeaChart.cellOf(p[1]);
-            check(cz != 1, "le passage peu profond est pris");
-            deepRow |= cz == 4;
-        }
-        check(deepRow, "le passage profond est pris");
-    }
-
-    static void corridorAvoidsShore() {
-        String[] rows = {"###########", "#~~~~~~~~~#", "#~#######~#", "#~~~~~~~~~#", "#~~~~~~~~~#", "#~~~~~~~~~#", "###########"};
-        SeaChart c = routeChart(new ChartGrid(rows), 11, 7);
-        ChartRoute r = route(c, routeView(List.of()), 1, 2, 9, 2);
-        eq(ChartRoute.Status.FOUND, runRoute(r));
-        boolean offshore = false;
-        for (int[] p : r.points()) {
-            int cz = SeaChart.cellOf(p[1]);
-            check(cz != 1, "le passage collé à la terre est pris");
-            offshore |= cz == 4;
-        }
-        check(offshore, "le passage au large est pris");
-    }
-
     private static final String[] TWO_SEAS = {"#######", "#~~#~~#", "#######"};
-
-    private static List<SeaChartBook.Segment> acrossLand() {
-        return List.of(new SeaChartBook.Segment(2 * 16 + 8, 24, 4 * 16 + 8, 24));
-    }
-
-    static void corridorLearnedThroughLand() {
-        SeaChart c = routeChart(new ChartGrid(TWO_SEAS), 7, 3);
-        eq(ChartRoute.Status.NONE, runRoute(route(c, routeView(List.of()), 1, 1, 5, 1)));
-        ChartRoute r = route(c, routeView(acrossLand()), 1, 1, 5, 1);
-        eq(ChartRoute.Status.FOUND, runRoute(r));
-        List<int[]> pts = r.points();
-        eq(24, pts.get(0)[0]);
-        eq(5 * 16 + 8, pts.get(pts.size() - 1)[0]);
-    }
-
-    static void corridorLearnedSegmentPointsSpaced() {
-        String[] rows = {"#".repeat(15), "#~~" + "#".repeat(10) + "~~#", "#".repeat(15)};
-        SeaChart c = routeChart(new ChartGrid(rows), 15, 3);
-        List<SeaChartBook.Segment> seg = List.of(new SeaChartBook.Segment(2 * 16 + 8, 24, 13 * 16 + 8, 24));
-        ChartRoute r = route(c, routeView(seg), 1, 1, 14, 1);
-        eq(ChartRoute.Status.FOUND, runRoute(r));
-        List<int[]> pts = r.points();
-        eq(24, pts.get(0)[0]);
-        eq(14 * 16 + 8, pts.get(pts.size() - 1)[0]);
-        for (int i = 1; i < pts.size(); i++) {
-            double d = Math.hypot(pts.get(i)[0] - pts.get(i - 1)[0], pts.get(i)[1] - pts.get(i - 1)[1]);
-            check(d <= 48.0 + 1e-9, "gap " + d + " at " + i);
-        }
-    }
-
-    static void corridorClosedCell() {
-        String[] rows = {"#######", "#~~~~~#", "#######"};
-        SeaChart c = routeChart(new ChartGrid(rows), 7, 3);
-        eq(ChartRoute.Status.FOUND, runRoute(route(c, routeView(List.of()), 1, 1, 5, 1)));
-        eq(ChartRoute.Status.NONE, runRoute(route(c, routeView(List.of(), new int[] {3, 1}), 1, 1, 5, 1)));
-    }
-
-    static void corridorClosedKillsSegment() {
-        SeaChart c = routeChart(new ChartGrid(TWO_SEAS), 7, 3);
-        eq(ChartRoute.Status.NONE, runRoute(route(c, routeView(acrossLand(), new int[] {3, 1}), 1, 1, 5, 1)));
-    }
-
-    static void corridorNoDiagonalCut() {
-        String[] rows = {"####", "#~##", "##~#", "####"};
-        SeaChart c = routeChart(new ChartGrid(rows), 4, 4);
-        eq(ChartRoute.Status.NONE, runRoute(route(c, routeView(List.of()), 1, 1, 2, 2)));
-    }
-
-    private static String straight(int cells) {
-        return "#" + "~".repeat(cells) + "#";
-    }
-
-    static void corridorPoints48() {
-        String[] rows = {straight(20).replace('~', '#'), straight(20), straight(20).replace('~', '#')};
-        SeaChart c = routeChart(new ChartGrid(rows), 22, 3);
-        ChartRoute r = route(c, routeView(List.of()), 1, 1, 20, 1);
-        eq(ChartRoute.Status.FOUND, runRoute(r));
-        List<int[]> pts = r.points();
-        eq(1 * 16 + 8, pts.get(0)[0]);
-        eq(20 * 16 + 8, pts.get(pts.size() - 1)[0]);
-        for (int i = 1; i < pts.size() - 1; i++) {
-            eq(48, pts.get(i)[0] - pts.get(i - 1)[0]);
-        }
-        eq(8, pts.size()); // 20 cells: points at 0, 3 .. 18 and the last cell
-    }
-
-    static void corridorBudget() {
-        String[] rows = {straight(20).replace('~', '#'), straight(20), straight(20).replace('~', '#')};
-        SeaChart c = routeChart(new ChartGrid(rows), 22, 3);
-        ChartRoute r = route(c, routeView(List.of()), 1, 1, 20, 1);
-        eq(ChartRoute.Status.RUNNING, r.step(10));
-        ChartRoute.Status s = ChartRoute.Status.RUNNING;
-        int calls = 0;
-        while (s == ChartRoute.Status.RUNNING && calls < 20) {
-            s = r.step(10);
-            calls++;
-        }
-        eq(ChartRoute.Status.FOUND, s);
-        check(calls >= 1, "plusieurs appels");
-    }
-
-    static void chartTwoSeas() {
-        SeaChart c = new SeaChart(1L);
-        ChartGrid g = new ChartGrid("~~#~~", "~~#~~");
-        int a = c.fill(g, 8, 8), b = c.fill(g, 4 * 16 + 8, 8);
-        check(a != 0 && b != 0 && a != b, "deux mers séparées");
-    }
-
-    static void chartBerthOnRock() {
-        SeaChart c = new SeaChart(1L);
-        ChartGrid g = new ChartGrid("~~~~~", "~~#~~", "~~~~~");
-        int sea = c.fill(g, 8, 8);
-        check(sea != 0, "mer");
-        eq(sea, c.fill(g, 2 * 16 + 8, 16 + 8));
-        eq(sea, c.oceanNear(2, 1));
-        SeaChart fresh = new SeaChart(1L);
-        int fromRock = fresh.fill(g, 2 * 16 + 8, 16 + 8);
-        check(fromRock != 0, "rocher entouré de mer");
-        eq(fromRock, fresh.oceanNear(2, 1));
-        eq(fromRock, fresh.ocean(0, 0));
-    }
-
-    static void chartBerthFarFromWater() {
-        SeaChart c = new SeaChart(1L);
-        ChartGrid g = new ChartGrid("~###");
-        eq(0, c.fill(g, 3 * 16 + 8, 8));
-        eq(0, c.oceanNear(3, 0));
-    }
-
-    static void chartStrait() {
-        SeaChart c = new SeaChart(1L);
-        ChartGrid g = new ChartGrid("~~#~~", "~~~~~", "~~#~~");
-        check(c.fill(g, 8, 8) == c.fill(g, 4 * 16 + 8, 8), "détroit d'une case");
-    }
-
-    static void chartLakeNotSea() {
-        SeaChart c = new SeaChart(1L);
-        ChartGrid g = new ChartGrid("~~ll");
-        int sea = c.fill(g, 8, 8), lake = c.fill(g, 3 * 16 + 8, 8);
-        check(sea != 0 && lake != 0 && sea != lake, "lac jamais fusionné avec la mer");
-        eq(SeaChart.Water.FRESH, c.water(3, 0));
-    }
-
-    static void chartRiverFresh() {
-        ChartGrid g = new ChartGrid("lrrl");
-        SeaChart c = new SeaChart(1L);
-        check(c.fill(g, 8, 8) == c.fill(g, 3 * 16 + 8, 8), "lacs reliés par une rivière");
-    }
-
-    static void chartRockAndShallow() {
-        SeaChart c = new SeaChart(1L);
-        ChartGrid g = new ChartGrid("~#~", "~,~");
-        c.fill(g, 8, 8);
-        eq(0, c.ocean(1, 0));
-        eq(0, c.ocean(1, 1)); // depth 1 is under MIN_DEPTH
-        check(c.ocean(0, 0) != c.ocean(2, 0), "ni le rocher ni le haut-fond ne relient");
-    }
-
-    static void chartMergeOrder() {
-        ChartGrid g = new ChartGrid("~#~#~", "~~~~~");
-        for (int[] order : new int[][] {{0, 2, 4}, {4, 2, 0}, {2, 0, 4}}) {
-            SeaChart c = new SeaChart(1L);
-            int last = 0;
-            for (int i : order) last = c.fill(g, i * 16 + 8, 8);
-            eq(c.ocean(0, 0), c.ocean(4, 0));
-            eq(c.ocean(0, 0), last);
-        }
-    }
-
-    static void chartFillSkipsLabelled() {
-        SeaChart c = new SeaChart(1L);
-        ChartGrid g = new ChartGrid("~~~~~~~~");
-        c.fill(g, 8, 8);
-        int reads = c.fillReads();
-        c.fill(g, 5 * 16 + 8, 8);
-        eq(reads, c.fillReads());
-    }
-
-    static void chartLakeAfterSea() {
-        SeaChart c = new SeaChart(1L);
-        ChartGrid g = new ChartGrid("~~lll", "~~lll");
-        c.fill(g, 8, 8);
-        int lake = c.fill(g, 4 * 16 + 8, 8);
-        check(lake != 0, "lac rempli après la mer");
-        for (int cz = 0; cz < 2; cz++) {
-            for (int cx = 2; cx < 5; cx++) {
-                eq(lake, c.ocean(cx, cz));
-            }
-        }
-    }
-
-    static void chartMergeShortRadius() {
-        SeaChart c = new SeaChart(1L);
-        ChartGrid g = new ChartGrid("~~~~~~~");
-        int a = c.fill(g, 8, 8, 3);
-        eq(0, c.ocean(6, 0));
-        int b = c.fill(g, 6 * 16 + 8, 8, 3);
-        check(a != 0, "premier remplissage");
-        eq(a, b);
-        eq(a, c.ocean(0, 0));
-        eq(a, c.ocean(6, 0));
-    }
-
-    static void chartFileRoundTrip() throws Exception {
-        ChartGrid g = new ChartGrid("~~#~~lll#~~", "~~#~~lll#~~", "~~#~~~~~#~~");
-        SeaChart c = new SeaChart(7L);
-        c.fill(g, 8, 8);
-        c.fill(g, 4 * 16 + 8, 8);
-        c.fill(g, 5 * 16 + 8, 8);
-        Path f = Files.createTempFile("chart", ".bin");
-        try {
-            SeaChartFile.write(f, c);
-            SeaChart r = SeaChartFile.read(f, 7L);
-            check(r != null, "carte relue");
-            for (int cz = -2; cz < 6; cz++) {
-                for (int cx = -2; cx < 12; cx++) {
-                    eq(c.ocean(cx, cz), r.ocean(cx, cz));
-                    eq(c.depth(cx, cz), r.depth(cx, cz));
-                    eq(c.water(cx, cz), r.water(cx, cz));
-                }
-            }
-            int before = 0;
-            for (int cz = -2; cz < 6; cz++) {
-                for (int cx = -2; cx < 12; cx++) {
-                    before = Math.max(before, c.ocean(cx, cz));
-                }
-            }
-            int fresh = r.fill(g, 9 * 16 + 8, 8);
-            check(fresh > before, "étiquette neuve après rechargement : " + fresh + " contre " + before);
-        } finally {
-            Files.deleteIfExists(f);
-        }
-    }
-
-    static void chartFileOtherSeed() throws Exception {
-        SeaChart c = new SeaChart(7L);
-        c.fill(new ChartGrid("~~~"), 8, 8);
-        Path f = Files.createTempFile("chart", ".bin");
-        try {
-            SeaChartFile.write(f, c);
-            check(SeaChartFile.read(f, 8L) == null, "autre graine");
-            check(SeaChartFile.read(f.resolveSibling("absent.bin"), 7L) == null, "fichier absent");
-        } finally {
-            Files.deleteIfExists(f);
-        }
-    }
-
-    static void chartFileCorrupt() throws Exception {
-        SeaChart c = new SeaChart(7L);
-        c.fill(new ChartGrid("~~~"), 8, 8);
-        Path f = Files.createTempFile("chart", ".bin");
-        try {
-            byte[] junk = new byte[10];
-            new java.util.Random(3).nextBytes(junk);
-            Files.write(f, junk);
-            check(SeaChartFile.read(f, 7L) == null, "octets au hasard");
-            SeaChartFile.write(f, c);
-            byte[] good = Files.readAllBytes(f);
-            Files.write(f, Arrays.copyOf(good, good.length / 2));
-            check(SeaChartFile.read(f, 7L) == null, "fichier tronqué");
-        } finally {
-            Files.deleteIfExists(f);
-        }
-    }
-
-    static void bookSegmentsEvery50() {
-        SeaChartBook b = new SeaChartBook();
-        SeaChartBook.Trip t = b.startTrip("w", "A", "B", 100);
-        for (int x = 0; x <= 160; x += 4) t.note(x, 0);
-        eq(3, t.pending());
-        eq(0, b.segments("w").size());
-        b.commit(t);
-        eq(3, b.segments("w").size());
-    }
-
-    static void bookMergeNearKnownPoint() {
-        SeaChartBook b = new SeaChartBook();
-        SeaChartBook.Trip t = b.startTrip("w", "A", "B", 100);
-        for (int x = 0; x <= 100; x += 2) t.note(x, 0);
-        b.commit(t);
-        SeaChartBook.Trip u = b.startTrip("w", "A", "B", 100);
-        for (int x = 0; x <= 100; x += 2) u.note(x, 10);
-        b.commit(u);
-        eq(2, b.segments("w").size());
-    }
-
-    static void bookForgetAndCap() {
-        SeaChartBook b = new SeaChartBook();
-        SeaChartBook.Trip t = b.startTrip("w", "A", "B", 2);
-        for (int x = 0; x <= 500; x += 5) t.note(x, 0);
-        eq(2, t.pending());
-        b.forget(t);
-        eq(0, t.pending());
-        b.commit(t);
-        eq(0, b.segments("w").size());
-        eq(30, SeaChartBook.maxSegments(250));
-    }
-
-    static void bookClosure() {
-        SeaChartBook b = new SeaChartBook();
-        SeaChartBook.Trip t = b.startTrip("w", "A", "B", 100);
-        for (int x = 0; x <= 100; x += 2) t.note(x, 0);
-        b.commit(t);
-        b.close("w", 1, 0, 1000L); // cell 1 holds x 16..31, only the segment 0 to 50 crosses it
-        check(b.closed("w", 1, 0, 1000L), "fermée");
-        check(!b.closed("w", 1, 0, 1000L + SeaChartBook.CLOSE_MS), "expirée");
-        eq(1, b.segments("w").size());
-        b.close("w", 9, 9, 0L);
-        b.crossed("w", 9, 9);
-        check(!b.closed("w", 9, 9, 0L), "effacée au passage");
-    }
-
-    static void bookIncomplete() {
-        SeaChartBook b = new SeaChartBook();
-        b.markIncomplete("w", "A", "B");
-        check(b.incomplete("w", "A", "B") && !b.incomplete("w", "B", "A"), "paire ordonnée");
-        b.clearIncomplete("w", "A", "B");
-        check(!b.incomplete("w", "A", "B"), "effacée");
-    }
 
     static void geometryConvertBalloon() {
         for (Rotation r : Rotation.values()) {
@@ -561,18 +179,6 @@ public class TransitTests {
         check(Math.hypot(p.get(0).x - 40.5, p.get(0).z - 40.5) <= 1.5, "near recorded master");
     }
 
-    static void arrivalRefusalRule() {
-        Vector3i q = new Vector3i(0, 10, 0);
-        check("transit.arrival.notOwner".equals(StationGeometry.arrivalRefusal(new Vector3i(1, 11, 0), q, false, true)), "not owner");
-        check("transit.arrival.noQuay".equals(StationGeometry.arrivalRefusal(new Vector3i(1, 11, 0), null, true, true)), "no quay");
-        check("transit.arrival.badSpot".equals(StationGeometry.arrivalRefusal(new Vector3i(1, 11, 0), q, true, false)), "bad spot");
-        check(StationGeometry.arrivalRefusal(new Vector3i(16, 10, 0), q, true, true) == null, "16 in x");
-        check("transit.arrival.tooFar".equals(StationGeometry.arrivalRefusal(new Vector3i(17, 10, 0), q, true, true)), "17 in x");
-        check("transit.arrival.tooFar".equals(StationGeometry.arrivalRefusal(new Vector3i(12, 10, 12), q, true, true)), "12,12");
-        check(StationGeometry.arrivalRefusal(new Vector3i(0, 18, 0), q, true, true) == null, "8 high");
-        check("transit.arrival.tooFar".equals(StationGeometry.arrivalRefusal(new Vector3i(0, 19, 0), q, true, true)), "9 high");
-    }
-
     static void dropPointsLoopAndRange() {
         Vector3i m = new Vector3i(0, 10, 0);
         // Only two cells qualify: the list loops over them.
@@ -589,41 +195,6 @@ public class TransitTests {
         check(o.get(0).x == 0.5 && o.get(0).z == 0.5 && o.get(0).y == 10.1, "fallback to master cell centre: " + o);
     }
 
-    private static TransitNetwork.Station dropStation(String kind, Vector3i quay, Vector3i arrival) {
-        return dropStation(kind, quay, arrival, null);
-    }
-
-    private static TransitNetwork.Station dropStation(String kind, Vector3i quay, Vector3i arrival, java.util.UUID owner) {
-        TransitNetwork.Station s = new TransitNetwork.Station("D", "w", new Vector3i(0, 0, 0), Rotation.None, null, owner,
-                new java.util.ArrayList<>(), kind, false, true, new Vector3i(1, 2, 3), 0f, quay, Rotation.None);
-        s.arrival = arrival;
-        return s;
-    }
-
-    static void dropCentreArrival() {
-        TransitNetwork.Station s = dropStation(Deployables.BOAT_STATION_KIND, new Vector3i(10, 20, 30), new Vector3i(5, 6, 7));
-        eq(new Vector3i(5, 6, 7), StationGeometry.dropCentre(s, (x, y, z) -> x == 5 && y == 6 && z == 7));
-    }
-
-    static void dropCentreFallbacks() {
-        TransitNetwork.Station s = dropStation(Deployables.BOAT_STATION_KIND, new Vector3i(10, 20, 30), new Vector3i(5, 6, 7));
-        eq(new Vector3i(10, 21, 30), StationGeometry.dropCentre(s, (x, y, z) -> false));
-        TransitNetwork.Station n = dropStation(Deployables.BOAT_STATION_KIND, new Vector3i(10, 20, 30), null);
-        eq(new Vector3i(10, 21, 30), StationGeometry.dropCentre(n, (x, y, z) -> true));
-        TransitNetwork.Station nq = dropStation(Deployables.BOAT_STATION_KIND, null, null);
-        eq(nq.master, StationGeometry.dropCentre(nq, (x, y, z) -> true));
-        TransitNetwork.Station b = dropStation(Deployables.STATION_KIND, new Vector3i(10, 20, 30), new Vector3i(5, 6, 7));
-        eq(b.master, StationGeometry.dropCentre(b, (x, y, z) -> true));
-    }
-
-    static void dropPointsIncludeCentre() {
-        Vector3i c = new Vector3i(4, 10, 4);
-        org.joml.Vector3d with = StationGeometry.dropPoints(c, 3, (x, y, z) -> y == 10, true).get(0);
-        check(with.x == 4.5 && with.y == 10.1 && with.z == 4.5, "centre first: " + with);
-        org.joml.Vector3d without = StationGeometry.dropPoints(c, 3, (x, y, z) -> y == 10, false).get(0);
-        check(!(without.x == 4.5 && without.z == 4.5), "centre excluded: " + without);
-    }
-
     static void clearanceBalloonBounds() {
         Vector3i q = new Vector3i(0, 50, 0);
         check(StationGeometry.inBalloonClearance(q, 3, 51, 0), "column edge");
@@ -635,18 +206,29 @@ public class TransitTests {
         check(!StationGeometry.inBalloonClearance(q, 0, 50, 0), "the quay layer itself is not clearance");
     }
 
-    static void clearanceBoatCorridor() {
+    static void clearanceSkiffBerth() {
+        int[] lo = Deployables.STEAMBOAT_SKIFF_PLACE_MIN;
+        int[] hi = Deployables.STEAMBOAT_SKIFF_PLACE_MAX;
         for (Rotation r : Rotation.values()) {
             Vector3i e = new Vector3i(10, 63, 10);
-            Vector3i in = r.rotateYaw(new Vector3i(8, 0, 20), new Vector3i()).add(e);
-            Vector3i out = r.rotateYaw(new Vector3i(9, 0, 5), new Vector3i()).add(e);
-            Vector3i behind = r.rotateYaw(new Vector3i(0, 0, 0), new Vector3i()).add(e);
-            check(StationGeometry.inBoatCorridor(e, r, 62, in.x, 62, in.z), "corner in " + r);
-            check(!StationGeometry.inBoatCorridor(e, r, 62, out.x, 62, out.z), "side out " + r);
-            check(!StationGeometry.inBoatCorridor(e, r, 62, in.x, 71, in.z), "above + 8 " + r);
-            check(StationGeometry.inBoatCorridor(e, r, 62, in.x, 70, in.z), "surface + 8 in " + r);
-            check(!StationGeometry.inBoatCorridor(e, r, 62, in.x, 60, in.z), "below surface - 1 " + r);
-            check(!StationGeometry.inBoatCorridor(e, r, 62, behind.x, 62, behind.z), "pier end itself out " + r);
+            Vector3i origin = StationGeometry.berthOrigin(e, r);
+            Rotation br = StationGeometry.berthRotation(r, false);
+            // every corner of the placement box, from one cell under the surface, is in the berth; one cell further out is not
+            for (int i = 0; i < 8; i++) {
+                Vector3i local = new Vector3i((i & 1) == 0 ? lo[0] : hi[0], (i & 2) == 0 ? lo[1] - 1 : hi[1], (i & 4) == 0 ? lo[2] : hi[2]);
+                Vector3i w = br.rotateYaw(local, new Vector3i()).add(origin);
+                check(StationGeometry.inSkiffBerth(e, r, w.x, w.y, w.z), "corner in " + r + " " + i);
+                Vector3i out = new Vector3i(local.x + (local.x == hi[0] ? 1 : -1), local.y, local.z);
+                Vector3i wo = br.rotateYaw(out, new Vector3i()).add(origin);
+                check(!StationGeometry.inSkiffBerth(e, r, wo.x, wo.y, wo.z), "side out " + r + " " + i);
+            }
+            Vector3i above = br.rotateYaw(new Vector3i(0, hi[1] + 1, 0), new Vector3i()).add(origin);
+            check(!StationGeometry.inSkiffBerth(e, r, above.x, above.y, above.z), "above out " + r);
+            Vector3i below = br.rotateYaw(new Vector3i(0, lo[1] - 2, 0), new Vector3i()).add(origin);
+            check(!StationGeometry.inSkiffBerth(e, r, below.x, below.y, below.z), "below out " + r);
+            Vector3i skiffCell = br.rotateYaw(new Vector3i(0, 0, 0), new Vector3i()).add(origin);
+            check(StationGeometry.inSkiffBerth(e, r, skiffCell.x, skiffCell.y, skiffCell.z), "berth origin in " + r);
+            check(!StationGeometry.inSkiffBerth(e, r, e.x, e.y, e.z), "the pier end itself is out " + r);
         }
     }
 
@@ -781,8 +363,8 @@ public class TransitTests {
         check(renamed.legacyAt(-1, 1, -3) != null && renamed.legacyAt(0, 0, 0) == null, "legacy lookup");
     }
 
-    /** The held preview adds the shuttle at its berth: the pier end plus (0, -1, 3), turned by the quay rotation. */
-    static void previewShuttleMerge() {
+    /** The held preview adds the skiff at its berth: the pier end plus (0, -1, 3), turned by the quay rotation. */
+    static void previewSkiffMerge() {
         var base = new com.hypixel.hytale.protocol.packets.interface_.EditorBlocksChange();
         base.blocksChange = new com.hypixel.hytale.protocol.packets.interface_.BlockChange[]{
                 new com.hypixel.hytale.protocol.packets.interface_.BlockChange(0, 0, 0, 1, (byte) 0)};
@@ -794,7 +376,7 @@ public class TransitTests {
             var merged = HeldCratePreview.merge(base, boat, at.x, at.y, at.z);
             eq(2, merged.blocksChange.length);
             var c = merged.blocksChange[1];
-            check(c.x == 1 + at.x && c.y == 2 + at.y && c.z == 3 + at.z && c.block == 7 && c.rotation == 5, "shuttle block shifted " + r);
+            check(c.x == 1 + at.x && c.y == 2 + at.y && c.z == 3 + at.z && c.block == 7 && c.rotation == 5, "skiff block shifted " + r);
             check(boat.blocksChange[0].x == 1 && base.blocksChange.length == 1, "sources untouched");
         }
         Vector3i north = StationGeometry.berthOrigin(new Vector3i(0, 0, 0), Rotation.None);
@@ -1196,14 +778,12 @@ public class TransitTests {
         p = PierDredge.plan(end, Rotation.None, surface, wallEast, natural, none);
         check(p.ok() && p.dig().isEmpty(), "unrotated zone does not reach it");
 
-        // the corridor test, the berth style test and the water probe read the dug cells as water
+        // the berth test and the water probe read the dug cells as water
         PierDredge.Cells sandy = (x, y, z) -> y == surface - 1 && z > 50 ? sand : (y <= surface - 1 ? sand : y == surface ? PierDredge.Cell.WATER : PierDredge.Cell.AIR);
         DeployPlacement.CellState raw = PierDredge.state(sandy);
-        check(PlaceQuayInteraction.corridorFault(end, Rotation.None, surface, raw) != null, "sand at surface - 1 refuses as before");
         p = PierDredge.plan(end, Rotation.None, surface, sandy, natural, none);
         check(p.ok() && !p.dig().isEmpty(), "the plan digs the sand");
         DeployPlacement.CellState dug = DeployPlacement.withWater(raw, p.dig());
-        check(PlaceQuayInteraction.corridorFault(end, Rotation.None, surface, dug) == null, "the corridor passes once the cells are water");
         check(dug.at(50, surface - 3, 60) == 1 && dug.at(50, surface - 4, 60) == 2, "dug cells read as water, the rest as before");
 
         // water choice: source first, then the highest level, else the foot of the pier end
@@ -1217,39 +797,6 @@ public class TransitTests {
         check(PierDredge.chooseWater(one, new Vector3i(0, 64, 0), n -> null) == null, "no water at all");
         check(PierDredge.chooseWater(java.util.Set.of(cell, new Vector3i(11, 60, 10)), null, n -> n.x == 11 && n.z == 10 ? source : null) == null,
                 "a dug neighbour is not a water source");
-    }
-
-    /** the corridor of the shuttle in the frame of the pier: local x -8..8, z 1..20, surface - 1 to surface + 8. */
-    static void quayCorridor() {
-        Vector3i end = new Vector3i(50, 65, 50);
-        int surface = 64;
-        check(PlaceQuayInteraction.corridorFault(end, Rotation.None, surface, (x, y, z) -> y <= surface ? 1 : 0) == null, "water and air");
-        // local (0, surface + 8, 20) rotated None is (50, 72, 70)
-        eq(new Vector3i(50, 72, 70), PlaceQuayInteraction.corridorFault(end, Rotation.None, surface,
-                (x, y, z) -> x == 50 && y == 72 && z == 70 ? 2 : 0));
-        check(PlaceQuayInteraction.corridorFault(end, Rotation.None, surface, (x, y, z) -> x == 50 && y == 73 && z == 70 ? 2 : 0) == null,
-                "above the corridor");
-        check(PlaceQuayInteraction.corridorFault(end, Rotation.None, surface, (x, y, z) -> x == 50 && y == 62 && z == 70 ? 2 : 0) == null,
-                "under the corridor");
-        check(PlaceQuayInteraction.corridorFault(end, Rotation.None, surface, (x, y, z) -> z == 50 ? 2 : 0) == null, "the pier row itself");
-        check(PlaceQuayInteraction.corridorFault(end, Rotation.None, surface, (x, y, z) -> z == 71 ? 2 : 0) == null, "beyond 20");
-        check(PlaceQuayInteraction.corridorFault(end, Rotation.None, surface, (x, y, z) -> x == 59 ? 2 : 0) == null, "beyond 8");
-        check(PlaceQuayInteraction.corridorFault(end, Rotation.None, surface, (x, y, z) -> x == 58 && z == 51 && y == 63 ? 2 : 0) != null, "edge");
-        // turned a quarter: local +z leads to +x in the world (Ninety sends (x, z) to (z, -x))
-        eq(new Vector3i(70, 65, 50), PlaceQuayInteraction.corridorFault(end, Rotation.Ninety, surface,
-                (x, y, z) -> x == 70 && y == 65 && z == 50 ? 2 : 0));
-        check(PlaceQuayInteraction.corridorFault(end, Rotation.Ninety, surface, (x, y, z) -> x == 30 && y == 65 && z == 50 ? 2 : 0) == null,
-                "behind the pier");
-        // every cell of the corridor is read once, 17 x 20 x 10
-        int[] count = {0};
-        PlaceQuayInteraction.corridorFault(end, Rotation.OneEighty, surface, (x, y, z) -> { count[0]++; return 0; });
-        eq(17 * 20 * 10, count[0]);
-        // the cells tested are those of StationGeometry.inBoatCorridor
-        java.util.Set<Vector3i> seen = new java.util.HashSet<>();
-        PlaceQuayInteraction.corridorFault(end, Rotation.Ninety, surface, (x, y, z) -> { seen.add(new Vector3i(x, y, z)); return 0; });
-        for (Vector3i c : seen) {
-            check(StationGeometry.inBoatCorridor(end, Rotation.Ninety, surface, c.x, c.y, c.z), "in corridor " + c);
-        }
     }
 
     /** the vegetation that a pad clears: same rule as the generated stations. */
@@ -1461,45 +1008,23 @@ public class TransitTests {
         }
     }
 
-    /** The arrival point plan: item JSON, texts, station choice and aimed cell. */
-    static void arrivalPlanItem() throws Exception {
+    /** The old arrival plan item stays in the assets: hidden, no recipe, no interaction, plain texts. */
+    static void arrivalPlanItemHidden() throws Exception {
         String id = "Hotair_Balloon_Boat_Station_Plan_Arrival";
         String j = Files.readString(Path.of("Server/Item/Items/Containers/Vehicles", id + ".json"));
         var root = org.bson.BsonDocument.parse(j);
         check(!j.contains("\"Recipe\""), "no recipe");
+        check(!root.containsKey("Interactions"), "no interaction");
+        check(!root.containsKey("Categories"), "not in the creative inventory");
+        eq("OrbisHorizon_Hidden", root.getString("Quality").getValue());
         eq(1, root.getNumber("MaxStack").intValue());
-        var step = root.getDocument("Interactions").getDocument("Secondary").getArray("Interactions").get(0).asDocument();
-        eq(PlaceArrivalInteraction.TYPE_ID, step.getString("Type").getValue());
-        eq("Transit_PlaceArrival", PlaceArrivalInteraction.TYPE_ID);
-        check(!step.containsKey("PrefabPath"), "no prefab");
-        eq(-1, step.getDocument("Next").getNumber("AdjustHeldItemQuantity").intValue());
-        eq(QuayPlanPage.BOAT_ARRIVAL, id);
         String key = "orbis_horizon.items." + id.toLowerCase(java.util.Locale.ROOT);
         check(j.contains("server." + key + ".name") && j.contains("server." + key + ".description"), "text keys");
         for (String lang : new String[]{"en-US", "fr-FR"}) {
             String text = Files.readString(Path.of("Server/Languages/" + lang + "/server.lang"));
             check(text.contains(key + ".name = ") && text.contains(key + ".description = "), lang + " item texts");
-            for (String k : new String[]{"notOwner", "noQuay", "badSpot", "tooFar", "placed", "planGiven", "planGivenDropped", "planFailed", "noStation", "noTarget"}) {
-                check(text.contains("orbis_horizon.chat.transit.arrival." + k + " = "), lang + " " + k);
-            }
+            check(!text.contains("transit.arrival.placed") && !text.contains("transit.arrival.planGiven"), lang + " no arrival point text");
         }
-        // Aimed block plus one: the cell above it.
-        eq(new Vector3i(4, 11, 6), PlaceArrivalInteraction.cellAbove(new Vector3i(4, 10, 6)));
-        // Nearest maritime station within reach, the other kinds are ignored.
-        java.util.UUID me = java.util.UUID.randomUUID();
-        java.util.UUID other = java.util.UUID.randomUUID();
-        TransitNetwork.Station far = dropStation(Deployables.BOAT_STATION_KIND, new Vector3i(40, 10, 0), null, me);
-        TransitNetwork.Station near = dropStation(Deployables.BOAT_STATION_KIND, new Vector3i(10, 10, 0), null, other);
-        TransitNetwork.Station balloon = dropStation(Deployables.STATION_KIND, new Vector3i(2, 10, 0), null);
-        List<TransitNetwork.Station> all = List.of(far, balloon, near);
-        org.joml.Vector3d at = new org.joml.Vector3d(0, 10, 0);
-        check(PlaceArrivalInteraction.nearestBoatStation(all, at, 48.0, null, false) == near, "nearest boat station");
-        check(PlaceArrivalInteraction.nearestBoatStation(all, at, 5.0, null, false) == null, "none in reach");
-        check(PlaceArrivalInteraction.nearestBoatStation(List.of(balloon), at, 48.0, null, false) == null, "balloon station ignored");
-        // The player's own station wins over a nearer neighbour's, an operator takes the nearest, no own station falls back to the nearest.
-        check(PlaceArrivalInteraction.nearestBoatStation(all, at, 48.0, me, false) == far, "own station preferred");
-        check(PlaceArrivalInteraction.nearestBoatStation(all, at, 48.0, me, true) == near, "operator takes the nearest");
-        check(PlaceArrivalInteraction.nearestBoatStation(all, at, 48.0, java.util.UUID.randomUUID(), false) == near, "no own station, nearest other");
     }
 
     /** the four plan items: no recipe, the interaction with its fields, texts and the held-plan preview table. */
@@ -1573,20 +1098,80 @@ public class TransitTests {
 
     // ---------------------------------------------------------------- final review fixes
 
-    /** Geometry of a station reads quayRotation, never the identity rotation (a player station has the identity rotation None). */
+    /** The berth of a station reads quayRotation, never the identity rotation (a player station has the identity rotation None). */
     static void stationGeometryUsesQuayRotation() {
         for (Rotation q : new Rotation[] {Rotation.Ninety, Rotation.OneEighty, Rotation.TwoSeventy}) {
             TransitNetwork.Station s = new TransitNetwork.Station("S", "w", new Vector3i(100, 64, 200), Rotation.None, null, UUID.randomUUID(),
                     new ArrayList<>(), Deployables.BOAT_STATION_KIND, false, true, new Vector3i(98, 64, 205), 0f, new Vector3i(100, 64, 200), q);
-            Vector3i berth = BoatBerth.berthCentreCell(s);
-            eq(BoatBerth.preBerthCell(q, berth, BoatBerth.BERTH_STANDOFF), BoatBerth.preBerthCell(s));
-            int[] want = BoatQuay.approachSpawn(q, berth);
-            int[] got = BoatQuay.approachSpawn(s);
-            eq(want[0], got[0]);
-            eq(want[1], got[1]);
-            check(!BoatBerth.preBerthCell(s).equals(BoatBerth.preBerthCell(Rotation.None, berth, BoatBerth.BERTH_STANDOFF)),
-                    "the pre-berth point follows the quay rotation " + q);
+            eq(StationGeometry.berthOrigin(s.quay, q), BoatBerth.berthOrigin(s));
+            eq(StationGeometry.berthRotation(q, false), BoatBerth.berthRotation(s));
+            TransitNetwork.Station plain = new TransitNetwork.Station("S", "w", new Vector3i(100, 64, 200), Rotation.None, null, UUID.randomUUID(),
+                    new ArrayList<>(), Deployables.BOAT_STATION_KIND, false, true, new Vector3i(98, 64, 205), 0f, new Vector3i(100, 64, 200), Rotation.None);
+            check(!BoatBerth.berthOrigin(s).equals(BoatBerth.berthOrigin(plain)), "the berth follows the quay rotation " + q);
         }
+    }
+
+    /** The geometry built from given cells equals the one converted from the kind, for the four rotations. */
+    static void stationGeometryFromGivenCells() {
+        Vector3i origin = new Vector3i(100, 64, -40);
+        int[] quay = {Deployables.STATION_DOCK_ORIGIN[0], Deployables.STATION_DOCK_ORIGIN[1] - 3, Deployables.STATION_DOCK_ORIGIN[2]};
+        for (Rotation r : new Rotation[] {Rotation.None, Rotation.Ninety, Rotation.OneEighty, Rotation.TwoSeventy}) {
+            StationGeometry.Converted want = StationGeometry.convert(Deployables.STATION_KIND, origin, r);
+            StationGeometry.Converted got = StationGeometry.convert(new int[] {4, 0, 7}, new float[] {5f, 0f, 0f}, quay, origin, r);
+            eq(want, got);
+        }
+        // another set of cells follows the same rotation rule
+        StationGeometry.Converted other = StationGeometry.convert(new int[] {1, 2, 3}, new float[] {1f, 2f, 10f}, new int[] {7, 1, -2},
+                origin, Rotation.Ninety);
+        eq(Rotation.Ninety.rotateYaw(new Vector3i(1, 2, 3), new Vector3i()).add(origin), other.master());
+        eq(Rotation.Ninety.rotateYaw(new Vector3i(7, 1, -2), new Vector3i()).add(origin), other.quay());
+        eq(Rotation.Ninety, other.quayRotation());
+    }
+
+    /** An explicit quay is the quay of the geometry as it is (turned and moved like the master cell), for the four rotations. */
+    static void villageExplicitQuay() {
+        Vector3i origin = new Vector3i(100, 64, -40);
+        int[] quay = {1, 6, -11};
+        for (Rotation r : new Rotation[] {Rotation.None, Rotation.Ninety, Rotation.OneEighty, Rotation.TwoSeventy}) {
+            StationGeometry.Converted g = StationGeometry.convert(new int[] {3, 0, -2}, new float[] {1f, 6f, -11f}, quay, origin, r);
+            eq(r.rotateYaw(new Vector3i(1, 6, -11), new Vector3i()).add(origin), g.quay());
+            eq(r.rotateYaw(new Vector3i(3, 0, -2), new Vector3i()).add(origin), g.master());
+            eq(r, g.quayRotation());
+        }
+        // the quay of the generated station is still the one of its kind
+        int[] ref = {Deployables.STATION_DOCK_ORIGIN[0], Deployables.STATION_DOCK_ORIGIN[1] - 3, Deployables.STATION_DOCK_ORIGIN[2]};
+        for (Rotation r : new Rotation[] {Rotation.None, Rotation.Ninety, Rotation.OneEighty, Rotation.TwoSeventy}) {
+            eq(StationGeometry.convert(Deployables.STATION_KIND, origin, r).quay(),
+                    StationGeometry.convert(new int[] {4, 0, 7}, new float[] {5f, 0f, 0f}, ref, origin, r).quay());
+        }
+    }
+
+    /** A repeated registration is the one whose network station is backed by a registry entry of the same village kind. */
+    static void villageRepeatDetection() {
+        String id = Deployables.villageStation("Village/Station/Station_001.prefab.json").id;
+        TransitNetwork.Station s = new TransitNetwork.Station("S", "w", new Vector3i(10, 64, 20), Rotation.Ninety, null, null,
+                new ArrayList<>(), Deployables.STATION_KIND, true, false, new Vector3i(11, 64, 21), 0f, new Vector3i(12, 64, 22), Rotation.Ninety);
+        BalloonRegistry.Entry same = new BalloonRegistry.Entry("w", 10, 64, 20, Rotation.Ninety, id, null);
+        check(ApiStations.isSameVillageStation(s, same, id), "same village station");
+        check(!ApiStations.isSameVillageStation(s, null, id), "no entry");
+        check(!ApiStations.isSameVillageStation(s, new BalloonRegistry.Entry("w", 10, 64, 20, Rotation.Ninety, Deployables.STATION_KIND, null), id),
+                "entry of the mod's station");
+        check(!ApiStations.isSameVillageStation(s, new BalloonRegistry.Entry("w", 10, 64, 20, Rotation.Ninety,
+                Deployables.villageStation("Village/Station/Station_002.prefab.json").id, null), id), "other village prefab");
+        check(!ApiStations.isSameVillageStation(s, new BalloonRegistry.Entry("w", 10, 64, 20, Rotation.None, id, null), id), "other rotation");
+    }
+
+    /** A village station type is found again from the name stored in the registry, and is a station type. */
+    static void villageStationKind() {
+        String path = "Village/Station/Station_001.prefab.json";
+        Deployables.Kind k = Deployables.villageStation(path);
+        check(k == Deployables.villageStation(path), "same instance");
+        check(k == Deployables.get(k.id), "found by name");
+        eq(path, k.prefabPath);
+        check(Deployables.isStationKind(k.id) && Deployables.isStationKind(Deployables.STATION_KIND), "station types");
+        check(!Deployables.isStationKind(Deployables.BOAT_STATION_KIND) && !Deployables.isStationKind(null), "other types");
+        check(Deployables.get(Deployables.VILLAGE_STATION_PREFIX) == null, "no path, no type");
+        check(!k.inPlaceVolume(0, 0, 0), "no forbidden volume");
     }
 
     /** A station whose name window is open is outside the network until the flag is cleared. */
@@ -1659,39 +1244,21 @@ public class TransitTests {
         }
     }
 
-    static void stationArrivalRoundTrip() throws Exception {
-        Path dir = Files.createTempDirectory("stations-arrival");
-        try {
-            TransitNetwork n = new TransitNetwork();
-            n.load(dir);
-            TransitNetwork.Station s = n.addPending("w", new Vector3i(1, 70, 2), 0f, UUID.randomUUID(), Deployables.BOAT_STATION_KIND);
-            check(s.arrival == null, "no arrival by default");
-            Vector3i cell = new Vector3i(10, 65, -4);
-            n.setArrival(s, cell);
-            cell.x = 99;
-            eq(new Vector3i(10, 65, -4), s.arrival);
-            TransitNetwork reloaded = new TransitNetwork();
-            reloaded.load(dir);
-            eq(1, reloaded.allStations().size());
-            eq(new Vector3i(10, 65, -4), reloaded.allStations().get(0).arrival);
-        } finally {
-            try (var st = Files.list(dir)) { st.forEach(p -> p.toFile().delete()); }
-            Files.deleteIfExists(dir);
-        }
-    }
-
-    static void stationArrivalMissing() throws Exception {
-        Path dir = Files.createTempDirectory("stations-arrival-missing");
+    static void stationArrivalKeyIgnored() throws Exception {
+        Path dir = Files.createTempDirectory("stations-arrival-ignored");
         try {
             String v2 = "{\"version\":2,\"stations\":["
                     + "{\"name\":\"B\",\"world\":\"w\",\"x\":-5,\"y\":62,\"z\":7,\"rotation\":\"None\",\"kind\":\"boat_station\","
                     + "\"master\":{\"x\":1,\"y\":2,\"z\":3},\"quay\":{\"x\":4,\"y\":5,\"z\":6},\"quayRotation\":\"None\","
-                    + "\"editable\":true,\"fullPrefab\":false,\"queue\":[]}]}";
+                    + "\"arrival\":{\"x\":9,\"y\":5,\"z\":9},\"editable\":true,\"fullPrefab\":false,\"queue\":[]}]}";
             Files.writeString(dir.resolve("stations.json"), v2);
             TransitNetwork n = new TransitNetwork();
             n.load(dir);
             check(!n.loadFailed, "the file is not rejected");
-            check(n.allStations().get(0).arrival == null, "arrival absent reads as null");
+            eq(1, n.allStations().size());
+            eq(new Vector3i(4, 5, 6), n.allStations().get(0).quay);
+            n.save();
+            check(!Files.readString(dir.resolve("stations.json")).contains("arrival"), "the arrival key is not written again");
         } finally {
             try (var st = Files.list(dir)) { st.forEach(p -> p.toFile().delete()); }
             Files.deleteIfExists(dir);
@@ -1762,147 +1329,6 @@ public class TransitTests {
         }
     }
 
-    static void bookFileRoundTripAndBad() throws Exception {
-        Path dir = Files.createTempDirectory("book");
-        Path f = dir.resolve("sea-chart.json");
-        try {
-            SeaChartBook a = new SeaChartBook();
-            a.save(); // no file yet: nothing happens
-            check(!Files.exists(f), "save sans load");
-            a.load(f);
-            SeaChartBook.Trip t = a.startTrip("w", "A", "B", 100);
-            for (int x = 0; x <= 100; x += 2) t.note(x, 0);
-            a.commit(t);
-            a.close("w", 40, 40, 5000L);
-            a.markIncomplete("w", "A", "B");
-            check(!Files.exists(f), "aucune écriture avant save");
-            a.save();
-            check(Files.isRegularFile(f), "fichier écrit");
-            SeaChartBook r = new SeaChartBook();
-            r.load(f);
-            eq(a.segments("w"), r.segments("w"));
-            eq(2, r.segments("w").size());
-            check(r.closed("w", 40, 40, 5000L), "fermeture relue");
-            check(r.incomplete("w", "A", "B") && !r.incomplete("w", "B", "A"), "paire relue");
-            Files.writeString(f, "pas du json");
-            SeaChartBook bad = new SeaChartBook();
-            bad.load(f);
-            eq(0, bad.segments("w").size());
-            check(!Files.exists(f), "fichier retiré");
-            check(Files.isRegularFile(dir.resolve("sea-chart.json.bad")), "renommé en .bad");
-        } finally {
-            try (var s = Files.list(dir)) {
-                for (Path p : s.toList()) Files.deleteIfExists(p);
-            }
-            Files.deleteIfExists(dir);
-        }
-    }
-
-    static void bookChangeListenerAndCap() {
-        SeaChartBook b = new SeaChartBook();
-        int[] calls = {0};
-        b.setChangeListener(() -> calls[0]++);
-        SeaChartBook.Trip t = b.startTrip("w", "A", "B", 100);
-        for (int x = 0; x <= 100; x += 2) t.note(x, 0);
-        b.commit(t);
-        eq(1, calls[0]);
-        b.commit(b.startTrip("w", "A", "B", 100));
-        eq(1, calls[0]); // nothing new
-        b.close("w", 40, 40, 0L);
-        eq(2, calls[0]);
-        b.crossed("w", 7, 7);
-        eq(2, calls[0]); // the cell was not closed
-        b.crossed("w", 40, 40);
-        eq(3, calls[0]);
-        b.markIncomplete("w", "A", "B");
-        b.markIncomplete("w", "A", "B");
-        eq(4, calls[0]);
-        b.clearIncomplete("w", "A", "B");
-        eq(5, calls[0]);
-        SeaChartBook.Trip u = b.startTrip("w", "A", "B", 100);
-        for (int x = 0; x <= 500; x += 5) u.note(x, 0);
-        u.setMaxSegments(3);
-        eq(3, u.pending());
-    }
-
-    static void seaChartsBookSavedByItsThread() throws Exception {
-        Path dir = Files.createTempDirectory("seabook");
-        Path f = dir.resolve("sea-chart.json");
-        try {
-            SeaCharts.start(dir);
-            SeaChartBook b = SeaCharts.book();
-            for (int i = 0; i < 5; i++) {
-                b.markIncomplete("seaw", "A", "B" + i);
-            }
-            long end = System.currentTimeMillis() + 5000;
-            while (!Files.isRegularFile(f) && System.currentTimeMillis() < end) {
-                Thread.sleep(20);
-            }
-            check(Files.isRegularFile(f), "écrit par le fil de la carte");
-            b.markIncomplete("seaw", "A", "late");
-            SeaCharts.stop();
-            SeaChartBook r = new SeaChartBook();
-            r.load(f);
-            check(r.incomplete("seaw", "A", "B4") && r.incomplete("seaw", "A", "late"), "écrit à l'arrêt");
-            SeaCharts.start(dir);
-            check(SeaCharts.book().incomplete("seaw", "A", "B0"), "relu au démarrage");
-            SeaCharts.stop();
-        } finally {
-            SeaCharts.book().reset();
-            try (var s = Files.list(dir)) {
-                for (Path p : s.toList()) Files.deleteIfExists(p);
-            }
-            Files.deleteIfExists(dir);
-        }
-    }
-
-    static void localNavFrozenNearBerth() {
-        check(BoatAutopilot.localNavFrozen(79), "79 figé");
-        check(BoatAutopilot.localNavFrozen(BoatAutopilot.ARRIVAL_DECIDE_RANGE), "80 figé");
-        check(!BoatAutopilot.localNavFrozen(81), "81 libre");
-    }
-
-    static void shuttleTripRecorded() {
-        SeaChartBook b = new SeaChartBook();
-        b.markIncomplete("w", "A", "B");
-        SeaChartBook.Trip t = b.startTrip("w", "A", "B", 100);
-        for (int x = 0; x <= 100; x += 2) t.note(x, 0);
-        eq(0, b.segments("w").size());
-        ShuttleNav.tripArrived(b, t);
-        eq(2, b.segments("w").size());
-        check(!b.incomplete("w", "A", "B"), "arrivée : paire complète");
-
-        SeaChartBook.Trip u = b.startTrip("w", "A", "C", 100);
-        for (int x = 0; x <= 100; x += 2) u.note(x, 300);
-        ShuttleNav.tripFailed(b, u);
-        eq(2, b.segments("w").size());
-        eq(0, u.pending());
-        check(b.incomplete("w", "A", "C"), "secours : paire incomplète");
-
-        SeaChartBook.Trip v = b.startTrip("w", "A", "D", 100);
-        for (int x = 0; x <= 100; x += 2) v.note(x, 600);
-        ShuttleNav.tripRemoved(b, v);
-        eq(2, b.segments("w").size());
-        eq(0, v.pending());
-        check(!b.incomplete("w", "A", "D"), "retrait : rien noté");
-
-        // The same decisions taken from the state of a shuttle, on the shared book.
-        SeaChartBook shared = SeaCharts.book();
-        ShuttleState st = new ShuttleState(null, null, List.of(), ShuttleState.Phase.SAIL, 0);
-        st.trip = shared.startTrip("tripw", "A", "B", 100);
-        for (int x = 0; x <= 100; x += 2) st.trip.note(x, 0);
-        ShuttleNav.arrived(st);
-        eq(2, shared.segments("tripw").size());
-        check(st.trip == null && st.nav == null, "navigation terminée");
-        st.trip = shared.startTrip("tripw", "A", "C", 100);
-        ShuttleNav.failed(st);
-        check(shared.incomplete("tripw", "A", "C") && st.trip == null, "échec noté");
-        st.trip = shared.startTrip("tripw", "A", "E", 100);
-        ShuttleNav.removed(st);
-        check(!shared.incomplete("tripw", "A", "E") && st.trip == null, "retrait sans note");
-        shared.clearIncomplete("tripw", "A", "C");
-    }
-
     static void shuttleNavWaitIsBounded() {
         // A load that never completes: the wait gives up at the stall time.
         long t0 = 1000L;
@@ -1928,9 +1354,6 @@ public class TransitTests {
         }
         check(gaveUp, "abandon");
         eq(BoatBerth.MAX_LOAD_ATTEMPTS, attempts);
-        check(ShuttleNav.beforeDeparture(ShuttleState.Phase.SAIL, 5), "au poste en SAIL");
-        check(!ShuttleNav.beforeDeparture(ShuttleState.Phase.SAIL, 30), "parti");
-        check(!ShuttleNav.beforeDeparture(ShuttleState.Phase.HOLD, 5), "pas en SAIL");
     }
 
     static void shuttleNavHelpers() {
@@ -1942,12 +1365,9 @@ public class TransitTests {
         eq(2, ShuttleNav.completed(l, 1, new int[] {80, 0}).size()); // already ends at the berth
         eq(1, ShuttleNav.completed(List.of(), 0, new int[] {5, 5}).size());
         eq(3, l.size());
-        eq(80, ShuttleNav.corridorBlocks(l));
         check(!ShuttleNav.loadWaitExpired(2, 1000L, 30_000L), "attente en cours");
         check(ShuttleNav.loadWaitExpired(BoatBerth.MAX_LOAD_ATTEMPTS, 1000L, 2000L), "assez d'essais");
         check(ShuttleNav.loadWaitExpired(1, 1000L, 1000L + BoatBerth.STALL_MS + 1), "trop long");
-        check(ShuttleNav.beforeDeparture(ShuttleNav.DEPARTURE_RANGE), "au poste");
-        check(!ShuttleNav.beforeDeparture(ShuttleNav.DEPARTURE_RANGE + 1), "parti");
     }
 
     static void seaRulesSeaVsLake() {
@@ -1994,13 +1414,100 @@ public class TransitTests {
         check(SeaRules.isSea(beach, 0, 0), "shallow ocean with prefixed biome is sea");
     }
 
+    static void skiffRentalStep() {
+        check(SkiffRentals.step(SkiffRentals.State.ABOARD, 0, 99_000) == SkiffRentals.Action.KEEP, "aboard keeps");
+        check(SkiffRentals.step(SkiffRentals.State.EMPTY_PLACED, 0, 29_999) == SkiffRentals.Action.KEEP, "placed before 30 s keeps");
+        check(SkiffRentals.step(SkiffRentals.State.EMPTY_PLACED, 0, 30_000) == SkiffRentals.Action.REMOVE, "placed at 30 s removes");
+        check(SkiffRentals.step(SkiffRentals.State.EMPTY_FLYING, 0, 60_000) == SkiffRentals.Action.KEEP, "flying waits");
+        check(SkiffRentals.step(SkiffRentals.State.UNLOADED, 0, 29_999) == SkiffRentals.Action.KEEP, "unloaded before 30 s keeps");
+        check(SkiffRentals.step(SkiffRentals.State.UNLOADED, 0, 30_000) == SkiffRentals.Action.LOAD, "unloaded at 30 s loads");
+        check(SkiffRentals.step(SkiffRentals.State.GONE, 0, 29_999) == SkiffRentals.Action.KEEP, "gone before 30 s keeps");
+        check(SkiffRentals.step(SkiffRentals.State.GONE, 0, 30_000) == SkiffRentals.Action.FORGET, "gone at 30 s forgets");
+    }
+
+    static void skiffRentalState() {
+        check(SkiffRentals.stateOf(true, true, true, true, true) == SkiffRentals.State.ABOARD, "flight with rider is aboard");
+        check(SkiffRentals.stateOf(true, false, false, false, false) == SkiffRentals.State.EMPTY_FLYING, "empty flight");
+        check(SkiffRentals.stateOf(false, false, false, false, false) == SkiffRentals.State.GONE, "no flight no entry is gone");
+        check(SkiffRentals.stateOf(false, false, true, false, false) == SkiffRentals.State.UNLOADED, "entry without chunks is unloaded");
+        check(SkiffRentals.stateOf(false, false, true, true, true) == SkiffRentals.State.ABOARD, "player in the box is aboard");
+        check(SkiffRentals.stateOf(false, false, true, true, false) == SkiffRentals.State.EMPTY_PLACED, "empty placed");
+    }
+
+    static void skiffRentalsFileRoundTrip() {
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        UUID ra = UUID.randomUUID();
+        UUID rb = UUID.randomUUID();
+        Map<UUID, SkiffRentals.Rental> in = new HashMap<>();
+        in.put(a, new SkiffRentals.Rental(ra, "w1", 1L));
+        in.put(b, new SkiffRentals.Rental(rb, "w2", 2L));
+        Map<UUID, SkiffRentals.Rental> out = SkiffRentals.fromBson(SkiffRentals.toBson(in), 5_000);
+        check(out.size() == 2, "two rentals read");
+        check(out.get(a).equals(new SkiffRentals.Rental(ra, "w1", 5_000)), "first rental");
+        check(out.get(b).equals(new SkiffRentals.Rental(rb, "w2", 5_000)), "second rental");
+        org.bson.BsonDocument doc = SkiffRentals.toBson(in);
+        org.bson.BsonArray list = doc.getArray("rentals");
+        list.add(new org.bson.BsonDocument("id", new org.bson.BsonString(UUID.randomUUID().toString())));
+        list.add(new org.bson.BsonDocument("id", new org.bson.BsonString(UUID.randomUUID().toString()))
+            .append("renter", new org.bson.BsonString("not-a-uuid")).append("world", new org.bson.BsonString("w")));
+        check(SkiffRentals.fromBson(doc, 5_000).size() == 2, "bad entries ignored");
+        check(SkiffRentals.fromBson(new org.bson.BsonDocument(), 5_000).isEmpty(), "empty document gives empty table");
+    }
+
+    private static TransitNetwork.Station legacyStation(String kind, String... queued) {
+        TransitNetwork.Station s = new TransitNetwork.Station("L", "w", new Vector3i(0, 0, 0), Rotation.None, null, null,
+                new java.util.ArrayList<>(java.util.List.of(queued)), kind);
+        for (String q : queued) {
+            s.payments.put(q.toLowerCase(), new TransitFare.Payment(UUID.randomUUID(), "Item", 2));
+        }
+        return s;
+    }
+
+    static void dropBoatQueuesRefundsOnce() {
+        TransitNetwork.Station sea = legacyStation(Deployables.BOAT_STATION_KIND, "a", "b");
+        TransitNetwork.Station air = legacyStation(Deployables.STATION_KIND, "c");
+        List<TransitFare.Payment> first = TransitNetwork.dropBoatQueues(List.of(sea, air));
+        check(first.size() == 2, "two sea payments to refund");
+        check(sea.queue.isEmpty() && sea.payments.isEmpty(), "sea queue and payments emptied");
+        check(air.queue.size() == 1 && air.payments.size() == 1, "balloon station untouched");
+        check(TransitNetwork.dropBoatQueues(List.of(sea, air)).isEmpty(), "second call refunds nothing");
+    }
+
+    static void stationsJsonIgnoresLegacyBoatKeys() throws Exception {
+        Path dir = Files.createTempDirectory("legacy-stations");
+        org.bson.BsonDocument cell = org.bson.BsonDocument.parse("{x: 0, y: 0, z: 0}");
+        org.bson.BsonDocument st = org.bson.BsonDocument.parse("{name: 'Old', world: 'w', x: 1, y: 2, z: 3, rotation: 'None', kind: 'boat_station'}");
+        st.put("master", cell);
+        st.put("queue", new org.bson.BsonArray());
+        st.put("arrival", cell);
+        st.put("oceanId", new org.bson.BsonString("sea"));
+        org.bson.BsonDocument doc = new org.bson.BsonDocument("version", new org.bson.BsonInt32(2));
+        doc.put("stations", new org.bson.BsonArray(List.of(st)));
+        Files.writeString(dir.resolve("stations.json"), doc.toJson());
+        try {
+            TransitNetwork.get().load(dir);
+            TransitNetwork.get().save();
+            String written = Files.readString(dir.resolve("stations.json"));
+            check(written.contains("\"Old\""), "station loaded and written");
+            check(!written.contains("arrival") && !written.contains("oceanId"), "legacy keys not written back");
+        } finally {
+            TransitNetwork.get().load(Files.createTempDirectory("legacy-stations-empty"));
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         TestSupport.installApi();
         run("apiRegisterUsesConvertedGeometry", TransitTests::apiRegisterUsesConvertedGeometry);
+        run("skiffRentalStep", TransitTests::skiffRentalStep);
+        run("skiffRentalState", TransitTests::skiffRentalState);
+        run("skiffRentalsFileRoundTrip", TransitTests::skiffRentalsFileRoundTrip);
+        run("dropBoatQueuesRefundsOnce", TransitTests::dropBoatQueuesRefundsOnce);
+        run("stationsJsonIgnoresLegacyBoatKeys", TransitTests::stationsJsonIgnoresLegacyBoatKeys);
         run("padShapeMatchesGeometry", TransitTests::padShapeMatchesGeometry);
         run("pierShapeInsideCore", TransitTests::pierShapeInsideCore);
         run("pierDeckPostsAndLegacy", TransitTests::pierDeckPostsAndLegacy);
-        run("previewShuttleMerge", TransitTests::previewShuttleMerge);
+        run("previewSkiffMerge", TransitTests::previewSkiffMerge);
         run("airshipCaptainChest", TransitTests::airshipCaptainChest);
         run("seaRulesSeaVsLake", TransitTests::seaRulesSeaVsLake);
         run("seaRulesBiomePrefix", TransitTests::seaRulesBiomePrefix);
@@ -2068,10 +1575,17 @@ public class TransitTests {
         run("tentContentsRoundTrip", TransitTests::tentContentsRoundTrip);
         run("tentContentsMissing", TransitTests::tentContentsMissing);
         run("skiffPackRefusal", TransitTests::skiffPackRefusal);
+        run("skiffPackRefusesRental", TransitTests::skiffPackRefusesRental);
+        run("skiffRentalRefusal", TransitTests::skiffRentalRefusal);
+        run("skiffFitsShuttleBerth", TransitTests::skiffFitsShuttleBerth);
         run("skiffPackCountdown", TransitTests::skiffPackCountdown);
         run("skiffContentsRoundTrip", TransitTests::skiffContentsRoundTrip);
         run("tentContentsVersion", TransitTests::tentContentsVersion);
         run("stationFileRoundTrip", TransitTests::stationFileRoundTrip);
+        run("stationGeometryFromGivenCells", TransitTests::stationGeometryFromGivenCells);
+        run("villageExplicitQuay", TransitTests::villageExplicitQuay);
+        run("villageRepeatDetection", TransitTests::villageRepeatDetection);
+        run("villageStationKind", TransitTests::villageStationKind);
         run("fareChoice", TransitTests::fareChoice);
         run("contractPriceEssencesFirst", TransitTests::contractPriceEssencesFirst);
         run("firstContractOnlyOnce", TransitTests::firstContractOnlyOnce);
@@ -2086,6 +1600,10 @@ public class TransitTests {
         run("paymentsRoundTrip", TransitTests::paymentsRoundTrip);
         run("paymentsOldFile", TransitTests::paymentsOldFile);
         run("paymentsRemovedWithQueue", TransitTests::paymentsRemovedWithQueue);
+        run("queueViasRoundTrip", TransitTests::queueViasRoundTrip);
+        run("queueViasMalformed", TransitTests::queueViasMalformed);
+        run("queueViasCleanup", TransitTests::queueViasCleanup);
+        run("queueViasDuplicate", TransitTests::queueViasDuplicate);
         run("stationsOfKind", TransitTests::stationsOfKind);
         run("stationDistanceSameKind", TransitTests::stationDistanceSameKind);
         run("corruptFileIsKept", TransitTests::corruptFileIsKept);
@@ -2109,15 +1627,47 @@ public class TransitTests {
         run("holdingPoints", TransitTests::holdingPoints);
         run("rerouteTarget", TransitTests::rerouteTarget);
         run("returnStation", TransitTests::returnStation);
-        run("shuttleReturnStation", TransitTests::shuttleReturnStation);
-        run("shuttleRedirectTargets", TransitTests::shuttleRedirectTargets);
-        run("boatApproachGiveUp", TransitTests::boatApproachGiveUp);
         run("leaveSpot", TransitTests::leaveSpot);
         run("followNoTeleportLoop", TransitTests::followNoTeleportLoop);
         run("randomSeatYawRange", TransitTests::randomSeatYawRange);
         run("viewFilterRules", TransitTests::viewFilterRules);
         run("compassAndTrip", TransitTests::compassAndTrip);
-        run("arrivalButtonVisibility", TransitTests::arrivalButtonVisibility);
+        run("masterPageForKind", TransitTests::masterPageForKind);
+        run("routeLinks", TransitTests::routeLinks);
+        run("routePlan", TransitTests::routePlan);
+        run("routePlanSpeed", TransitTests::routePlanSpeed);
+        run("routeBrokenRule", TransitTests::routeBrokenRule);
+        run("remainingFromRule", TransitTests::remainingFromRule);
+        run("followableBroken", TransitTests::followableBroken);
+        run("destinationQueueLine", TransitTests::destinationQueueLine);
+        run("viaPassedRule", TransitTests::viaPassedRule);
+        run("doneAfterFlightRule", TransitTests::doneAfterFlightRule);
+        run("doneAfterFlightOtherRoute", TransitTests::doneAfterFlightOtherRoute);
+        run("resumeStationChoice", TransitTests::resumeStationChoice);
+        run("transitRaisedCruise", TransitTests::transitRaisedCruise);
+        run("transitMustClimb", TransitTests::transitMustClimb);
+        run("transitClimbOnLastLeg", TransitTests::transitClimbOnLastLeg);
+        run("resumeViaKeys", TransitTests::resumeViaKeys);
+        run("mapViewProject", TransitTests::mapViewProject);
+        run("mapCurrentStation", TransitTests::mapCurrentStation);
+        run("mapViewDegenerate", TransitTests::mapViewDegenerate);
+        run("mapViewDashes", TransitTests::mapViewDashes);
+        run("mapViewDashesInset", TransitTests::mapViewDashesInset);
+        run("mapViewLabelsSimple", TransitTests::mapViewLabelsSimple);
+        run("mapViewLabelsRightEdge", TransitTests::mapViewLabelsRightEdge);
+        run("mapViewLabelsNoShift", TransitTests::mapViewLabelsNoShift);
+        run("mapViewSpreadOverlap", TransitTests::mapViewSpreadOverlap);
+        run("mapViewSpreadForbidden", TransitTests::mapViewSpreadForbidden);
+        run("mapViewSpreadTwoZones", TransitTests::mapViewSpreadTwoZones);
+        run("mapViewSpreadBounds", TransitTests::mapViewSpreadBounds);
+        run("mapViewSpreadSpeed", TransitTests::mapViewSpreadSpeed);
+        run("mapStampsClear", TransitTests::mapStampsClear);
+        run("mapStampsDeterministic", TransitTests::mapStampsDeterministic);
+        run("mapStampsEmpty", TransitTests::mapStampsEmpty);
+        run("mapStampsTexture", TransitTests::mapStampsTexture);
+        run("mapBiomeCategory", TransitTests::mapBiomeCategory);
+        run("stationCategoryPersisted", TransitTests::stationCategoryPersisted);
+        run("destinationCategoryKeys", TransitTests::destinationCategoryKeys);
         run("transitViewYaw", TransitTests::transitViewYaw);
         run("groundCageRemaining", TransitTests::groundCageRemaining);
         run("deployPlacement", TransitTests::deployPlacement);
@@ -2167,6 +1717,9 @@ public class TransitTests {
         run("discoveryStoreRoundTrip", TransitTests::discoveryStoreRoundTrip);
         run("discoveryForgetAfterPendingWrite", TransitTests::discoveryForgetAfterPendingWrite);
         run("discoveryStoreBadFile", TransitTests::discoveryStoreBadFile);
+        run("discoveryRoutesV1", TransitTests::discoveryRoutesV1);
+        run("discoveryRoutesRoundTrip", TransitTests::discoveryRoutesRoundTrip);
+        run("discoveryRoutesMalformed", TransitTests::discoveryRoutesMalformed);
         run("discoveryAddTwiceOnce", TransitTests::discoveryAddTwiceOnce);
         run("discoveryNewFamilyAndTitle", TransitTests::discoveryNewFamilyAndTitle);
         run("discoveryTitleOnce", TransitTests::discoveryTitleOnce);
@@ -2176,12 +1729,15 @@ public class TransitTests {
         run("journalShortNamesUnique", TransitTests::journalShortNamesUnique);
         run("journalIndexOrderAndCounts", TransitTests::journalIndexOrderAndCounts);
         run("journalSlots", TransitTests::journalSlots);
+        run("journalMapAccept", TransitTests::journalMapAccept);
+        run("journalMapPerLink", TransitTests::journalMapPerLink);
         run("journalNavigation", TransitTests::journalNavigation);
         run("journalHidesUntouchedFamily", TransitTests::journalHidesUntouchedFamily);
         run("furnitureDiscoveryPersists", TransitTests::furnitureDiscoveryPersists);
         run("creativeVisibility", TransitTests::creativeVisibility);
         run("oxygenHud", TransitTests::oxygenHud);
         run("fuelHud", TransitTests::fuelHud);
+        run("transitHud", TransitTests::transitHud);
         run("boatStationPrefab", TransitTests::boatStationPrefab);
         run("helmetHaircut", TransitTests::helmetHaircut);
         run("externalView", TransitTests::externalView);
@@ -2196,6 +1752,7 @@ public class TransitTests {
         run("balloonVoyageRefusal", TransitTests::balloonVoyageRefusal);
         run("balloonLandingCandidates", TransitTests::balloonLandingCandidates);
         run("balloonLandingCandidatesAllBlocked", TransitTests::balloonLandingCandidatesAllBlocked);
+        run("stationZoneRentedSkiffExempt", TransitTests::stationZoneRentedSkiffExempt);
         run("balloonVoyageStopOnce", TransitTests::balloonVoyageStopOnce);
         run("balloonCruiseCeiling", TransitTests::balloonCruiseCeiling);
         run("masterTooCloseSameKindOnly", TransitTests::masterTooCloseSameKindOnly);
@@ -2205,7 +1762,6 @@ public class TransitTests {
         run("quayNearestPending", TransitTests::quayNearestPending);
         run("quayStructureKind", TransitTests::quayStructureKind);
         run("quayPadVolume", TransitTests::quayPadVolume);
-        run("quayCorridor", TransitTests::quayCorridor);
         run("pierDredge", TransitTests::pierDredge);
         run("quayVegetation", TransitTests::quayVegetation);
         run("quayPierOrigin", TransitTests::quayPierOrigin);
@@ -2216,7 +1772,7 @@ public class TransitTests {
         run("quayJoinsNetwork", TransitTests::quayJoinsNetwork);
         run("quayRename", TransitTests::quayRename);
         run("quayPlanItems", TransitTests::quayPlanItems);
-        run("arrivalPlanItem", TransitTests::arrivalPlanItem);
+        run("arrivalPlanItemHidden", TransitTests::arrivalPlanItemHidden);
         run("stationZoneCell", TransitTests::stationZoneCell);
         run("stationZoneCorner", TransitTests::stationZoneCorner);
         run("stationZoneOtherWorld", TransitTests::stationZoneOtherWorld);
@@ -2323,9 +1879,7 @@ public class TransitTests {
         run("registryDeferredWrite", TransitTests::registryDeferredWrite);
         run("waterLogCollapse", TransitTests::waterLogCollapse);
         run("voyageCorridorFromLog", TransitTests::voyageCorridorFromLog);
-        run("voyageCorridorEndsAtGoal", TransitTests::voyageCorridorEndsAtGoal);
-        run("voyageCorridorReadsLogThenChart", TransitTests::voyageCorridorReadsLogThenChart);
-        run("voyageChartCorridor", TransitTests::voyageChartCorridor);
+        run("voyageWithoutLogPath", TransitTests::voyageWithoutLogPath);
         run("voyageTrackBackoff", TransitTests::voyageTrackBackoff);
         run("voyageFinalInsideWindow", TransitTests::voyageFinalInsideWindow);
         run("waterRouteOpenLake", TransitTests::waterRouteOpenLake);
@@ -2346,11 +1900,10 @@ public class TransitTests {
         run("localNavFollowsCorridor", TransitTests::localNavFollowsCorridor);
         run("localNavGoalOnShore", TransitTests::localNavGoalOnShore);
         run("localNavWidens", TransitTests::localNavWidens);
-        run("localNavClosesAndRetraces", TransitTests::localNavClosesAndRetraces);
+        run("localNavRetraces", TransitTests::localNavRetraces);
         run("localNavFailsWithoutProgress", TransitTests::localNavFailsWithoutProgress);
         run("localNavFailsWithoutCorridor", TransitTests::localNavFailsWithoutCorridor);
         run("localNavUnknownWaits", TransitTests::localNavUnknownWaits);
-        run("localNavNeverClosesOwnCell", TransitTests::localNavNeverClosesOwnCell);
         run("localNavGaveUpClosesNothing", TransitTests::localNavGaveUpClosesNothing);
         run("localNavNeedsSearchAfterNoPath", TransitTests::localNavNeedsSearchAfterNoPath);
         run("shuttleWatchdogSleepsDuringWait", TransitTests::shuttleWatchdogSleepsDuringWait);
@@ -2359,26 +1912,14 @@ public class TransitTests {
         run("searchNoGoalTaper", TransitTests::searchNoGoalTaper);
         run("searchMaxExpanded", TransitTests::searchMaxExpanded);
         run("searchNearestClear", TransitTests::searchNearestClear);
-        run("waterExitOpen", TransitTests::waterExitOpen);
-        run("waterExitPond", TransitTests::waterExitPond);
-        run("waterExitShore", TransitTests::waterExitShore);
-        run("waterExitNarrowChannel", TransitTests::waterExitNarrowChannel);
-        run("waterExitWideChannel", TransitTests::waterExitWideChannel);
-        run("waterExitUnknown", TransitTests::waterExitUnknown);
         run("boatLookAhead", TransitTests::boatLookAhead);
         run("boatDetour", TransitTests::boatDetour);
         run("boatCaptureTurn", TransitTests::boatCaptureTurn);
         run("boatBackOff", TransitTests::boatBackOff);
-        run("boatSideArrivalClear", TransitTests::boatSideArrivalClear);
         run("paddleSlideWheels", TransitTests::paddleSlideWheels);
-        run("berthPivotRotation", TransitTests::berthPivotRotation);
-        run("mooredPilot", TransitTests::mooredPilot);
-        run("mooredPilotFlipped", TransitTests::mooredPilotFlipped);
-        run("berthStepBothHeadings", TransitTests::berthStepBothHeadings);
-        run("berthHeadingChoice", TransitTests::berthHeadingChoice);
-        run("berthCentreRotation", TransitTests::berthCentreRotation);
-        run("boatQuayRules", TransitTests::boatQuayRules);
-        run("voyageEndAction", TransitTests::voyageEndAction);
+        run("berthOriginRotation", TransitTests::berthOriginRotation);
+        run("skiffBerthClearsStation", TransitTests::skiffBerthClearsStation);
+        run("shuttleStateDefaults", TransitTests::shuttleStateDefaults);
         run("waterLogLineFill", TransitTests::waterLogLineFill);
         run("waterLogUPath", TransitTests::waterLogUPath);
         run("waterLogStops", TransitTests::waterLogStops);
@@ -2403,6 +1944,8 @@ public class TransitTests {
         run("icePlacementState", TransitTests::icePlacementState);
         run("floeMaxHeight", TransitTests::floeMaxHeight);
         run("destinationKnownOthers", TransitTests::destinationKnownOthers);
+        run("destinationWithinReach", TransitTests::destinationWithinReach);
+        run("transitMaxMinutesSetting", TransitTests::transitMaxMinutesSetting);
         run("skyLogMarkerDistance", TransitTests::skyLogMarkerDistance);
         run("skyLogRoundTrip", TransitTests::skyLogRoundTrip);
         run("skyLogDestinationFilter", TransitTests::skyLogDestinationFilter);
@@ -2415,58 +1958,17 @@ public class TransitTests {
         run("boatAutopilotReached", TransitTests::boatAutopilotReached);
         run("boatAutopilotSpeed", TransitTests::boatAutopilotSpeed);
         run("boatAutopilotHeadingChange", TransitTests::boatAutopilotHeadingChange);
-        run("boatBerthManoeuvre", TransitTests::boatBerthManoeuvre);
         run("shuttleFuellessRules", TransitTests::shuttleFuellessRules);
         run("boatDestinations", TransitTests::boatDestinations);
         run("boatGoalOfStop", TransitTests::boatGoalOfStop);
         run("shipLandingRetryNeverClimbs", TransitTests::shipLandingRetryNeverClimbs);
         run("boatBackoffPoints", TransitTests::boatBackoffPoints);
         run("generatorAvailability", TransitTests::generatorAvailability);
-        run("chartAvailabilityIgnoresDeleteOnRemove", TransitTests::chartAvailabilityIgnoresDeleteOnRemove);
         run("generationCyclesGone", TransitTests::generationCyclesGone);
         run("modRecipesMatchAssets", TransitTests::modRecipesMatchAssets);
         run("benchTabsFilter", TransitTests::benchTabsFilter);
-        run("chartTwoSeas", TransitTests::chartTwoSeas);
-        run("chartStrait", TransitTests::chartStrait);
-        run("chartBerthOnRock", TransitTests::chartBerthOnRock);
-        run("chartBerthFarFromWater", TransitTests::chartBerthFarFromWater);
-        run("chartLakeNotSea", TransitTests::chartLakeNotSea);
-        run("chartRiverFresh", TransitTests::chartRiverFresh);
-        run("chartRockAndShallow", TransitTests::chartRockAndShallow);
-        run("chartMergeOrder", TransitTests::chartMergeOrder);
-        run("chartFillSkipsLabelled", TransitTests::chartFillSkipsLabelled);
-        run("chartLakeAfterSea", TransitTests::chartLakeAfterSea);
-        run("chartMergeShortRadius", TransitTests::chartMergeShortRadius);
-        run("chartFileRoundTrip", TransitTests::chartFileRoundTrip);
-        run("chartFileOtherSeed", TransitTests::chartFileOtherSeed);
-        run("chartFileCorrupt", TransitTests::chartFileCorrupt);
-        run("bookSegmentsEvery50", TransitTests::bookSegmentsEvery50);
-        run("bookMergeNearKnownPoint", TransitTests::bookMergeNearKnownPoint);
-        run("bookForgetAndCap", TransitTests::bookForgetAndCap);
-        run("bookClosure", TransitTests::bookClosure);
-        run("bookIncomplete", TransitTests::bookIncomplete);
-        run("bookFileRoundTripAndBad", TransitTests::bookFileRoundTripAndBad);
-        run("bookChangeListenerAndCap", TransitTests::bookChangeListenerAndCap);
-        run("seaChartsBookSavedByItsThread", TransitTests::seaChartsBookSavedByItsThread);
-        run("localNavFrozenNearBerth", TransitTests::localNavFrozenNearBerth);
-        run("destinationsSameOceanSurface", TransitTests::destinationsSameOceanSurface);
-        run("queueHeadAction", TransitTests::queueHeadAction);
-        run("chartingWaitPerHeadEntry", TransitTests::chartingWaitPerHeadEntry);
-        run("approachSpawnOffshore", TransitTests::approachSpawnOffshore);
-        run("offshoreSpawnNeedsFullClearance", TransitTests::offshoreSpawnNeedsFullClearance);
-        run("shuttleTripRecorded", TransitTests::shuttleTripRecorded);
         run("shuttleNavHelpers", TransitTests::shuttleNavHelpers);
         run("shuttleNavWaitIsBounded", TransitTests::shuttleNavWaitIsBounded);
-        run("corridorAroundIsland", TransitTests::corridorAroundIsland);
-        run("corridorPrefersDeep", TransitTests::corridorPrefersDeep);
-        run("corridorAvoidsShore", TransitTests::corridorAvoidsShore);
-        run("corridorLearnedThroughLand", TransitTests::corridorLearnedThroughLand);
-        run("corridorLearnedSegmentPointsSpaced", TransitTests::corridorLearnedSegmentPointsSpaced);
-        run("corridorClosedCell", TransitTests::corridorClosedCell);
-        run("corridorClosedKillsSegment", TransitTests::corridorClosedKillsSegment);
-        run("corridorNoDiagonalCut", TransitTests::corridorNoDiagonalCut);
-        run("corridorPoints48", TransitTests::corridorPoints48);
-        run("corridorBudget", TransitTests::corridorBudget);
         run("removalSequenceSingleSource", TransitTests::removalSequenceSingleSource);
         run("geometryConvertBalloon", TransitTests::geometryConvertBalloon);
         run("geometryConvertBoat", TransitTests::geometryConvertBoat);
@@ -2475,13 +1977,9 @@ public class TransitTests {
         run("dropPointsFallbackMaster", TransitTests::dropPointsFallbackMaster);
         run("dropPointsFromRecordedMaster", TransitTests::dropPointsFromRecordedMaster);
         run("dropPointsLoopAndRange", TransitTests::dropPointsLoopAndRange);
-        run("arrivalRefusalRule", TransitTests::arrivalRefusalRule);
-        run("dropCentreArrival", TransitTests::dropCentreArrival);
-        run("dropCentreFallbacks", TransitTests::dropCentreFallbacks);
-        run("dropPointsIncludeCentre", TransitTests::dropPointsIncludeCentre);
         run("clearanceBalloonBounds", TransitTests::clearanceBalloonBounds);
+        run("clearanceSkiffBerth", TransitTests::clearanceSkiffBerth);
         run("bigBalloonDockAllRotations", TransitTests::bigBalloonDockAllRotations);
-        run("clearanceBoatCorridor", TransitTests::clearanceBoatCorridor);
         run("quayCoreBalloon", TransitTests::quayCoreBalloon);
         run("quayCoreBoat", TransitTests::quayCoreBoat);
         run("clearanceEditableRule", TransitTests::clearanceEditableRule);
@@ -2497,10 +1995,14 @@ public class TransitTests {
         run("lockRefusedOnPlayerStation", TransitTests::lockRefusedOnPlayerStation);
         run("despawnCoreShapeBalloon", TransitTests::despawnCoreShapeBalloon);
         run("stationsFileV2WithoutMaster", TransitTests::stationsFileV2WithoutMaster);
-        run("stationArrivalRoundTrip", TransitTests::stationArrivalRoundTrip);
-        run("stationArrivalMissing", TransitTests::stationArrivalMissing);
+        run("stationArrivalKeyIgnored", TransitTests::stationArrivalKeyIgnored);
         runQuiet("saveKeepsLegacyWorldgenKeys", TransitTests::saveKeepsLegacyWorldgenKeys);
         runQuiet("stationsApiAtAndTrust", TransitTests::stationsApiAtAndTrust);
+        passed += PasteTests.runAll();
+        passed += VillageLockTests.runAll();
+        passed += OwnerSignTests.runAll();
+        passed += ResidentTests.runAll();
+        passed += RumourTests.runAll();
         System.out.println("TransitTests: " + passed + " OK");
     }
 
@@ -2750,7 +2252,7 @@ public class TransitTests {
         com.hypixel.hytale.protocol.PlayerSkin b = new com.hypixel.hytale.protocol.PlayerSkin();
         b.haircut = "Quiff.BrownDark"; b.face = "Face_Stubble"; b.facialHair = "Goatee.Brown";
         PilotLook.applyGender(b, ms);
-        check("Goatee.Brown".equals(b.facialHair), "male lost facial hair");
+        check("Goatee.BrownDark".equals(b.facialHair), "male facial hair follows the haircut colour: " + b.facialHair);
         check(b.haircut.endsWith(".BrownDark") && PilotLook.MALE_HAIR.contains(b.haircut.substring(0, b.haircut.indexOf('.'))), "male haircut " + b.haircut);
         check(PilotLook.MALE_FACES.contains(b.face), "male face " + b.face);
         check("Bun.BrownDark".equals(PilotLook.replaceId("Slickback.BrownDark.SlickbackClean", "Bun")), "variant kept");
@@ -2998,14 +2500,54 @@ public class TransitTests {
         check(!SkiffPackCountdown.nearCrate(new org.joml.Vector3d(0.5, 61, 7.5), crate), "7 blocks away cancels");
     }
 
+    private static void skiffPackRefusesRental() {
+        eq("skiff.rented", SkiffPacker.refusal(true, true, false, false, false));
+        eq("skiff.rented", SkiffPacker.refusal(true, false, false, true, true));
+        eq("skiff.rented", SkiffPacker.refusal(true, false, true, false, false));
+    }
+
+    private static void skiffRentalRefusal() {
+        eq("skiff.rental.noQuay", SkiffRental.refusal(false, false, true));
+        eq("skiff.rental.already", SkiffRental.refusal(true, true, true));
+        eq("skiff.rental.berthBusy", SkiffRental.refusal(true, false, false));
+        eq(null, SkiffRental.refusal(true, false, true));
+        eq("skiff.rental.noQuay", SkiffRental.refusal(false, true, false));
+    }
+
+    private static void skiffFitsShuttleBerth() {
+        int[] slo = Deployables.STEAMBOAT_PUBLIC_PLACE_MIN;
+        int[] shi = Deployables.STEAMBOAT_PUBLIC_PLACE_MAX;
+        for (Rotation r : Rotation.values()) {
+            for (boolean flipped : new boolean[]{false, true}) {
+                Vector3i origin = StationGeometry.berthOrigin(new Vector3i(10, 64, -20), r);
+                Rotation rot = StationGeometry.berthRotation(r, flipped);
+                int[] skiff = SkiffRental.placementBox(origin, rot);
+                int[] shuttle = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+                for (int i = 0; i < 8; i++) {
+                    Vector3i p = rot.rotateYaw(new Vector3i((i & 1) == 0 ? slo[0] : shi[0], (i & 2) == 0 ? slo[1] : shi[1],
+                            (i & 4) == 0 ? slo[2] : shi[2]), new Vector3i()).add(origin);
+                    shuttle[0] = Math.min(shuttle[0], p.x);
+                    shuttle[1] = Math.min(shuttle[1], p.y);
+                    shuttle[2] = Math.min(shuttle[2], p.z);
+                    shuttle[3] = Math.max(shuttle[3], p.x);
+                    shuttle[4] = Math.max(shuttle[4], p.y);
+                    shuttle[5] = Math.max(shuttle[5], p.z);
+                }
+                for (int a = 0; a < 3; a++) {
+                    check(skiff[a] >= shuttle[a] && skiff[a + 3] <= shuttle[a + 3], "skiff box in shuttle box " + r + " " + flipped + " axis " + a);
+                }
+            }
+        }
+    }
+
     private static void skiffPackRefusal() {
-        eq(null, SkiffPacker.refusal(true, false, false, false));
-        eq(null, SkiffPacker.refusal(false, true, false, false));
-        eq("skiff.notOwner", SkiffPacker.refusal(false, false, false, false));
-        eq("skiff.underway", SkiffPacker.refusal(true, false, true, false));
-        eq("skiff.occupied", SkiffPacker.refusal(true, false, false, true));
-        eq("skiff.notOwner", SkiffPacker.refusal(false, false, true, true));
-        eq("skiff.underway", SkiffPacker.refusal(true, false, true, true));
+        eq(null, SkiffPacker.refusal(false, true, false, false, false));
+        eq(null, SkiffPacker.refusal(false, false, true, false, false));
+        eq("skiff.notOwner", SkiffPacker.refusal(false, false, false, false, false));
+        eq("skiff.underway", SkiffPacker.refusal(false, true, false, true, false));
+        eq("skiff.occupied", SkiffPacker.refusal(false, true, false, false, true));
+        eq("skiff.notOwner", SkiffPacker.refusal(false, false, false, true, true));
+        eq("skiff.underway", SkiffPacker.refusal(false, true, false, true, true));
         int[] box = {0, 0, 0, 4, 2, 8};
         check(SkiffPacker.inWidenedBox(box, -0.5, 0, 3), "one cell around");
         check(!SkiffPacker.inWidenedBox(box, -1.5, 0, 3), "two cells away");
@@ -3079,6 +2621,8 @@ public class TransitTests {
         eq(true, open.get("orbishorizon map share"));
         eq(true, open.get("orbishorizon map sharestation"));
         eq(false, open.get("orbishorizon camping back"));
+        eq(false, open.get("orbishorizon village unlock"));
+        eq(false, open.get("orbishorizon village owner set"));
     }
 
     private static void commandRights(com.hypixel.hytale.server.core.command.system.AbstractCommand c, String prefix,
@@ -3183,10 +2727,10 @@ public class TransitTests {
                 "file without recall key reads as null");
         BalloonResume.Record rec = new BalloonResume.Record(owner, "w", Deployables.BALLOON, new org.joml.Vector3i(3, 64, 4),
                 com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation.None, null, null, null, java.util.List.of(),
-                java.util.List.of(), null, null, 0, 0, Ownership.NONE, null, null, saved);
+                java.util.List.of(), null, null, 0, 0, Ownership.NONE, null, null, saved, java.util.List.of(), 0);
         eq(new org.joml.Vector3i(70, 64, 5), rec.atLeavePoint().origin());
         BalloonResume.Record plain = new BalloonResume.Record(owner, "w", Deployables.BALLOON, rec.origin(), rec.rotation(), null, null, null,
-                java.util.List.of(), java.util.List.of(), null, null, 0, 0, Ownership.NONE, null, null, null);
+                java.util.List.of(), java.util.List.of(), null, null, 0, 0, Ownership.NONE, null, null, null, java.util.List.of(), 0);
         check(plain.atLeavePoint() == plain, "no recall: identity");
     }
 
@@ -3397,18 +2941,505 @@ public class TransitTests {
         eq("ne", DestinationPage.compass(70, -70));
         eq("sw", DestinationPage.compass(-70, 70));
         // Same height: 30 up, 300 across, 30 down at 5 blocks/s, plus the wait on the pad.
-        double t = DestinationPage.tripSeconds(70, 70, 300, 5, 5);
+        double t = StationRoutes.tripSeconds(70, 70, 300, 5, 5);
         eq(true, Math.abs(t - (6 + 60 + 6 + TransitConstants.DROP_WAIT_SECONDS)) < 1e-9);
     }
 
-    static void arrivalButtonVisibility() {
-        UUID me = UUID.randomUUID();
-        String sea = Deployables.BOAT_STATION_KIND;
-        eq(true, DestinationPage.canOfferArrival(sea, true, me, me));
-        eq(false, DestinationPage.canOfferArrival(Deployables.STATION_KIND, true, me, me));
-        eq(false, DestinationPage.canOfferArrival(sea, false, me, me));
-        eq(false, DestinationPage.canOfferArrival(sea, true, null, me));
-        eq(false, DestinationPage.canOfferArrival(sea, true, UUID.randomUUID(), me));
+    static void masterPageForKind() {
+        eq(StationMasterInteraction.MasterPage.RENTAL, StationMasterInteraction.pageFor(Deployables.BOAT_STATION_KIND));
+        eq(StationMasterInteraction.MasterPage.DESTINATIONS, StationMasterInteraction.pageFor(Deployables.STATION_KIND));
+    }
+
+    private static StationRoutes.Node rn(String name, double x) {
+        return new StationRoutes.Node(new Vector3i((int) x, 70, 0), name, x, 0, 70);
+    }
+
+    private static double rt(double blocks) {
+        return StationRoutes.tripSeconds(70, 70, blocks, 5, 5);
+    }
+
+    static void routeLinks() {
+        List<StationRoutes.Node> nodes = List.of(rn("a", 0), rn("b", 1000), rn("c", 2000), rn("d", 5000));
+        List<StationRoutes.Link> l = StationRoutes.links(nodes, 0, rt(2000), 5, 5);
+        eq(2, l.size());
+        eq(1, l.get(0).index());
+        eq(2, l.get(1).index());
+        List<StationRoutes.Link> below = StationRoutes.links(nodes, 0, rt(2000) - 1e-6, 5, 5);
+        eq(1, below.size());
+        eq(1, below.get(0).index());
+        eq(true, StationRoutes.tripSeconds(nodes.get(0), nodes.get(1), 5, 5) == StationRoutes.tripSeconds(nodes.get(1), nodes.get(0), 5, 5));
+    }
+
+    static void routePlan() {
+        List<StationRoutes.Node> n = List.of(rn("A", 0), rn("B", 1500), rn("C", 3000), rn("E", 4500));
+        StationRoutes.Plan p = StationRoutes.plan(n, 0, 3, rt(1500), 5, 5);
+        eq(true, p.found());
+        eq(List.of(0, 1, 2, 3), p.path());
+        eq(3, p.closest());
+        eq(true, Math.abs(p.totalSeconds() - 3 * rt(1500)) < 1e-9);
+
+        List<StationRoutes.Node> m = List.of(rn("A", 0), rn("M", 1000), rn("F", 1500));
+        StationRoutes.Plan fewer = StationRoutes.plan(m, 0, 2, rt(1500), 5, 5);
+        eq(true, fewer.found());
+        eq(List.of(0, 2), fewer.path());
+
+        StationRoutes.Plan self = StationRoutes.plan(m, 0, 0, rt(1500), 5, 5);
+        eq(true, self.found());
+        eq(List.of(0), self.path());
+        eq(true, self.totalSeconds() == 0);
+
+        List<StationRoutes.Node> z = List.of(rn("A", 0), rn("B", 1000), rn("Z", 9000));
+        StationRoutes.Plan none = StationRoutes.plan(z, 0, 2, rt(1500), 5, 5);
+        eq(false, none.found());
+        eq(1, none.closest());
+        eq(List.of(0, 1), none.path());
+    }
+
+    static void routePlanSpeed() {
+        java.util.Random r = new java.util.Random(42);
+        List<StationRoutes.Node> nodes = new ArrayList<>();
+        for (int i = 0; i < 500; i++) {
+            double x = r.nextDouble() * 20000, zz = r.nextDouble() * 20000;
+            nodes.add(new StationRoutes.Node(new Vector3i((int) x, 70, (int) zz), "s" + i, x, zz, 70));
+        }
+        StationRoutes.plan(nodes, 0, 499, 600, 6.19, 6.19);
+        long t0 = System.nanoTime();
+        StationRoutes.plan(nodes, 0, 499, 600, 6.19, 6.19);
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        check(ms < 50, "plan of 500 stations took " + ms + " ms");
+    }
+
+    static void routeBrokenRule() {
+        StationRoutes.Node a = rn("A", 0), b = rn("B", 1000), c = rn("C", 2000);
+        Map<Vector3i, StationRoutes.Node> cur = new HashMap<>();
+        for (StationRoutes.Node x : List.of(a, b, c)) cur.put(x.origin(), x);
+        List<Vector3i> steps = List.of(a.origin(), b.origin(), c.origin());
+        eq(-1, StationRoutes.brokenStep(cur, steps, rt(1000), 5, 5));
+        eq(0, StationRoutes.brokenStep(cur, steps, rt(999), 5, 5));
+        Map<Vector3i, StationRoutes.Node> noC = new HashMap<>(cur);
+        noC.remove(c.origin());
+        eq(1, StationRoutes.brokenStep(noC, steps, rt(1000), 5, 5));
+        Map<Vector3i, StationRoutes.Node> renamed = new HashMap<>(cur);
+        renamed.put(b.origin(), new StationRoutes.Node(b.origin(), "Renamed", b.x(), b.z(), b.dockY()));
+        eq(-1, StationRoutes.brokenStep(renamed, steps, rt(1000), 5, 5));
+    }
+
+    private static Vector3i v(int x) {
+        return new Vector3i(x, 70, 0);
+    }
+
+    static void remainingFromRule() {
+        Vector3i a = v(0), b = v(1000), c = v(2000), d = v(3000);
+        DiscoveryStore.Route r = new DiscoveryStore.Route("w", List.of(a, b, c, d), 1);
+        eq(List.of(b, c, d), StationRoutes.remainingFrom(r, b));
+        eq(List.of(), StationRoutes.remainingFrom(r, a));
+        eq(List.of(), StationRoutes.remainingFrom(new DiscoveryStore.Route("w", List.of(a, b, c, d), 3), d));
+    }
+
+    static void destinationQueueLine() throws Exception {
+        eq(false, StationRoutes.hasVia(null));
+        eq(false, StationRoutes.hasVia(List.of()));
+        eq(true, StationRoutes.hasVia(List.of(new Vector3i(1, 2, 3))));
+        // No intermediate station: the plain destination name, never "via 0".
+        eq("Port", DestinationPage.queueLine("Port", null).getRawText());
+        eq("Port", DestinationPage.queueLine("Port", List.of()).getRawText());
+        eq("server.orbis_horizon.ui.dest.queueVia", DestinationPage.queueLine("Port", List.of(new Vector3i(1, 2, 3))).getMessageId());
+        // The keys must exist in both languages.
+        for (String lang : new String[] {"en-US", "fr-FR"}) {
+            String text = Files.readString(Path.of("Server/Languages/" + lang + "/server.lang"));
+            for (String k : new String[] {"ui.dest.queueVia", "ui.dest.followRoute", "chat.transit.route.broken", "chat.transit.queue.addedVia"}) {
+                check(text.contains("orbis_horizon." + k + " = "), lang + " missing " + k);
+            }
+        }
+    }
+
+    static void followableBroken() {
+        StationRoutes.Node a = rn("A", 0), b = rn("B", 1000), c = rn("C", 2000);
+        Map<Vector3i, StationRoutes.Node> cur = new HashMap<>();
+        for (StationRoutes.Node x : List.of(a, b, c)) cur.put(x.origin(), x);
+        List<Vector3i> steps = List.of(a.origin(), b.origin(), c.origin());
+        eq(true, StationRoutes.followable(cur, steps, rt(1000), 5, 5));
+        Map<Vector3i, StationRoutes.Node> noC = new HashMap<>(cur);
+        noC.remove(c.origin());
+        eq(false, StationRoutes.followable(noC, steps, rt(1000), 5, 5));
+        eq(false, StationRoutes.followable(cur, steps, rt(999), 5, 5));
+        eq(false, StationRoutes.followable(cur, List.of(a.origin()), rt(1000), 5, 5));
+        // Only the B-C leg is too long (A-B is within reach).
+        StationRoutes.Node farC = rn("C", 2500);
+        Map<Vector3i, StationRoutes.Node> far = new HashMap<>();
+        for (StationRoutes.Node x : List.of(a, b, farC)) far.put(x.origin(), x);
+        eq(false, StationRoutes.followable(far, List.of(a.origin(), b.origin(), farC.origin()), rt(1000), 5, 5));
+    }
+
+    static void transitRaisedCruise() {
+        eq(100.0, TransitAutopilot.raisedCruise(90.0, 100.0));
+        eq(100.0, TransitAutopilot.raisedCruise(100.0, 80.0));
+        eq(120.0, TransitAutopilot.raisedCruise(120.0, 120.0));
+    }
+
+    static void transitClimbOnLastLeg() {
+        eq(true, StationRoutes.climbOnLastLeg(true, true, false, 90.0, 100.0));
+        eq(false, StationRoutes.climbOnLastLeg(false, true, false, 90.0, 100.0));
+        eq(false, StationRoutes.climbOnLastLeg(true, false, false, 90.0, 100.0));
+        eq(false, StationRoutes.climbOnLastLeg(true, true, true, 90.0, 100.0));
+        eq(false, StationRoutes.climbOnLastLeg(true, true, false, 100.0, 100.0));
+    }
+
+    static void transitMustClimb() {
+        eq(true, TransitAutopilot.mustClimb(90.0, 100.0));
+        eq(false, TransitAutopilot.mustClimb(100.0, 100.0));
+        eq(false, TransitAutopilot.mustClimb(110.0, 100.0));
+    }
+
+    static void resumeViaKeys() {
+        List<Vector3i> via = List.of(v(1000), new Vector3i(5, 70, -9));
+        org.bson.BsonDocument d = new org.bson.BsonDocument();
+        BalloonResume.putVia(d, via, 1);
+        org.bson.BsonDocument back = org.bson.BsonDocument.parse(d.toJson());
+        eq(via, BalloonResume.viaFromBson(back));
+        eq(1, BalloonResume.viaIndexFromBson(back));
+        org.bson.BsonDocument old = new org.bson.BsonDocument();
+        eq(List.of(), BalloonResume.viaFromBson(old));
+        eq(0, BalloonResume.viaIndexFromBson(old));
+        org.bson.BsonDocument bad = new org.bson.BsonDocument("transitVia", new org.bson.BsonArray(List.of(new org.bson.BsonString("x"))));
+        eq(List.of(), BalloonResume.viaFromBson(bad));
+        org.bson.BsonDocument none = new org.bson.BsonDocument();
+        BalloonResume.putVia(none, List.of(), 0);
+        check(!none.containsKey("transitVia"), "no via: no key");
+    }
+
+    static void viaPassedRule() {
+        eq(true, StationRoutes.viaPassed(29.9, 0, 0, 0));
+        eq(true, StationRoutes.viaPassed(30, 0, 0, 0));
+        eq(false, StationRoutes.viaPassed(30.1, 0, 0, 0));
+    }
+
+    static void doneAfterFlightRule() {
+        Vector3i a = v(0), b = v(1000), c = v(2000), d = v(3000);
+        List<Vector3i> steps = List.of(a, b, c, d);
+        eq(2, StationRoutes.doneAfterFlight(steps, 0, List.of(a, b, c)));
+        eq(1, StationRoutes.doneAfterFlight(steps, 0, List.of(a, b)));
+        eq(0, StationRoutes.doneAfterFlight(steps, 0, List.of(b, c)));
+        eq(2, StationRoutes.doneAfterFlight(steps, 2, List.of(a, b)));
+    }
+
+    static void doneAfterFlightOtherRoute() {
+        List<Vector3i> steps = List.of(v(4000), v(5000), v(6000));
+        eq(0, StationRoutes.doneAfterFlight(steps, 0, List.of(v(0), v(1000))));
+    }
+
+    static void resumeStationChoice() {
+        Vector3i from = v(0), b = v(1000), c = v(2000);
+        List<Vector3i> via = List.of(b, c);
+        eq(b, StationRoutes.resumeStation(via, 2, from, s -> !s.equals(c)));
+        eq(from, StationRoutes.resumeStation(via, 0, from, s -> true));
+        eq(from, StationRoutes.resumeStation(via, 2, from, s -> false));
+        eq(c, StationRoutes.resumeStation(via, 2, from, s -> true));
+    }
+
+    static void mapCurrentStation() {
+        double r = StationDiscovery.DISCOVERY_RADIUS;
+        eq(40.0, r);
+        List<StationRoutes.Node> none = List.of();
+        eq(-1, StationMapView.currentStation(none, 0, 0, r));
+        StationRoutes.Node a = new StationRoutes.Node(new Vector3i(100, 64, 100), "A", 100, 100, 64);
+        StationRoutes.Node b = new StationRoutes.Node(new Vector3i(130, 64, 100), "B", 130, 100, 64);
+        eq(0, StationMapView.currentStation(List.of(a), 90, 95, r));
+        eq(0, StationMapView.currentStation(List.of(a, b), 105, 100, r));
+        eq(1, StationMapView.currentStation(List.of(a, b), 120, 100, r));
+        eq(0, StationMapView.currentStation(List.of(a, b), 115, 100, r));
+        eq(0, StationMapView.currentStation(List.of(a), 140, 100, r));
+        eq(-1, StationMapView.currentStation(List.of(a), 140.5, 100, r));
+        eq(-1, StationMapView.currentStation(List.of(a), 100, 59.5, r));
+        eq(-1, StationMapView.currentStation(List.of(a, b), 1000, 1000, r));
+        eq(-1, StationMapView.currentStation(List.of(a), Double.NaN, 100, r));
+    }
+
+    static void mapViewProject() {
+        List<StationRoutes.Node> nodes = List.of(
+                new StationRoutes.Node(new Vector3i(0, 64, 0), "O", 0, 0, 64),
+                new StationRoutes.Node(new Vector3i(1000, 64, 0), "E", 1000, 0, 64),
+                new StationRoutes.Node(new Vector3i(0, 64, -1000), "N", 0, -1000, 64));
+        List<StationMapView.Point> p = StationMapView.project(nodes, 460, 560, 16);
+        eq(3, p.size());
+        check(p.get(2).top() < p.get(0).top() && p.get(2).top() < p.get(1).top(), "north is at the top");
+        check(p.get(1).left() > p.get(0).left() && p.get(1).left() > p.get(2).left(), "east is at the right");
+        for (StationMapView.Point q : p) {
+            check(q.left() >= 16 && q.left() <= 444 && q.top() >= 16 && q.top() <= 544, "inside the margins");
+        }
+        int dx = p.get(1).left() - p.get(0).left();
+        int dz = p.get(0).top() - p.get(2).top();
+        check(Math.abs(dx - dz) <= 1, "same scale on both axes");
+    }
+
+    static void mapViewDegenerate() {
+        StationMapView.Point centre = new StationMapView.Point(230, 280);
+        StationRoutes.Node a = new StationRoutes.Node(new Vector3i(5, 64, 5), "A", 5, 5, 64);
+        StationRoutes.Node b = new StationRoutes.Node(new Vector3i(6, 64, 6), "B", 5, 5, 64);
+        eq(List.of(centre), StationMapView.project(List.of(a), 460, 560, 16));
+        eq(List.of(centre, centre), StationMapView.project(List.of(a, b), 460, 560, 16));
+        eq(0, StationMapView.project(List.of(), 460, 560, 16).size());
+    }
+
+    static void mapViewDashes() {
+        List<StationMapView.Point> d = StationMapView.dashes(new StationMapView.Point(0, 0), new StationMapView.Point(300, 0), 12);
+        eq(12, d.size());
+        for (StationMapView.Point q : d) {
+            check(q.left() > 0 && q.left() < 300, "strictly between the ends");
+        }
+        eq(0, StationMapView.dashes(new StationMapView.Point(0, 0), new StationMapView.Point(10, 0), 12).size());
+        eq(3, StationMapView.dashes(new StationMapView.Point(0, 0), new StationMapView.Point(56, 0), 12).size());
+    }
+
+    static void mapViewDashesInset() {
+        List<StationMapView.Point> d = StationMapView.dashes(new StationMapView.Point(0, 0), new StationMapView.Point(300, 0), 12, 6);
+        eq(12, d.size());
+        for (StationMapView.Point q : d) {
+            check(q.left() > 6 && q.left() < 294, "clear of both dots");
+        }
+        eq(0, StationMapView.dashes(new StationMapView.Point(0, 0), new StationMapView.Point(30, 0), 12, 6).size());
+        eq(StationMapView.dashes(new StationMapView.Point(0, 0), new StationMapView.Point(300, 0), 12),
+                StationMapView.dashes(new StationMapView.Point(0, 0), new StationMapView.Point(300, 0), 12, 0));
+    }
+
+    static void mapViewLabelsSimple() {
+        List<StationMapView.Label> l = StationMapView.labels(List.of(new StationMapView.Point(500, 300)), List.of("Brume"), 976, 606);
+        eq(1, l.size());
+        eq(500 + StationMapView.LABEL_GAP, l.get(0).left());
+        check(!l.get(0).leftSide(), "right of the dot");
+        eq(300 - StationMapView.LABEL_HEIGHT / 2, l.get(0).top());
+    }
+
+    static void mapViewLabelsRightEdge() {
+        int x = 976 - 10;
+        List<StationMapView.Label> l = StationMapView.labels(List.of(new StationMapView.Point(x, 300)), List.of("0123456789"), 976, 606);
+        check(l.get(0).leftSide(), "name goes to the left of the dot");
+        check(l.get(0).left() + 70 <= x - StationMapView.LABEL_GAP, "name ends before the dot");
+        check(l.get(0).left() >= 0, "name stays inside the map");
+    }
+
+    static void mapViewLabelsNoShift() {
+        StationMapView.Point p = new StationMapView.Point(400, 200);
+        List<StationMapView.Label> l = StationMapView.labels(List.of(p, p), List.of("A", "B"), 976, 606);
+        eq(l.get(0).top(), l.get(1).top());
+        eq(200 - StationMapView.LABEL_HEIGHT / 2, l.get(0).top());
+    }
+
+    /** Estimated box of a station: its dot and its name on the side chosen by labels. */
+    private static int[] spreadBox(StationMapView.Point p, int labelWidth, int width) {
+        boolean leftSide = p.left() + StationMapView.LABEL_GAP + labelWidth > width;
+        int r = StationMapView.DOT_RADIUS, h = StationMapView.LABEL_HEIGHT / 2;
+        int left = Math.min(p.left() - r, leftSide ? p.left() - StationMapView.LABEL_GAP - labelWidth : p.left() - r);
+        int right = Math.max(p.left() + r, leftSide ? p.left() + r : p.left() + StationMapView.LABEL_GAP + labelWidth);
+        return new int[]{left, p.top() - h, right, p.top() + h};
+    }
+
+    static void mapViewSpreadOverlap() {
+        StationMapView.Point p = new StationMapView.Point(100, 100);
+        List<StationMapView.Point> out = StationMapView.spread(List.of(p, p), List.of(70, 70), 976, 606, StationMapView.FORBIDDEN_ZONES);
+        eq(2, out.size());
+        int[] a = spreadBox(out.get(0), 70, 976), b = spreadBox(out.get(1), 70, 976);
+        boolean overlap = a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+        check(!overlap, "boxes do not overlap after spread");
+    }
+
+    static void mapViewSpreadForbidden() {
+        for (StationMapView.Rect zone : StationMapView.FORBIDDEN_ZONES) {
+            StationMapView.Point centre = new StationMapView.Point(zone.left() + zone.width() / 2, zone.top() + zone.height() / 2);
+            StationMapView.Point out = StationMapView.spread(List.of(centre), List.of(70), 976, 606, StationMapView.FORBIDDEN_ZONES).get(0);
+            check(!inZone(out, 70), "point left the forbidden zones: " + out);
+            check(out.left() >= 16 && out.left() <= 976 - 16 && out.top() >= 16 && out.top() <= 606 - 16, "point stays in the map");
+        }
+    }
+
+    /** True when the dot or the name box of the point meets one of the forbidden zones. */
+    private static boolean inZone(StationMapView.Point p, int labelWidth) {
+        int[] b = spreadBox(p, labelWidth, 976);
+        for (StationMapView.Rect z : StationMapView.FORBIDDEN_ZONES) {
+            if (b[0] < z.left() + z.width() && z.left() < b[2] && b[1] < z.top() + z.height() && z.top() < b[3]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static void mapViewSpreadTwoZones() {
+        java.util.Random r = new java.util.Random(11);
+        List<StationMapView.Point> pts = new ArrayList<>();
+        List<Integer> widths = new ArrayList<>();
+        // Stations piled in the bookmark corner and in the wind rose corner.
+        for (int i = 0; i < 12; i++) {
+            pts.add(new StationMapView.Point(976 - r.nextInt(60), r.nextInt(120)));
+            widths.add(7 * (3 + r.nextInt(8)));
+            pts.add(new StationMapView.Point(r.nextInt(140), 606 - r.nextInt(140)));
+            widths.add(7 * (3 + r.nextInt(8)));
+        }
+        List<StationMapView.Point> out = StationMapView.spread(pts, widths, 976, 606, StationMapView.FORBIDDEN_ZONES);
+        for (int i = 0; i < out.size(); i++) {
+            check(!inZone(out.get(i), widths.get(i)), "station " + i + " in a forbidden zone: " + out.get(i));
+        }
+    }
+
+    static void mapViewSpreadBounds() {
+        java.util.Random r = new java.util.Random(7);
+        List<StationMapView.Point> pts = new ArrayList<>();
+        List<Integer> widths = new ArrayList<>();
+        for (int i = 0; i < 50; i++) {
+            pts.add(new StationMapView.Point(r.nextInt(976), r.nextInt(606)));
+            widths.add(7 * (3 + r.nextInt(12)));
+        }
+        for (StationMapView.Point p : StationMapView.spread(pts, widths, 976, 606, StationMapView.FORBIDDEN_ZONES)) {
+            check(p.left() >= 16 && p.left() <= 976 - 16 && p.top() >= 16 && p.top() <= 606 - 16, "point inside the margin: " + p);
+        }
+    }
+
+    private static boolean stampMeets(StationMapView.Stamp s, int left, int top, int right, int bottom) {
+        int e = StationMapView.STAMP_SIZE;
+        return s.left() < right && left < s.left() + e && s.top() < bottom && top < s.top() + e;
+    }
+
+    private static List<StationMapView.Point> stampDots(java.util.Random r, int count, List<Integer> widths, List<String> categories) {
+        List<StationMapView.Point> pts = new ArrayList<>();
+        String[] cats = {"temperate", "desert", "boreal", "volcanic", "water", "unknown"};
+        for (int i = 0; i < count; i++) {
+            pts.add(new StationMapView.Point(16 + r.nextInt(976 - 32), 16 + r.nextInt(606 - 32)));
+            widths.add(7 * (3 + r.nextInt(10)));
+            categories.add(cats[r.nextInt(cats.length)]);
+        }
+        return pts;
+    }
+
+    static void mapStampsClear() {
+        java.util.Random r = new java.util.Random(5);
+        List<Integer> widths = new ArrayList<>();
+        List<String> cats = new ArrayList<>();
+        List<StationMapView.Point> pts = StationMapView.spread(stampDots(r, 25, widths, cats), widths, 976, 606, StationMapView.FORBIDDEN_ZONES);
+        List<StationMapView.Stamp> out = StationMapView.stamps(pts, widths, cats, StationMapView.STAMP_FORBIDDEN_ZONES, 976, 606, 42L);
+        check(!out.isEmpty(), "some stamps are placed");
+        check(out.size() <= StationMapView.MAX_STAMPS, "at most 40 stamps: " + out.size());
+        int e = StationMapView.STAMP_SIZE;
+        for (int i = 0; i < out.size(); i++) {
+            StationMapView.Stamp s = out.get(i);
+            check(s.left() >= 0 && s.top() >= 0 && s.left() + e <= 976 && s.top() + e <= 606, "stamp inside the map: " + s);
+            for (int k = 0; k < pts.size(); k++) {
+                int[] b = spreadBox(pts.get(k), widths.get(k), 976);
+                check(!stampMeets(s, b[0], b[1], b[2], b[3]), "stamp " + s + " touches station " + k);
+            }
+            for (StationMapView.Rect z : StationMapView.STAMP_FORBIDDEN_ZONES) {
+                check(!stampMeets(s, z.left(), z.top(), z.left() + z.width(), z.top() + z.height()), "stamp " + s + " in a forbidden zone");
+            }
+            for (int j = i + 1; j < out.size(); j++) {
+                StationMapView.Stamp o = out.get(j);
+                check(!stampMeets(s, o.left(), o.top(), o.left() + e, o.top() + e), "stamps " + s + " and " + o + " overlap");
+            }
+        }
+    }
+
+    static void mapStampsDeterministic() {
+        List<StationMapView.Point> pts = List.of(new StationMapView.Point(300, 200), new StationMapView.Point(700, 400));
+        List<Integer> widths = List.of(35, 49);
+        List<String> cats = List.of("desert", "water");
+        List<StationMapView.Stamp> a = StationMapView.stamps(pts, widths, cats, StationMapView.STAMP_FORBIDDEN_ZONES, 976, 606, 7L);
+        eq(a, StationMapView.stamps(pts, widths, cats, StationMapView.STAMP_FORBIDDEN_ZONES, 976, 606, 7L));
+        check(!a.equals(StationMapView.stamps(pts, widths, cats, StationMapView.STAMP_FORBIDDEN_ZONES, 976, 606, 8L)), "another seed, another map");
+    }
+
+    static void mapStampsEmpty() {
+        eq(0, StationMapView.stamps(List.of(), List.of(), List.of(), StationMapView.STAMP_FORBIDDEN_ZONES, 976, 606, 1L).size());
+    }
+
+    static void mapStampsTexture() {
+        // A single station: every stamp takes the texture of its category.
+        for (String cat : new String[]{"temperate", "desert", "boreal", "volcanic", "water", "unknown", "nonsense"}) {
+            List<StationMapView.Stamp> out = StationMapView.stamps(List.of(new StationMapView.Point(488, 303)), List.of(42), List.of(cat),
+                    StationMapView.STAMP_FORBIDDEN_ZONES, 976, 606, 3L);
+            check(!out.isEmpty(), "stamps for " + cat);
+            for (StationMapView.Stamp s : out) {
+                check(MapBiome.textures(cat).contains(s.texture()), cat + " stamp " + s.texture());
+            }
+        }
+        eq(List.of("MapHills"), MapBiome.textures(null));
+    }
+
+    static void mapBiomeCategory() {
+        eq("temperate", MapBiome.categoryOf("Zone1_Tier1", "Forest_Birch"));
+        eq("temperate", MapBiome.categoryOf("Zone1_Tier3", "Tile.Forest_Azure"));
+        eq("desert", MapBiome.categoryOf("Zone2_Tier1", "Savannah_Plains"));
+        eq("boreal", MapBiome.categoryOf("Zone3_Tier1", "Forest_Fir"));
+        eq("volcanic", MapBiome.categoryOf("Zone4_Tier4", "Canyon_Forest_Ghost"));
+        eq("water", MapBiome.categoryOf("Oceans", "Island_Cold"));
+        eq("water", MapBiome.categoryOf("Zone2_Shallow_Ocean", "Islands"));
+        eq("water", MapBiome.categoryOf("Zone1_Tier1", "Deep_Lake_Without_Trees"));
+        eq("water", MapBiome.categoryOf("Zone2_Tier1", "Desert1_River"));
+        eq("water", MapBiome.categoryOf("Zone3_Tier1", "Taiga1_Shore"));
+        eq("desert", MapBiome.categoryOf("Zone2_Tier1", "Desert1_Dunes"));
+        eq("unknown", MapBiome.categoryOf(null, "Forest_Birch"));
+        eq("unknown", MapBiome.categoryOf("Zone1_Tier1", null));
+    }
+
+    static void mapViewSpreadSpeed() {
+        java.util.Random r = new java.util.Random(42);
+        List<StationMapView.Point> pts = new ArrayList<>();
+        List<Integer> widths = new ArrayList<>();
+        for (int i = 0; i < 200; i++) {
+            pts.add(new StationMapView.Point(r.nextInt(976), r.nextInt(606)));
+            widths.add(7 * (3 + r.nextInt(12)));
+        }
+        List<StationMapView.Rect> zones = StationMapView.FORBIDDEN_ZONES;
+        for (int i = 0; i < 5; i++) {
+            StationMapView.spread(pts, widths, 976, 606, zones);
+        }
+        long t0 = System.nanoTime();
+        StationMapView.spread(pts, widths, 976, 606, zones);
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        check(ms < 50, "spread of 200 stations took " + ms + " ms");
+    }
+
+    static void stationCategoryPersisted() throws Exception {
+        Path dir = Files.createTempDirectory("stations-category");
+        try {
+            TransitNetwork n = new TransitNetwork();
+            n.load(dir);
+            UUID owner = UUID.randomUUID();
+            TransitNetwork.Station v = new TransitNetwork.Station("V", "w", new Vector3i(0, 64, 0), Rotation.None, null, null, new ArrayList<>(), Deployables.STATION_KIND);
+            TransitNetwork.Station p = new TransitNetwork.Station("P", "w", new Vector3i(200, 64, 0), Rotation.None, null, owner, new ArrayList<>(), Deployables.STATION_KIND);
+            n.add(v);
+            n.add(p);
+            n.save();
+            // Nothing stored: a player station with an owner, a lone station without.
+            eq(com.keepkoolz.orbishorizon.api.StationCategory.STATION, v.category());
+            eq(com.keepkoolz.orbishorizon.api.StationCategory.PLAYER, p.category());
+            check(!Files.readString(dir.resolve("stations.json")).contains("category"), "no category written when none is set");
+            check(n.setCategory(v, com.keepkoolz.orbishorizon.api.StationCategory.PORTAL_VILLAGE), "set the first time");
+            check(!n.setCategory(v, com.keepkoolz.orbishorizon.api.StationCategory.PORTAL_VILLAGE), "idempotent");
+            TransitNetwork reloaded = new TransitNetwork();
+            reloaded.load(dir);
+            eq(com.keepkoolz.orbishorizon.api.StationCategory.PORTAL_VILLAGE, reloaded.allStations().get(0).category());
+            check(reloaded.allStations().get(0).category == com.keepkoolz.orbishorizon.api.StationCategory.PORTAL_VILLAGE, "stored value read back");
+            check(reloaded.allStations().get(1).category == null, "the other entry stays without a stored category");
+            eq(com.keepkoolz.orbishorizon.api.StationCategory.PLAYER, reloaded.allStations().get(1).category());
+            // An unknown value reads as absent.
+            Files.writeString(dir.resolve("stations.json"), Files.readString(dir.resolve("stations.json")).replace("PORTAL_VILLAGE", "NOPE"));
+            TransitNetwork odd = new TransitNetwork();
+            odd.load(dir);
+            check(!odd.loadFailed && odd.allStations().get(0).category == null, "unknown category ignored");
+        } finally {
+            try (var st = Files.list(dir)) { st.forEach(p -> p.toFile().delete()); }
+            Files.deleteIfExists(dir);
+        }
+    }
+
+    static void destinationCategoryKeys() throws Exception {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        for (com.keepkoolz.orbishorizon.api.StationCategory c : com.keepkoolz.orbishorizon.api.StationCategory.values()) {
+            String k = DestinationPage.categoryKey(c);
+            check(keys.add(k), "one label per category: " + c);
+            for (String lang : new String[] {"en-US", "fr-FR"}) {
+                String lines = Files.readString(Path.of("Server/Languages/" + lang + "/server.lang"));
+                check(lines.contains("orbis_horizon.ui.dest.cat." + k + " = "), lang + " has the label " + k);
+            }
+        }
+        eq("station", DestinationPage.categoryKey(null));
     }
 
     static void rerouteTarget() {
@@ -3437,53 +3468,6 @@ public class TransitTests {
         eq(c, TransitAutopilot.returnStation(List.of(b, c), "A", "B", here)); // departure removed: nearest other than the destination
         eq(b, TransitAutopilot.returnStation(List.of(b), "A", "B", here)); // the destination only if it is the last one
         eq(null, TransitAutopilot.returnStation(List.of(), "A", "B", here)); // nothing left: the ground
-    }
-
-    static void shuttleReturnStation() {
-        TransitNetwork.Station a = boatStation("A", 0);
-        TransitNetwork.Station b = boatStation("B", 500);
-        TransitNetwork.Station c = boatStation("C", 900);
-        TransitNetwork.Station balloon = new TransitNetwork.Station("N", "w", new Vector3i(470, 64, 0), Rotation.None, null, null,
-                new java.util.ArrayList<>(), Deployables.STATION_KIND); // a balloon station right next to the destination
-        org.joml.Vector3d here = new org.joml.Vector3d(480, 63, 0);
-        eq(a, BoatQuay.returnStation(List.of(a, b, c, balloon), "A", "B", here)); // departure still there: back to it
-        eq(c, BoatQuay.returnStation(List.of(b, c, balloon), "A", "B", here)); // departure removed: nearest boat station but the destination
-        eq(b, BoatQuay.returnStation(List.of(b, balloon), "A", "B", here)); // the destination only if it is the last boat station
-        eq(null, BoatQuay.returnStation(List.of(balloon), "A", "B", here)); // balloon stations never count: the surface
-        eq(null, BoatQuay.returnStation(List.of(), "A", "B", here));
-    }
-
-    static void boatApproachGiveUp() {
-        BoatQuay.Quay q = new BoatQuay.Quay();
-        for (int i = 0; i < BoatQuay.MAX_APPROACH_TRIES - 1; i++) {
-            q.approach();
-            q.approachFailed(1000L * i, 30_000L);
-            check(!q.shouldGiveUp(), "still trying after " + (i + 1) + " failure(s)");
-        }
-        q.approach();
-        q.approachFailed(100_000L, 30_000L);
-        check(q.shouldGiveUp(), "gives up after the cap");
-        q.docked(200_000L); // a successful docking resets the count
-        check(!q.shouldGiveUp(), "docking resets the failures");
-    }
-
-    static void shuttleRedirectTargets() {
-        TransitNetwork.Station a = boatStation("A", 0);
-        TransitNetwork.Station b = boatStation("B", 500);
-        TransitNetwork.Station c = boatStation("C", 900);
-        TransitNetwork.Station d = boatStation("D", 600);
-        TransitNetwork.Station balloon = new TransitNetwork.Station("N", "w", new Vector3i(470, 64, 0), Rotation.None, null, null,
-                new java.util.ArrayList<>(), Deployables.STATION_KIND);
-        org.joml.Vector3d here = new org.joml.Vector3d(480, 63, 0);
-        // departure first, then the others from the nearest, never the removed one nor a balloon station
-        eq(List.of(a, d, c), BoatQuay.redirectTargets(List.of(c, a, b, d, balloon), "A", "B", here));
-        eq(List.of(d, c), BoatQuay.redirectTargets(List.of(c, b, d), "A", "B", here)); // departure gone: nearest first
-        eq(List.of(), BoatQuay.redirectTargets(List.of(b, balloon), "A", "B", here)); // none left: the rescue
-    }
-
-    private static TransitNetwork.Station boatStation(String name, int x) {
-        return new TransitNetwork.Station(name, "w", new Vector3i(x, 64, 0), Rotation.None, null, null, new java.util.ArrayList<>(),
-                Deployables.BOAT_STATION_KIND);
     }
 
     static void holdingPoints() {
@@ -3831,14 +3815,9 @@ public class TransitTests {
             check(network.queueRemoveFirst(alpha, "Beta") != null, "ticket payment given back");
             eq(null, network.queueHead(alpha));
             eq(StationQueue.EnqueueResult.SELF, StationQueue.addTo(new ArrayList<>(), "Alpha", "alpha"));
-            // Shuttle between two ports: the departure port is still the target, the other kind never counts.
-            TransitNetwork.Station portA = network.byName("w", "Port A");
-            TransitNetwork.Station portB = network.byName("w", "Port B");
+            // Two ports: the boat stations are found by kind, the other kind never counts.
             List<TransitNetwork.Station> ports = network.stations("w", Deployables.BOAT_STATION_KIND);
             eq(2, ports.size());
-            org.joml.Vector3d here = new org.joml.Vector3d(480, 61, 300);
-            eq(List.of(portA), BoatQuay.redirectTargets(ports, "Port A", "Port B", here));
-            eq(portA, BoatQuay.returnStation(ports, "Port A", "Port B", here));
             check(!Extensions.isRegistered(), "still no extension");
         } finally {
             Path reset = Files.createTempDirectory("no-extension-reset");
@@ -4258,6 +4237,93 @@ public class TransitTests {
             net.queueEnqueue(s, "Port", pay);
             eq(1, net.takeAllPayments(s).size());
             eq(0, net.takeAllPayments(s).size());
+        } finally {
+            deleteAll(dir);
+        }
+    }
+
+    static void queueViasRoundTrip() throws Exception {
+        Path dir = Files.createTempDirectory("transit-test");
+        try {
+            TransitNetwork net = TransitNetwork.get();
+            net.load(dir);
+            TransitNetwork.Station a = fareStation("A");
+            net.add(a);
+            List<Vector3i> via = List.of(new Vector3i(10, 64, 20), new Vector3i(-30, 70, 5));
+            eq(StationQueue.EnqueueResult.ADDED, net.queueEnqueue(a, "Gare Sud", null, via));
+            eq(StationQueue.EnqueueResult.ADDED, net.queueEnqueue(a, "Plaine"));
+            net.load(dir);
+            TransitNetwork.Station r = net.byName("default", "A");
+            eq(List.of("Gare Sud", "Plaine"), r.queue);
+            eq(via, net.viaOf(r, "gare sud"));
+            eq(null, net.viaOf(r, "Plaine"));
+        } finally {
+            deleteAll(dir);
+        }
+    }
+
+    static void queueViasMalformed() throws Exception {
+        Path dir = Files.createTempDirectory("transit-test");
+        try {
+            TransitNetwork net = TransitNetwork.get();
+            net.load(dir);
+            TransitNetwork.Station a = fareStation("A");
+            net.add(a);
+            net.queueEnqueue(a, "Gare Sud", null, List.of(new Vector3i(1, 2, 3)));
+            org.bson.BsonDocument doc = org.bson.BsonDocument.parse(Files.readString(dir.resolve("stations.json")));
+            org.bson.BsonDocument st = doc.getArray("stations").get(0).asDocument();
+            org.bson.BsonArray vias = st.getArray("vias");
+            vias.add(org.bson.BsonDocument.parse("{\"via\": [[1, 2, 3]]}"));
+            vias.add(org.bson.BsonDocument.parse("{\"dest\": \"Absente\", \"via\": [[4, 5, 6]]}"));
+            vias.add(org.bson.BsonDocument.parse("{\"dest\": \"Gare Sud\", \"via\": [[7, 8]]}"));
+            Files.writeString(dir.resolve("stations.json"), doc.toJson());
+            net.load(dir);
+            TransitNetwork.Station r = net.byName("default", "A");
+            eq(List.of("Gare Sud"), r.queue);
+            eq(null, net.viaOf(r, "Absente"));
+            eq(List.of(new Vector3i(1, 2, 3)), net.viaOf(r, "Gare Sud"));
+        } finally {
+            deleteAll(dir);
+        }
+    }
+
+    static void queueViasCleanup() throws Exception {
+        Path dir = Files.createTempDirectory("transit-test");
+        try {
+            TransitNetwork net = TransitNetwork.get();
+            net.load(dir);
+            TransitNetwork.Station s = fareStation("A");
+            net.add(s);
+            List<Vector3i> via = List.of(new Vector3i(1, 2, 3));
+            net.queueEnqueue(s, "Gare Sud", null, via);
+            eq(via, net.viaOf(s, "Gare Sud"));
+            eq("Gare Sud", net.queuePoll(s));
+            eq(null, net.viaOf(s, "Gare Sud"));
+            net.queueEnqueue(s, "Plaine", null, List.of());
+            eq(true, net.viaOf(s, "Plaine") != null);
+            net.queueRemoveAll(s, "plaine");
+            eq(null, net.viaOf(s, "Plaine"));
+            net.queueEnqueue(s, "Port", null, via);
+            net.queueRemoveFirst(s, "Port");
+            eq(null, net.viaOf(s, "Port"));
+            net.queueEnqueue(s, "Port", null, via);
+            net.takeAllPayments(s);
+            eq(null, net.viaOf(s, "Port"));
+        } finally {
+            deleteAll(dir);
+        }
+    }
+
+    static void queueViasDuplicate() throws Exception {
+        Path dir = Files.createTempDirectory("transit-test");
+        try {
+            TransitNetwork net = TransitNetwork.get();
+            net.load(dir);
+            TransitNetwork.Station s = fareStation("A");
+            net.add(s);
+            net.queueEnqueue(s, "Gare Sud");
+            eq(StationQueue.EnqueueResult.ALREADY_QUEUED, net.queueEnqueue(s, "gare sud", null, List.of(new Vector3i(1, 2, 3))));
+            eq(null, net.viaOf(s, "Gare Sud"));
         } finally {
             deleteAll(dir);
         }
@@ -4931,7 +4997,7 @@ public class TransitTests {
 
     private static void extensionRegisterTwice() throws Exception {
         int[] calls = {0};
-        OrbisHorizonApi.install(new OrbisHorizonApi.Services(new ApiStations(), new ApiStationKinds(), new ApiWorldAccess(),
+        OrbisHorizonApi.install(new OrbisHorizonApi.Services(new ApiStations(), new ApiBuildings(), new ApiStationKinds(), new ApiWorldAccess(),
                 new ApiTerrain(), new ApiTelemetry(), Files.createTempDirectory("oh-api"), e -> calls[0]++));
         TestExtension a = new TestExtension(false);
         TestExtension b = new TestExtension(false);
@@ -5437,6 +5503,47 @@ public class TransitTests {
         }
     }
 
+    private static void transitHud() throws Exception {
+        double v = 5;
+        // Direct flight at cruise height: distance / speed + descent.
+        double direct = TransitAutopilot.remainingSeconds(0, 110, 0, List.of(), 100, 0, 70, 110, 5, v);
+        eq(true, Math.abs(direct - (100 / 5.0 + 40 / 5.0)) < 1e-9);
+        // Below the cruise height: the climb is added.
+        double climbing = TransitAutopilot.remainingSeconds(0, 90, 0, List.of(), 100, 0, 70, 110, 5, v);
+        eq(true, Math.abs(climbing - direct - 20 / 5.0) < 1e-9);
+        // Two stations to fly over: the sum of the segments.
+        List<double[]> via = List.of(new double[] {30, 40}, new double[] {30, 140});
+        double routed = TransitAutopilot.remainingSeconds(0, 110, 0, via, 130, 140, 70, 110, 5, v);
+        eq(true, Math.abs(routed - ((50 + 100 + 100) / 5.0 + 40 / 5.0)) < 1e-9);
+        // Above the cruise height or at the dock: never negative parts.
+        eq(true, TransitAutopilot.remainingSeconds(0, 120, 0, List.of(), 0, 0, 130, 110, 5, v) == 0.0);
+        eq(true, TransitAutopilot.remainingSeconds(0, 110, 0, List.of(), 100, 0, 70, 110, 0, 0) >= 0);
+        // State by phase.
+        eq(FuelHud.TransitState.TIME, FuelHud.transitState(TransitFlight.Phase.CLIMB));
+        eq(FuelHud.TransitState.TIME, FuelHud.transitState(TransitFlight.Phase.CRUISE));
+        eq(FuelHud.TransitState.HOLDING, FuelHud.transitState(TransitFlight.Phase.HOLD));
+        eq(FuelHud.TransitState.LANDING, FuelHud.transitState(TransitFlight.Phase.DESCEND));
+        eq(FuelHud.TransitState.LANDING, FuelHud.transitState(TransitFlight.Phase.DROP));
+        eq(FuelHud.TransitState.NONE, FuelHud.transitState(TransitFlight.Phase.APPROACH));
+        eq(FuelHud.TransitState.NONE, FuelHud.transitState(TransitFlight.Phase.VANISH));
+        // Content: equal contents send nothing, a new second, state or destination does.
+        FuelHud.Content a = FuelHud.transitContent("Alpha", FuelHud.TransitState.TIME, 41.2);
+        eq(true, !FuelHud.changed(a, FuelHud.transitContent("Alpha", FuelHud.TransitState.TIME, 41.9)));
+        eq(true, FuelHud.changed(a, FuelHud.transitContent("Alpha", FuelHud.TransitState.TIME, 40.5)));
+        eq(true, FuelHud.changed(a, FuelHud.transitContent("Alpha", FuelHud.TransitState.HOLDING, 41.2)));
+        eq(true, FuelHud.changed(a, FuelHud.transitContent("Beta", FuelHud.TransitState.TIME, 41.2)));
+        eq(true, !FuelHud.changed(FuelHud.transitContent("Alpha", FuelHud.TransitState.HOLDING, 30),
+                FuelHud.transitContent("Alpha", FuelHud.TransitState.HOLDING, 5)));
+        eq(FuelHud.FuelLevel.NORMAL, FuelHud.transitContent("Alpha", FuelHud.TransitState.TIME, 3).level());
+        eq(true, FuelHud.changed(FuelHud.content(FuelHud.Vehicle.BALLOON, 41.2, 0, false), a));
+        for (String lang : new String[] {"en-US", "fr-FR"}) {
+            String text = Files.readString(Path.of("Server/Languages/" + lang + "/server.lang"));
+            for (String k : new String[] {"title.transit", "time.transit", "transit.holding", "transit.landing"}) {
+                check(text.contains("orbis_horizon.ui.fuel." + k + " = "), lang + " key ui.fuel." + k);
+            }
+        }
+    }
+
     private static void creativeVisibility() throws Exception {
         Set<String> visible = Set.of("Orbis_Explorer_Bench", "Camping_Pack_Bedroll", "Camping_Pack_Tent",
                 "Camping_Pack_Tent_Big", "Hotair_Balloon_Crate", "Hotair_Balloon_Basic_Crate",
@@ -5445,7 +5552,7 @@ public class TransitTests {
                 "Hotair_Balloon_Station_Contract", "Hotair_Balloon_Boat_Station_Contract",
                 "Hotair_Balloon_Station_Plan_Pad", "Hotair_Balloon_Station_Plan_Full",
                 "Hotair_Balloon_Boat_Station_Plan_Pier", "Hotair_Balloon_Boat_Station_Plan_Full",
-                "Hotair_Balloon_Boat_Station_Plan_Arrival", "Ship_Wheel", "Orbis_Explorer_Journal");
+                "Ship_Wheel", "Orbis_Explorer_Journal");
         Set<String> found = new java.util.HashSet<>();
         int hidden = 0;
         List<Path> files;
@@ -5468,7 +5575,7 @@ public class TransitTests {
             }
         }
         check(found.containsAll(visible), "visible ids exist");
-        eq(40, hidden);
+        eq(41, hidden);
         var q = org.bson.BsonDocument.parse(Files.readString(Path.of("Server/Item/Qualities/OrbisHorizon_Hidden.json")));
         eq(true, q.getBoolean("HideFromSearch").getValue());
         eq("server.general.qualities.Common", q.getString("LocalizationKey").getValue());
@@ -5991,6 +6098,13 @@ public class TransitTests {
         for (int[] p : c) {
             check(Math.hypot(p[0] + 0.5 - 100.5, p[1] + 0.5 - 0.5) <= 16.5, "within 16 blocks");
         }
+    }
+
+    private static void stationZoneRentedSkiffExempt() {
+        check(StationZone.concerned(Deployables.STEAMBOAT_SKIFF_KIND, false), "crafted skiff concerned");
+        check(!StationZone.concerned(Deployables.STEAMBOAT_SKIFF_KIND, true), "rented skiff exempt");
+        check(StationZone.concerned(Deployables.AIRSHIP_KIND, true), "other vehicle keeps the rule");
+        check(StationZone.concerned(Deployables.STEAMBOAT_KIND, true), "steamboat keeps the rule");
     }
 
     private static void balloonLandingCandidatesAllBlocked() {
@@ -6932,14 +7046,15 @@ public class TransitTests {
         c.register(null); // ignored without an exception
         Telemetry.registerCounters(null);
         check(c.snapshotAndReset().isEmpty(), "null registration changes nothing");
-        check(UsageCounters.NAMES.size() == 29, "29 counters");
+        check(UsageCounters.NAMES.size() == 37, "37 counters");
         check(UsageCounters.NAMES.contains("station.quayPlaced"), "quay counter");
+        check(UsageCounters.NAMES.contains("village.pilot_hired"), "tavern pilot counter");
         for (String n : UsageCounters.NAMES) {
             check(!n.startsWith("worldgen."), "no worldgen counter in NAMES: " + n);
         }
-        check(UsageCounters.NAMES.contains("transit.boatTrip"), "boat trip counter");
+        check(!UsageCounters.NAMES.contains("transit.boatTrip"), "no boat trip counter");
         check(UsageCounters.NAMES.contains("deploy.steamboat") && UsageCounters.NAMES.contains("takeoff.steamboat"), "steamboat counters");
-        for (String n : List.of("deploy.steamboat_skiff", "takeoff.steamboat_skiff", "boat.skiff.deploy", "boat.skiff.pack")) {
+        for (String n : List.of("deploy.steamboat_skiff", "takeoff.steamboat_skiff", "boat.skiff.deploy", "boat.skiff.pack", "boat.skiff.rent", "boat.skiff.expired")) {
             check(UsageCounters.NAMES.contains(n), "skiff counter " + n);
         }
         check(UsageCounters.NAMES.indexOf("deploy.steamboat") == UsageCounters.NAMES.indexOf("deploy.airship") + 1, "deploy order");
@@ -7304,7 +7419,6 @@ public class TransitTests {
     // ---- LocalNav ----
 
     private static final class FakeCorridor implements LocalNav.Corridor {
-        final List<int[]> closed = new ArrayList<>();
         final List<int[]> retraced = new ArrayList<>();
         List<int[]> next;
 
@@ -7317,12 +7431,10 @@ public class TransitTests {
             retraced.add(new int[] {fromX, fromZ});
             return next;
         }
-
-        @Override
-        public void close(int x, int z) {
-            closed.add(new int[] {x, z});
-        }
     }
+
+    /** A hull wider than the steamboat's clearances: x -2..2, z -5..6, a corner radius of about 7. */
+    private static final HullClearance SMALL_HULL = new HullClearance(4, 9);
 
     private static char[][] navMap(char fill) {
         char[][] m = new char[400][400];
@@ -7343,7 +7455,7 @@ public class TransitTests {
     }
 
     private static LocalNav navFor(FakeCorridor c, List<int[]> points, int gx, int gz) {
-        LocalNav nav = new LocalNav(c, HullClearance.SHUTTLE, gx, gz);
+        LocalNav nav = new LocalNav(c, SMALL_HULL, gx, gz);
         nav.setCorridor(points);
         return nav;
     }
@@ -7380,7 +7492,7 @@ public class TransitTests {
         LocalNav nav = navFor(new FakeCorridor(null), pts, 278, 200);
         WaterRoute.ColumnProbe probe = navProbe(m);
         int[] expected = new WaterRoute.Search(probe, 200, 200, 230, 200, 152, 152, 248, 248)
-                .clearance(HullClearance.SHUTTLE).taperGoal(false).nearestClear(230, 200, 16);
+                .clearance(SMALL_HULL).taperGoal(false).nearestClear(230, 200, 16);
         check(expected != null, "un nœud dégagé près de la rive");
         LocalNav.Result r = navRun(nav, 200, 200, probe, 200);
         eq(LocalNav.Kind.PATH, r.kind());
@@ -7396,11 +7508,10 @@ public class TransitTests {
         LocalNav nav = navFor(c, List.of(new int[] {230, 200}, new int[] {278, 200}), 278, 200);
         LocalNav.Result r = navRun(nav, 200, 200, navProbe(m), 400);
         eq(LocalNav.Kind.PATH, r.kind());
-        eq(0, c.closed.size());
         eq(0, c.retraced.size());
     }
 
-    private static void localNavClosesAndRetraces() {
+    private static void localNavRetraces() {
         char[][] m = navMap('.');
         waterRect(m, 215, 217, 0, 399, '#');
         List<int[]> pts = List.of(new int[] {230, 200}, new int[] {278, 200});
@@ -7410,8 +7521,6 @@ public class TransitTests {
         for (int i = 0; i < 400 && c.retraced.isEmpty(); i++) {
             nav.tick(200, 200, probe, 500, null);
         }
-        eq(1, c.closed.size());
-        check(c.closed.get(0)[0] >= 208 && c.closed.get(0)[0] <= 223, "case du mur : " + c.closed.get(0)[0]);
         eq(1, c.retraced.size());
         eq(200, c.retraced.get(0)[0]);
     }
@@ -7442,20 +7551,6 @@ public class TransitTests {
         eq(1, c.retraced.size());
     }
 
-    private static void localNavNeverClosesOwnCell() {
-        char[][] m = navMap('.');
-        waterRect(m, 215, 217, 0, 399, '#');
-        List<int[]> pts = List.of(new int[] {230, 200}, new int[] {278, 200});
-        FakeCorridor c = new FakeCorridor(pts);
-        LocalNav nav = navFor(c, pts, 278, 200);
-        WaterRoute.ColumnProbe probe = navProbe(m);
-        for (int i = 0; i < 400 && c.retraced.isEmpty(); i++) {
-            nav.tick(210, 200, probe, 500, null);
-        }
-        eq(1, c.closed.size());
-        check(Math.floorDiv(c.closed.get(0)[0], 16) != Math.floorDiv(210, 16), "pas la case du bateau");
-    }
-
     private static void localNavGaveUpClosesNothing() {
         char[][] m = navMap('.');
         waterRect(m, 215, 260, 0, 399, '?');
@@ -7469,7 +7564,6 @@ public class TransitTests {
             nav.tick(200, 200, probe, 500, null);
         }
         eq(1, c.retraced.size());
-        eq(0, c.closed.size());
     }
 
     private static void shuttleWatchdogSleepsDuringWait() {
@@ -7523,19 +7617,16 @@ public class TransitTests {
         eq(LocalNav.Kind.WAIT_DATA, r.kind());
         check(r.box() != null && r.box().length == 4, "zone à charger");
         check(r.box()[0] <= 152 && r.box()[2] >= 248, "la zone couvre la fenêtre");
-        eq(0, c.closed.size());
         waterRect(m, 220, 245, 150, 250, '.');
         nav.dataLoaded();
         r = navRun(nav, 200, 200, navProbe(m), 200);
         eq(LocalNav.Kind.PATH, r.kind());
-        eq(0, c.closed.size());
         // An unknown strip across the way, with a clear goal: the search itself asks for data.
         char[][] m2 = navMap('.');
         waterRect(m2, 210, 212, 150, 250, '?');
         LocalNav nav2 = navFor(c, List.of(new int[] {230, 200}, new int[] {278, 200}), 278, 200);
         r = navRun(nav2, 200, 200, navProbe(m2), 200);
         eq(LocalNav.Kind.WAIT_DATA, r.kind());
-        eq(0, c.closed.size());
     }
 
     private static void waterRouteOpenLake() {
@@ -7596,7 +7687,7 @@ public class TransitTests {
         waterRect(m, 5, 40, 20, 99, '.');
         waterRect(m, 80, 115, 20, 99, '.');
         waterRect(m, 41, 79, 55, 64, '.');
-        check(waterSearch(m, 20, 60, 100, 60).clearance(HullClearance.SHUTTLE).step(100000) == WaterRoute.Status.FOUND,
+        check(waterSearch(m, 20, 60, 100, 60).clearance(SMALL_HULL).step(100000) == WaterRoute.Status.FOUND,
                 "chenal de 10 : FOUND avec la navette");
         check(waterSearch(m, 20, 60, 100, 60).clearance(HullClearance.SHIP).step(100000) == WaterRoute.Status.NO_ROUTE,
                 "chenal de 10 : NO_ROUTE avec le bateau");
@@ -7657,237 +7748,33 @@ public class TransitTests {
         check(s.step(100000) == WaterRoute.Status.FOUND, "reprise après données");
     }
 
-    private static void mooredPilot() {
-        for (Rotation r : new Rotation[] {Rotation.None, Rotation.Ninety, Rotation.OneEighty, Rotation.TwoSeventy}) {
-            TransitNetwork.Station s = new TransitNetwork.Station("S", "w", new Vector3i(100, 64, 200), r, null, null,
-                    new ArrayList<>(), Deployables.BOAT_STATION_KIND);
-            // Helm: the pivot cell of the prefab, turned by the berth rotation around the berth origin (cell centre in x and z).
-            Vector3i o = BoatBerth.berthOrigin(s);
-            org.joml.Vector3f pv = AirshipManager.pivot(Deployables.STEAMBOAT_PUBLIC);
-            Vector3d rot = AirshipMath.rotateY(pv.x, pv.y, pv.z, BoatBerth.berthRotation(s).getRadians(), new Vector3d());
-            Vector3d p = MooredPilot.helmPoint(s, false);
-            check(Math.abs(p.x - (o.x + Math.round(rot.x) + 0.5)) < 1e-6 && Math.abs(p.z - (o.z + Math.round(rot.z) + 0.5)) < 1e-6
-                    && Math.abs(p.y - (o.y + Math.round(rot.y))) < 1e-6, "pivot du prefab tourné, rotation " + r + " : " + p);
-            // Facing: forward (-sin yaw, -cos yaw) is the bow of the prefab (0, 0, -1) turned by the berth rotation, whatever the station's.
-            double yaw = MooredPilot.facingYaw(s, false);
-            Vector3d bow = AirshipMath.rotateY(0, 0, -1, BoatBerth.berthRotation(s).getRadians(), new Vector3d());
-            near(bow.x, -Math.sin(yaw));
-            near(bow.z, -Math.cos(yaw));
-            java.util.UUID id = MooredPilot.uuidFor("w", o);
-            check(id.equals(MooredPilot.uuidFor("w", new Vector3i(o.x, o.y, o.z))), "identifiant stable : un reste est retrouvé");
-            check(!id.equals(MooredPilot.uuidFor("w", new Vector3i(o.x + 1, o.y, o.z))), "un identifiant par ponton");
-            check(!id.equals(MooredPilot.uuidFor("autre", o)), "un identifiant par monde");
-        }
-    }
-
-    private static TransitNetwork.Station stationAt(Rotation r) {
-        return new TransitNetwork.Station("S", "w", new Vector3i(100, 64, 200), r, null, null, new ArrayList<>(), Deployables.BOAT_STATION_KIND);
-    }
-
     private static final Rotation[] ALL_ROTATIONS = {Rotation.None, Rotation.Ninety, Rotation.OneEighty, Rotation.TwoSeventy};
 
-    /** The pilot of a shuttle moored the other way round: pivot turned a half turn about the berth origin, looking the opposite way. */
-    private static void mooredPilotFlipped() {
-        for (Rotation r : ALL_ROTATIONS) {
-            TransitNetwork.Station s = stationAt(r);
-            Vector3i o = BoatBerth.berthOrigin(s);
-            Vector3d pn = MooredPilot.helmPoint(s, false);
-            Vector3d pf = MooredPilot.helmPoint(s, true);
-            // Half turn about the prefab origin: the two pivots are symmetric about the origin cell centre.
-            near(2 * (o.x + 0.5), pn.x + pf.x);
-            near(2 * (o.z + 0.5), pn.z + pf.z);
-            near(pn.y, pf.y);
-            // The pivot cell of the prefab turned by the flipped rotation.
-            org.joml.Vector3f pv = AirshipManager.pivot(Deployables.STEAMBOAT_PUBLIC);
-            Vector3d rot = AirshipMath.rotateY(pv.x, pv.y, pv.z, BoatBerth.berthRotation(s, true).getRadians(), new Vector3d());
-            near(o.x + Math.round(rot.x) + 0.5, pf.x);
-            near(o.z + Math.round(rot.z) + 0.5, pf.z);
-            // Facing: forward (-sin yaw, -cos yaw) is the prefab bow turned by the flipped berth rotation, opposite to the usual one.
-            double yaw = MooredPilot.facingYaw(s, true);
-            Vector3d bow = AirshipMath.rotateY(0, 0, -1, BoatBerth.berthRotation(s, true).getRadians(), new Vector3d());
-            near(bow.x, -Math.sin(yaw));
-            near(bow.z, -Math.cos(yaw));
-            near(Math.PI, Math.abs(AirshipMath.wrapPi(yaw - MooredPilot.facingYaw(s, false))));
-            near(BoatBerth.berthTheta(s, true), yaw);
-            // The rotation centre does not depend on the heading.
-            Vector3d c = BoatBerth.berthCentre(s);
-            Vector3d cf = AirshipManager.get().centerWorld(Deployables.STEAMBOAT_PUBLIC, pf, BoatBerth.berthTheta(s, true));
-            near(c.x, cf.x);
-            near(c.z, cf.z);
-            check(BoatBerth.berthRotation(s, true) == BoatBerth.berthRotation(s).add(Rotation.OneEighty), "flipped rotation " + r);
-            check(BoatBerth.berthRotation(s, false) == BoatBerth.berthRotation(s), "usual rotation " + r);
-        }
-    }
-
-    /**
-     * A boarding step touches the last pier plank for both berth headings and the 4 station rotations (the steps are symmetric about the
-     * prefab origin), and neither hull overlaps a block of the station.
-     */
-    private static void berthStepBothHeadings() throws Exception {
+    /** The skiff put at the berth overlaps no block of the station, for the four rotations of the quay. */
+    private static void skiffBerthClearsStation() throws Exception {
         StructureShape station = prefabShape("Boat_Station.prefab.json");
-        StructureShape boat = prefabShape("Steamboat_Public.prefab.json");
-        Vector3i pierEnd = new Vector3i(1, 0, 12); // station frame: against the last deck plank (1, 0, 11)
-        for (Rotation r : ALL_ROTATIONS) {
-            TransitNetwork.Station s = stationAt(r);
-            Vector3i expected = r.rotateYaw(new Vector3i(pierEnd), new Vector3i()).add(s.origin);
+        StructureShape skiff = prefabShape("Steamboat_Skiff.prefab.json");
+        for (Rotation r : Rotation.values()) {
+            TransitNetwork.Station s = new TransitNetwork.Station("S", "w", new Vector3i(100, 64, 200), r, null, null, new ArrayList<>(),
+                    Deployables.BOAT_STATION_KIND);
             Set<String> taken = new java.util.HashSet<>();
             for (StructureShape.Cell c : station.cells()) {
                 Vector3i p = c.rotated(r).add(s.origin);
                 taken.add(p.x + "," + p.y + "," + p.z);
             }
-            for (boolean flipped : new boolean[] {false, true}) {
-                Rotation br = BoatBerth.berthRotation(s, flipped);
-                boolean touches = false;
-                for (StructureShape.Cell c : boat.cells()) {
-                    Vector3i w = c.rotated(br).add(BoatBerth.berthOrigin(s));
-                    check(!taken.contains(w.x + "," + w.y + "," + w.z), "hull cell on a station block " + w + ", flipped " + flipped + ", " + r);
-                    if (c.y() == 1 && Math.abs(c.x()) == 2 && c.z() == 0 && w.equals(expected)) {
-                        touches = true;
-                    }
-                }
-                check(touches, "a boarding step at " + expected + ", flipped " + flipped + ", station " + r);
+            for (StructureShape.Cell c : skiff.cells()) {
+                Vector3i w = c.rotated(BoatBerth.berthRotation(s)).add(BoatBerth.berthOrigin(s));
+                check(!taken.contains(w.x + "," + w.y + "," + w.z), "skiff cell on a station block " + w + ", " + r);
             }
         }
-        // Along the pier (station x) the flipped hull is the usual one mirrored about the berth origin column: the columns of its
-        // cells go from origin - maxZ to origin - minZ, and the place box of the prefab (z -5..6) gains the column at -5 and loses 7.
-        int minZ = Integer.MAX_VALUE;
-        int maxZ = Integer.MIN_VALUE;
-        for (StructureShape.Cell c : boat.cells()) {
-            minZ = Math.min(minZ, c.z());
-            maxZ = Math.max(maxZ, c.z());
-        }
-        int ox = Deployables.BOAT_STATION_BERTH_ORIGIN[0];
-        int usualMin = Integer.MAX_VALUE, usualMax = Integer.MIN_VALUE, turnedMin = Integer.MAX_VALUE, turnedMax = Integer.MIN_VALUE;
-        for (StructureShape.Cell c : boat.cells()) {
-            int a = c.rotated(BoatBerth.berthRotation(Rotation.None, false)).x + ox;
-            int b = c.rotated(BoatBerth.berthRotation(Rotation.None, true)).x + ox;
-            usualMin = Math.min(usualMin, a);
-            usualMax = Math.max(usualMax, a);
-            turnedMin = Math.min(turnedMin, b);
-            turnedMax = Math.max(turnedMax, b);
-        }
-        eq(ox + minZ, usualMin);
-        eq(ox + maxZ, usualMax);
-        eq(ox - maxZ, turnedMin);
-        eq(ox - minZ, turnedMax);
-        int[] box = {Deployables.STEAMBOAT_PUBLIC_PLACE_MIN[2], Deployables.STEAMBOAT_PUBLIC_PLACE_MAX[2]};
-        eq(ox + box[0], -4);
-        eq(ox + box[1], 7);
-        eq(ox - box[1], -5);
-        eq(ox - box[0], 6);
     }
 
-    /** The berth heading is the one closest to the heading of the shuttle, with the wrap-around at +-pi. */
-    private static void berthHeadingChoice() {
-        for (Rotation r : ALL_ROTATIONS) {
-            TransitNetwork.Station s = stationAt(r);
-            double usual = BoatBerth.berthTheta(s);
-            check(!BoatBerth.preferFlipped(usual, usual), "same heading keeps the usual one, " + r);
-            check(BoatBerth.preferFlipped(usual + Math.PI, usual), "opposite heading flips, " + r);
-            check(BoatBerth.preferFlipped(usual - Math.PI, usual), "opposite heading (other side of the wrap) flips, " + r);
-            check(!BoatBerth.preferFlipped(usual + Math.toRadians(80), usual), "80 degrees off keeps the usual one, " + r);
-            check(!BoatBerth.preferFlipped(usual - Math.toRadians(80), usual), "-80 degrees off keeps the usual one, " + r);
-            check(BoatBerth.preferFlipped(usual + Math.toRadians(100), usual), "100 degrees off flips, " + r);
-            check(BoatBerth.preferFlipped(usual - Math.toRadians(100), usual), "-100 degrees off flips, " + r);
-            check(!BoatBerth.preferFlipped(usual + Math.PI / 2, usual) && !BoatBerth.preferFlipped(usual - Math.PI / 2, usual),
-                    "a quarter turn keeps the usual one, " + r);
-            // A heading near the flipped berth heading flips.
-            check(BoatBerth.preferFlipped(BoatBerth.berthTheta(s, true) + 0.3, usual), "heading near the flipped one, " + r);
-        }
-        // Wrap-around at +-pi for the usual heading pi (station Ninety): -0.9 pi is 0.1 pi away, 0.1 pi is 0.9 pi away.
-        check(!BoatBerth.preferFlipped(-Math.PI * 0.9, Math.PI), "-0.9 pi is next to pi");
-        check(BoatBerth.preferFlipped(Math.PI * 0.1, Math.PI), "0.1 pi is next to the opposite of pi");
-        check(!BoatBerth.preferFlipped(Math.PI * 0.95, Math.PI), "0.95 pi is next to pi");
-        check(BoatBerth.preferFlipped(-Math.PI * 0.05, Math.PI), "-0.05 pi is next to the opposite of pi");
-    }
-
-    private static void destinationsSameOceanSurface() {
-        eq(BoatQuay.Reach.YES, BoatQuay.reach(3, 3, 63, 63));
-        eq(BoatQuay.Reach.NO, BoatQuay.reach(3, 3, 63, 70));
-        eq(BoatQuay.Reach.NO, BoatQuay.reach(3, 4, 63, 63));
-        eq(BoatQuay.Reach.CHARTING, BoatQuay.reach(0, 3, 63, 63));
-        eq(BoatQuay.Reach.CHARTING, BoatQuay.reach(3, 0, 63, 63));
-        eq(BoatQuay.Reach.CHARTING, BoatQuay.reach(0, 0, 63, 70));
-    }
-
-    private static void offshoreSpawnNeedsFullClearance() {
-        int r = HullClearance.SHUTTLE.turn();
-        WaterRoute.ColumnProbe channel = (x, z) -> Math.abs(z) <= 1 ? WaterRoute.Cell.WATER : WaterRoute.Cell.BLOCKED;
-        WaterRoute.ColumnProbe open = (x, z) -> WaterRoute.Cell.WATER;
-        WaterRoute.ColumnProbe unloaded = (x, z) -> x > 5 ? WaterRoute.Cell.UNKNOWN : WaterRoute.Cell.WATER;
-        check(!WaterRoute.clearAround(channel, 0, 0, r), "3-block channel refused");
-        check(WaterRoute.clearAround(open, 0, 0, r), "open water accepted");
-        check(!WaterRoute.clearAround(unloaded, 0, 0, r), "unloaded column not clear");
-    }
-
-    private static void queueHeadAction() {
-        long w = BoatQuay.CHARTING_WAIT_MS;
-        eq(BoatQuay.QueueAction.WAIT, BoatQuay.headAction(BoatQuay.Reach.CHARTING, 1000L, 1000L + w - 1));
-        eq(BoatQuay.QueueAction.DROP, BoatQuay.headAction(BoatQuay.Reach.CHARTING, 1000L, 1000L + w + 1));
-        eq(BoatQuay.QueueAction.DROP, BoatQuay.headAction(BoatQuay.Reach.NO, 1000L, 1000L));
-        eq(BoatQuay.QueueAction.GO, BoatQuay.headAction(BoatQuay.Reach.YES, 1000L, 1000L));
-        BoatQuay.Quay q = new BoatQuay.Quay();
-        eq(1000L, q.chartingSince(1L, 1000L));
-        eq(1000L, q.chartingSince(1L, 9000L));
-        eq(9000L, q.chartingSince(2L, 9000L));
-        q.chartingDone();
-        eq(20000L, q.chartingSince(2L, 20000L));
-    }
-
-    /** After a timeout drop, the same destination queued again is a new head entry and waits the full charting delay. */
-    private static void chartingWaitPerHeadEntry() {
-        TransitNetwork net = TransitNetwork.get();
-        TransitNetwork.Station s = new TransitNetwork.Station("Quai", "w", new Vector3i(0, 62, 0), Rotation.None, null, null,
-                new ArrayList<>(), Deployables.BOAT_STATION_KIND);
-        long w = BoatQuay.CHARTING_WAIT_MS;
-        net.queueAdd(s, "Large");
-        net.queueAdd(s, "Ile");
-        long first = net.queueHeadId(s);
-        net.queueRemoveAll(s, "Ile");
-        eq(first, net.queueHeadId(s));
-        BoatQuay.Quay q = new BoatQuay.Quay();
-        long now = 1000L;
-        eq(BoatQuay.QueueAction.WAIT, BoatQuay.headAction(BoatQuay.Reach.CHARTING, q.chartingSince(net.queueHeadId(s), now), now));
-        now += w + 1;
-        eq(BoatQuay.QueueAction.DROP, BoatQuay.headAction(BoatQuay.Reach.CHARTING, q.chartingSince(net.queueHeadId(s), now), now));
-        net.queueRemoveFirst(s, "Large");
-        net.queueAdd(s, "Large");
-        long second = net.queueHeadId(s);
-        check(second != first, "new head entry for the same destination");
-        eq(BoatQuay.QueueAction.WAIT, BoatQuay.headAction(BoatQuay.Reach.CHARTING, q.chartingSince(second, now), now));
-        eq(BoatQuay.QueueAction.WAIT, BoatQuay.headAction(BoatQuay.Reach.CHARTING, q.chartingSince(second, now + w - 1), now + w - 1));
-        net.queuePoll(s);
-        check(net.queueHeadId(s) != second, "poll gives a new head identity");
-    }
-
-    private static void approachSpawnOffshore() {
-        for (Rotation r : new Rotation[] {Rotation.None, Rotation.Ninety}) {
-            TransitNetwork.Station s = new TransitNetwork.Station("S", "w", new Vector3i(100, 64, 200), r, null, null,
-                    new ArrayList<>(), Deployables.BOAT_STATION_KIND);
-            Vector3i pre = BoatBerth.preBerthCell(s);
-            Vector3i berth = BoatBerth.berthCentreCell(s);
-            int[] p = BoatQuay.approachSpawn(s);
-            // 40 blocks from the pre-berth point, on the same axis, on the side away from the berth (the pier).
-            check(Math.abs(Math.hypot(p[0] - pre.x, p[1] - pre.z) - 40.0) < 1e-9, "40 blocks from the pre-berth point, " + r);
-            Vector3i axis = r.rotateYaw(new Vector3i(0, 0, 1), new Vector3i());
-            eq(pre.x + 40 * axis.x, p[0]);
-            eq(pre.z + 40 * axis.z, p[1]);
-            check(Math.hypot(p[0] - berth.x, p[1] - berth.z) > Math.hypot(pre.x - berth.x, pre.z - berth.z), "seaward of the pre-berth point, " + r);
-        }
-        int[] north = BoatQuay.approachSpawn(Rotation.None, new Vector3i(100, 60, 200));
-        eq(100, north[0]);
-        eq(200 + BoatBerth.BERTH_STANDOFF + 40, north[1]);
-    }
-
-    private static void berthPivotRotation() {
+    private static void berthOriginRotation() {
         TransitNetwork.Station s = new TransitNetwork.Station("S", "w", new Vector3i(100, 64, 200), Rotation.Ninety, null, null,
                 new ArrayList<>(), Deployables.BOAT_STATION_KIND);
         // Berth origin {1, -1, 14} turned by Ninety (x, z) -> (z, -x) = (14, -1), plus the origin: (114, 63, 199).
         eq(new Vector3i(114, 63, 199), BoatBerth.berthOrigin(s));
         eq(Rotation.OneEighty, BoatBerth.berthRotation(s));
-        // Pivot {0, 1, -1} turned by OneEighty = (0, 1, 1): cell (114, 64, 200), centre (114.5, 64, 200.5).
-        Vector3d p = BoatBerth.berthPivot(s);
-        check(p.x == 114.5 && p.y == 64 && p.z == 200.5, "pivot " + p);
         check(Math.abs(BoatBerth.berthTheta(s) - Math.PI) < 1e-6, "cap");
         eq(63, BoatBerth.surfaceY(s));
     }
@@ -8001,62 +7888,6 @@ public class TransitTests {
         WaterRoute.Search a = waterSearch(m, 20, 60, 100, 60).withFreeStart()
                 .avoiding(java.util.Set.of(WaterRoute.columnKey(21, 60)));
         check(a.step(100000) == WaterRoute.Status.FOUND, "départ libre avec colonne interdite : encore une route");
-    }
-
-    // ---- WaterRoute.exitsToOpenWater ----
-
-    /** Open-water check on a 400 x 400 map: land (#) everywhere, then the given water; start at (200, 200). */
-    private static boolean exitsAt(java.util.function.Consumer<char[][]> fill, char base) {
-        char[][] m = new char[400][400];
-        for (char[] row : m) {
-            java.util.Arrays.fill(row, base);
-        }
-        fill.accept(m);
-        WaterRoute.ColumnProbe p = (x, z) -> {
-            if (x < 0 || z < 0 || x >= 400 || z >= 400) {
-                return WaterRoute.Cell.BLOCKED;
-            }
-            char c = m[x][z];
-            return c == '.' ? WaterRoute.Cell.WATER : c == '?' ? WaterRoute.Cell.UNKNOWN : WaterRoute.Cell.BLOCKED;
-        };
-        return WaterRoute.exitsToOpenWater(p, 200, 200);
-    }
-
-    private static void waterExitOpen() {
-        check(exitsAt(m -> { }, '.'), "pleine mer : sortie");
-    }
-
-    private static void waterExitPond() {
-        check(!exitsAt(m -> waterRect(m, 165, 235, 165, 235, '.'), '#'), "étang de 71 blocs : pas de sortie");
-    }
-
-    private static void waterExitShore() {
-        // Small cove around the start, a 5-block wall of land, then open sea.
-        check(!exitsAt(m -> {
-            waterRect(m, 185, 210, 185, 215, '.');
-            waterRect(m, 216, 399, 0, 399, '.');
-        }, '#'), "mur de terre face au poste : pas de sortie");
-    }
-
-    private static void waterExitNarrowChannel() {
-        // Basin around the start, then a channel of 2 * CLEARANCE (18) wide, one block too narrow, to open sea.
-        check(!exitsAt(m -> {
-            waterRect(m, 180, 215, 180, 220, '.');
-            waterRect(m, 216, 235, 191, 208, '.');
-            waterRect(m, 236, 399, 0, 399, '.');
-        }, '#'), "chenal de 18 : pas de sortie");
-    }
-
-    private static void waterExitWideChannel() {
-        check(exitsAt(m -> {
-            waterRect(m, 180, 215, 180, 220, '.');
-            waterRect(m, 216, 235, 190, 210, '.');
-            waterRect(m, 236, 399, 0, 399, '.');
-        }, '#'), "chenal de 21 : sortie");
-    }
-
-    private static void waterExitUnknown() {
-        check(!exitsAt(m -> { }, '?'), "colonnes inconnues partout : pas de sortie");
     }
 
     private static void boatLookAhead() {
@@ -8187,15 +8018,6 @@ public class TransitTests {
         eq(-1.0, BoatAutopilot.backOff(stern, 0.5, 0.5, 0, 1.0));
     }
 
-    private static void boatSideArrivalClear() {
-        // A sweep blocked only at mid-course: the end pose alone is free.
-        BoatAutopilot.PoseTest mid = (x, z, th) -> Math.abs(th - 0.5) < 0.1;
-        check(!mid.blocked(0, 0, 1.0), "the berth pose alone is free");
-        check(!BoatAutopilot.sideArrivalClear(mid, 0, 0, 0, 1.0), "sideways arrival refused: the turn sweep hits");
-        check(BoatAutopilot.sideArrivalClear(mid, 0, 0, 0, 0.3), "sideways arrival kept: the sweep is clear");
-        check(BoatAutopilot.sideArrivalClear((x, z, th) -> false, 0, 0, 0, 3.0), "free sea");
-    }
-
     private static void paddleSlideWheels() {
         PaddleWheels.Spin[] w = PaddleWheels.slideWheels();
         check(w[0] == PaddleWheels.Spin.FWD_SLOW && w[1] == PaddleWheels.Spin.FWD_SLOW, "glissade : deux roues lentes en avant");
@@ -8220,72 +8042,6 @@ public class TransitTests {
         near(3.0, BoatAutopilot.WAYPOINT_RADIUS);
     }
 
-    /** Pre-berth point, route trimming and turning-circle clearance of the sideways berthing manoeuvre. */
-    private static void boatBerthManoeuvre() {
-        int s = BoatBerth.BERTH_STANDOFF;
-        org.joml.Vector3i berth = new org.joml.Vector3i(100, 60, 200);
-        // the pre-berth point lies along the station's +z axis, rotated with the station
-        org.joml.Vector3i p0 = BoatBerth.preBerthCell(com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation.None, berth, s);
-        check(p0.x == 100 && p0.z == 200 + s && p0.y == 60, "rotation None: +z");
-        org.joml.Vector3i p90 = BoatBerth.preBerthCell(com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation.Ninety, berth, s);
-        check(Math.abs(p90.x - 100) == s && p90.z == 200 && Integer.signum(p90.x - 100) == Integer.signum(
-                com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation.Ninety.rotateYaw(new org.joml.Vector3i(0, 0, 1),
-                        new org.joml.Vector3i()).x), "rotation Ninety: along x, signed");
-        // turning circle of the hull (corner of the prefab box around the rotation centre) stays clear of the pier edge
-        int[] mn = Deployables.STEAMBOAT_PUBLIC_PLACE_MIN;
-        int[] mx = Deployables.STEAMBOAT_PUBLIC_PLACE_MAX;
-        double rx = Math.max(Math.abs(mn[0]), Math.abs(mx[0])) + 0.5;
-        double rz = Math.max(Math.abs(mn[2]), Math.abs(mx[2])) + 0.5;
-        double radius = Math.hypot(rx, rz);
-        double berthZ = Deployables.BOAT_STATION_BERTH_ORIGIN[2];
-        double pierEdge = Deployables.BOAT_STATION_PIER_END[2] + 1;
-        check(berthZ + s - radius >= pierEdge + 1, "turning circle clear of the pier by a block (radius " + radius + ")");
-        // arrival route: waypoints nearer than the standoff are dropped, the pre-berth point ends the route
-        org.joml.Vector3i pre = new org.joml.Vector3i(100, 60, 200 + s);
-        java.util.List<int[]> route = java.util.List.of(new int[] {100, 300}, new int[] {100, 230}, new int[] {100, 200 + s - 2},
-                new int[] {100, 200 + s - 4}, new int[] {100, 200});
-        java.util.List<int[]> in = BoatBerth.arriveRoute(route, berth, pre, s);
-        check(in.size() == 3, "arrive: 2 far waypoints + pre-berth, got " + in.size());
-        check(in.get(2)[0] == 100 && in.get(2)[1] == 200 + s, "arrive: ends at the pre-berth point");
-        java.util.List<int[]> in2 = BoatBerth.arriveRoute(java.util.List.of(new int[] {100, 300}, new int[] {100, 200 + s}, new int[] {100, 200}),
-                berth, pre, s);
-        check(in2.size() == 2, "arrive: no duplicate pre-berth point");
-        // departure route: starts at the pre-berth point, nearer waypoints dropped
-        java.util.List<int[]> out = BoatBerth.departRoute(java.util.List.of(new int[] {100, 200}, new int[] {100, 200 + s - 2}, new int[] {100, 230},
-                new int[] {100, 300}), berth, pre, s);
-        check(out.size() == 3 && out.get(0)[1] == 200 + s && out.get(1)[1] == 230, "depart: pre-berth first, then the far waypoints");
-        java.util.List<int[]> out2 = BoatBerth.departRoute(java.util.List.of(new int[] {100, 200 + s}, new int[] {100, 300}), berth, pre, s);
-        check(out2.size() == 2, "depart: no duplicate pre-berth point");
-        // abandoning the sideways arrival resumes at the first dropped waypoint
-        check(BoatBerth.firstDropped(route, in, 0) == 2, "resume at the first dropped waypoint (got " + BoatBerth.firstDropped(route, in, 0) + ")");
-        check(BoatBerth.firstDropped(route, java.util.List.of(new int[] {1, 1}), 0) == 0, "resume index never negative");
-        // détours inserted after the trim are counted once: full of 5, trimmed of 6 with 2 détours resumes at 3
-        java.util.List<int[]> trimmed6 = java.util.List.of(new int[] {1, 1}, new int[] {2, 2}, new int[] {3, 3}, new int[] {4, 4}, new int[] {5, 5},
-                new int[] {6, 6});
-        java.util.List<int[]> full5 = java.util.List.of(new int[] {1, 1}, new int[] {2, 2}, new int[] {3, 3}, new int[] {4, 4}, new int[] {7, 7});
-        eq(3, BoatBerth.firstDropped(full5, trimmed6, 2));
-        eq(3, BoatBerth.firstDropped(full5, java.util.List.of(new int[] {1, 1}, new int[] {2, 2}, new int[] {3, 3}, new int[] {9, 9}), 0));
-        eq(0, BoatBerth.firstDropped(full5, java.util.List.of(new int[] {1, 1}), 3));
-        // a voyage list keeps both ends: departure slide-out then arrival at the destination pre-berth point
-        org.joml.Vector3i dest = new org.joml.Vector3i(100, 60, 900);
-        org.joml.Vector3i destPre = new org.joml.Vector3i(100, 60, 900 + s);
-        java.util.List<int[]> voyage = java.util.List.of(new int[] {100, 200}, new int[] {100, 300}, new int[] {100, 880}, new int[] {100, 900});
-        java.util.List<int[]> both = BoatBerth.arriveRoute(BoatBerth.departRoute(voyage, berth, pre, s), dest, destPre, s);
-        check(both.get(0)[1] == 200 + s, "voyage: starts at the departure pre-berth point");
-        check(both.get(both.size() - 1)[1] == 900 + s, "voyage: ends at the arrival pre-berth point");
-        check(both.size() == 4, "voyage: pre, 300, 880, arrival pre (" + both.size() + ")");
-        // the seaward sign is pinned for every rotation: pre-berth direction = from the pier end toward the berth, rotated
-        int lateral = Deployables.BOAT_STATION_BERTH_ORIGIN[2] - Deployables.BOAT_STATION_PIER_END[2];
-        for (com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation r : com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation.values()) {
-            org.joml.Vector3i want = r.rotateYaw(new org.joml.Vector3i(0, 0, lateral), new org.joml.Vector3i());
-            org.joml.Vector3i got = BoatBerth.preBerthCell(r, new org.joml.Vector3i(), s);
-            check(Integer.signum(got.x) == Integer.signum(want.x) && Integer.signum(got.z) == Integer.signum(want.z), "seaward sign " + r);
-        }
-        // slide: half the sailing speed, never under the minimum
-        near(2.58, BoatAutopilot.slideSpeed(50, 5.16));
-        near(BoatAutopilot.MIN_SPEED, BoatAutopilot.slideSpeed(0, 5.16));
-    }
-
     private static void boatAutopilotSpeed() {
         near(5.16, BoatAutopilot.sailSpeed(100, 5.16));
         near(5.16, BoatAutopilot.sailSpeed(12, 5.16));
@@ -8294,6 +8050,9 @@ public class TransitTests {
         near(0.5, BoatAutopilot.sailSpeed(0, 5.16));
         near(0.5, BoatAutopilot.sailSpeed(0.2, 5.16));
         near(0.3, BoatAutopilot.sailSpeed(50, 0.3)); // never above the full speed
+        // back-off slide: half the sailing speed, never under the minimum
+        near(2.58, BoatAutopilot.slideSpeed(50, 5.16));
+        near(BoatAutopilot.MIN_SPEED, BoatAutopilot.slideSpeed(0, 5.16));
     }
 
     private static void shuttleFuellessRules() {
@@ -8314,33 +8073,6 @@ public class TransitTests {
         check(!PaddleWheels.still(false, false, false, true, true, false, true), "steamboat voyage (NPC pilot): wheels turn");
         check(PaddleWheels.still(true, false, false, true, true, false, true), "steamboat voyage dry: still");
         check(PaddleWheels.still(false, false, true, true, true, false, true), "steamboat voyage landing: still");
-    }
-
-    private static void berthCentreRotation() {
-        TransitNetwork.Station s = new TransitNetwork.Station("S", "w", new Vector3i(100, 64, 200), Rotation.Ninety, null, null,
-                new ArrayList<>(), Deployables.BOAT_STATION_KIND);
-        // Station Ninety at (100, 64, 200): berth origin {1, -1, 14} -> (114, 63, 199), boat rotation OneEighty, theta = pi.
-        // Pivot (0, 1, -1) turned -> (0, 1, 1): cell (114, 64, 200), pivot (114.5, 64, 200.5). Centre = prefab (0, z 0) at the pivot
-        // height: cell (114, 64, 199), centre (114.5, 64, 199.5).
-        org.joml.Vector3d p = BoatBerth.berthPivot(s);
-        check(Math.abs(p.x - 114.5) < 1e-6 && Math.abs(p.z - 200.5) < 1e-6, "pivot " + p);
-        org.joml.Vector3d c = BoatBerth.berthCentre(s);
-        check(Math.abs(c.x - 114.5) < 1e-6 && Math.abs(c.y - 64) < 1e-6 && Math.abs(c.z - 199.5) < 1e-6, "centre " + c);
-        eq(new Vector3i(114, 64, 199), BoatBerth.berthCentreCell(s));
-        // Turning keeps the centre fixed: the pivot is found back from the centre at the berth heading.
-        org.joml.Vector3d back = AirshipManager.get().pivotFromCenter(Deployables.STEAMBOAT_PUBLIC, c, BoatBerth.berthTheta(s));
-        check(back.distance(p) < 1e-6, "pivot from centre " + back);
-        // Station None: berth origin {1, -1, 14} -> (101, 63, 214), boat rotation Ninety ((x, z) -> (z, -x)), theta = pi / 2.
-        // Pivot (0, 1, -1) -> (-1, 1, 0): cell (100, 64, 214), pivot (100.5, 64, 214.5). Centre = origin column: (101.5, 64, 214.5).
-        TransitNetwork.Station n = new TransitNetwork.Station("N", "w", new Vector3i(100, 64, 200), Rotation.None, null, null,
-                new ArrayList<>(), Deployables.BOAT_STATION_KIND);
-        eq(Rotation.Ninety, BoatBerth.berthRotation(n));
-        org.joml.Vector3d pn = BoatBerth.berthPivot(n);
-        check(Math.abs(pn.x - 100.5) < 1e-6 && Math.abs(pn.z - 214.5) < 1e-6, "Ninety berth pivot " + pn);
-        org.joml.Vector3d cn = BoatBerth.berthCentre(n);
-        check(Math.abs(cn.x - 101.5) < 1e-6 && Math.abs(cn.y - 64) < 1e-6 && Math.abs(cn.z - 214.5) < 1e-6, "Ninety berth centre " + cn);
-        check(AirshipManager.get().pivotFromCenter(Deployables.STEAMBOAT_PUBLIC, cn, BoatBerth.berthTheta(n)).distance(pn) < 1e-6,
-                "Ninety pivot from centre");
     }
 
     private static void waterLogLineFill() {
@@ -8466,6 +8198,42 @@ public class TransitTests {
         k.record(64, 0); // cells skipped on the way are added along the line
         check(k.contains(2, 0) && k.contains(3, 0) && k.contains(4, 0), "skipped cells added");
         check(!k.copy().isEmpty() && k.copy().size() == k.size(), "copy keeps the cells");
+    }
+
+    private static void destinationWithinReach() {
+        java.util.function.BiFunction<String, Integer, TransitNetwork.Station> mk = (n, x) -> new TransitNetwork.Station(n, "w",
+                new Vector3i(x, 64, 0), Rotation.None, null, null, new java.util.ArrayList<>(), Deployables.STATION_KIND);
+        TransitNetwork.Station self = mk.apply("Gare", 0), b = mk.apply("B", 1000), c = mk.apply("C", 5000);
+        java.util.List<TransitNetwork.Station> out = StationRoutes.withinReach(java.util.List.of(c, b), self, 600, 5, 5);
+        eq(1, out.size());
+        check(out.get(0) == b, "the station within 600 s is kept and the far one dropped");
+        java.util.List<TransitNetwork.Station> ordered = StationRoutes.withinReach(java.util.List.of(b, c), self, 100000, 5, 5);
+        eq(2, ordered.size());
+        check(ordered.get(0) == b && ordered.get(1) == c, "the order is kept");
+        check(StationRoutes.withinReach(java.util.List.of(), self, 600, 5, 5).isEmpty(), "an empty list stays empty");
+    }
+
+    static void transitMaxMinutesSetting() throws Exception {
+        Path dir = Files.createTempDirectory("transit-max");
+        try {
+            TransitSettings.load(dir);
+            eq(10, TransitSettings.transitMaxMinutes());
+            TransitSettings.setTransitMaxMinutes(0); // refused
+            TransitSettings.setTransitMaxMinutes(121); // refused
+            eq(10, TransitSettings.transitMaxMinutes());
+            TransitSettings.setTransitMaxMinutes(30);
+            eq(30, TransitSettings.transitMaxMinutes());
+            TransitSettings.load(dir);
+            eq(30, TransitSettings.transitMaxMinutes());
+            Files.writeString(dir.resolve("transit-settings.json"), "{\"contractEssences\": 500}");
+            TransitSettings.load(dir);
+            eq(10, TransitSettings.transitMaxMinutes());
+            Files.writeString(dir.resolve("transit-settings.json"), "{\"transitMaxMinutes\": 500}");
+            TransitSettings.load(dir);
+            eq(10, TransitSettings.transitMaxMinutes());
+        } finally {
+            deleteAll(dir);
+        }
     }
 
     private static void destinationKnownOthers() {
@@ -8791,84 +8559,19 @@ public class TransitTests {
         eq(ShipVoyage.BackoffAction.SAIL_BACK, ShipVoyage.backoffAction(true, true));
     }
 
-    private static void voyageEndAction() {
-        eq(BoatAutopilot.EndAction.END_SHUTTLE, BoatAutopilot.endAction(true));
-        eq(BoatAutopilot.EndAction.LAND_IN_PLACE, BoatAutopilot.endAction(false));
-        ShuttleState st = new ShuttleState(null, null, List.of(new int[]{0, 0}), ShuttleState.Phase.SAIL, 0);
-        check(Double.isNaN(st.goalTheta) && st.router == null, "a shuttle has no goal heading and no router");
-    }
-
-    private static void boatQuayRules() {
-        BoatQuay.Quay q = new BoatQuay.Quay();
-        long t = 1_000_000L;
-        UUID a = UUID.randomUUID();
-        UUID b = UUID.randomUUID();
-        UUID c = UUID.randomUUID();
-        eq(BoatQuay.QuayState.FREE, q.state);
-        check(!q.canApproach(t, false), "nothing queued: no approach");
-        check(q.canApproach(t, true), "free and queued: approach");
-        q.approach();
-        eq(BoatQuay.QuayState.APPROACH, q.state);
-        check(!q.canApproach(t, true), "approach under way");
-        check(!q.tryArrive(a, t), "an arrival waits while the quay is taken");
-        q.docked(t);
-        eq(BoatQuay.QuayState.DOCKED, q.state);
-        check(!q.departureDue(t + TransitConstants.COUNTDOWN_SECONDS * 1000L - 1), "countdown running");
-        check(q.departureDue(t + TransitConstants.COUNTDOWN_SECONDS * 1000L), "countdown over");
-        q.departing();
-        eq(BoatQuay.QuayState.DEPARTING, q.state);
-        long cleared = t + 60_000L;
-        q.cleared(cleared);
-        eq(BoatQuay.QuayState.FREE, q.state);
-        long gap = TransitConstants.QUAY_GAP_SECONDS * 1000L;
-        check(!q.canApproach(cleared + gap - 1, true), "10 s gap after a departure");
-        check(!q.tryArrive(a, cleared + gap - 1), "no arrival in the gap either");
-        // The arrival registered in the gap waits; a second one waits behind it.
-        eq(0, q.register(a));
-        eq(1, q.register(b));
-        eq(0, q.register(a));
-        check(!q.canApproach(cleared + gap, true), "an arrival has priority over a new approach");
-        check(!q.tryArrive(b, cleared + gap), "the second arrival waits for the first");
-        check(q.tryArrive(a, cleared + gap), "first arrival takes the quay");
-        eq(BoatQuay.QuayState.ARRIVING, q.state);
-        check(q.tryArrive(a, cleared + gap), "idempotent for the holder");
-        eq(0, q.order(b));
-        eq(1, q.register(c));
-        check(!q.tryArrive(b, cleared + gap), "quay held by the first arrival");
-        long left = cleared + 120_000L;
-        q.endArrival(a, left);
-        eq(BoatQuay.QuayState.FREE, q.state);
-        check(!q.tryArrive(b, left + gap - 1), "gap after the arrival left");
-        check(!q.tryArrive(c, left + gap), "third waits for the second");
-        check(q.tryArrive(b, left + gap), "second arrival takes the quay after the gap");
-        q.endArrival(b, left + gap);
-        q.endArrival(c, left + gap); // forgotten in the waiting line
-        check(!q.arrivalPending(), "nothing pending");
-        check(q.canApproach(left + 2 * gap, true), "approach again");
-        q.approach();
-        q.approachFailed(left + 2 * gap, 30_000L);
-        eq(BoatQuay.QuayState.FREE, q.state);
-        check(!q.canApproach(left + 2 * gap + 29_999L, true), "failed approach retried after 30 s");
-        check(q.canApproach(left + 2 * gap + 30_000L, true), "failed approach retried");
+    private static void shuttleStateDefaults() {
+        ShuttleState st = new ShuttleState(List.of(new int[]{0, 0}), ShuttleState.Phase.SAIL, 0);
+        check(Double.isNaN(st.goalTheta) && st.router == null && st.listener == null, "a new state has no goal heading, router or listener");
+        eq(ShuttleState.Slide.NONE, st.slide);
     }
 
     private static void boatRouteLeg() {
         List<int[]> route = List.of(new int[]{0, 0}, new int[]{10, 0}, new int[]{10, 50});
-        List<int[]> leg = BoatQuay.leg(route, 40);
-        check(leg.size() == 3, "leg points " + leg.size());
-        eq(0, leg.get(0)[0]);
-        eq(10, leg.get(2)[0]);
-        eq(30, leg.get(2)[1]);
-        near(60.0, BoatQuay.pathLength(route));
-        // Shorter route than the leg: the whole route.
-        List<int[]> all = BoatQuay.leg(route, 500);
-        check(all.size() == 3 && all.get(2)[1] == 50, "whole route");
+        near(60.0, BoatAutopilot.pathLength(route));
+        near(0.0, BoatAutopilot.pathLength(List.of()));
         // Remaining path from a point toward a waypoint index.
-        near(5.0 + 50.0, BoatQuay.remaining(route, 1, 5.5, 0.5));
-        List<int[]> rev = BoatQuay.reversed(route);
-        eq(10, rev.get(0)[0]);
-        eq(50, rev.get(0)[1]);
-        eq(0, rev.get(2)[0]);
+        near(5.0 + 50.0, BoatAutopilot.remaining(route, 1, 5.5, 0.5));
+        near(0.0, BoatAutopilot.remaining(List.of(), 0, 0, 0));
     }
 
     private static void boatAutopilotHeadingChange() {
@@ -8901,36 +8604,15 @@ public class TransitTests {
         eq(2, ShipVoyage.corridorFromLog(exact).size()); // the last cell is already a multiple: not doubled
     }
 
-    private static void voyageCorridorEndsAtGoal() {
-        List<int[]> chart = List.of(new int[]{8, 8}, new int[]{56, 8});
-        List<int[]> a = ShipVoyage.endingAt(chart, 60, 11);
-        eq(3, a.size());
-        check(java.util.Arrays.equals(new int[]{60, 11}, a.get(2)), "the goal column ends the corridor");
-        eq(2, ShipVoyage.endingAt(chart, 56, 8).size()); // already there
-        eq(chart.size(), 2); // the input is not changed
-    }
-
-    private static void voyageCorridorReadsLogThenChart() {
+    private static void voyageWithoutLogPath() {
         WaterLog w = new WaterLog();
         w.record(1, 1);
         w.record(201, 1); // the cells between are added along the line
-        List<int[]> c = ShipVoyage.corridorNow("no-such-world", w, java.util.Set.of(), 1, 1, 201, 1);
+        List<int[]> c = ShipVoyage.corridorNow(w, java.util.Set.of(), 1, 1, 201, 1);
         check(c != null && c.size() >= 2, "a log path gives the corridor");
         check(java.util.Arrays.equals(new int[]{201, 1}, c.get(c.size() - 1)), "it ends on the goal column");
-        check(ShipVoyage.corridorNow("no-such-world", new WaterLog(), java.util.Set.of(), 1, 1, 201, 1) == null,
-                "no log path and no chart: no corridor");
-        check(ShipVoyage.corridorNow("no-such-world", null, java.util.Set.of(), 1, 1, 201, 1) == null, "no log at all: no corridor");
-    }
-
-    private static void voyageChartCorridor() {
-        ChartGrid g = new ChartGrid("~~~~~~~~~", "~~~~~~~~~", "~~~~~~~~~");
-        SeaChart chart = routeChart(g, 9, 3);
-        RouteView view = routeView(List.of());
-        int gx = 8 * 16 + 8, gz = 24;
-        List<int[]> c = ShipVoyage.corridorNow(chart, view, new WaterLog(), java.util.Set.of(), 8, 24, gx, gz);
-        check(c != null && c.size() >= 2, "no log path: a chart corridor");
-        check(java.util.Arrays.equals(new int[]{gx, gz}, c.get(c.size() - 1)), "it ends on the goal cell centre");
-        check(ShipVoyage.corridorNow((SeaChart) null, view, null, java.util.Set.of(), 8, 24, gx, gz) == null, "no chart: none");
+        check(ShipVoyage.corridorNow(new WaterLog(), java.util.Set.of(), 1, 1, 201, 1) == null, "no log path: no corridor");
+        check(ShipVoyage.corridorNow(null, java.util.Set.of(), 1, 1, 201, 1) == null, "no log at all: no corridor");
     }
 
     private static void voyageTrackBackoff() {
@@ -9056,11 +8738,6 @@ public class TransitTests {
         eq(GeneratorProbe.Availability.OFF, GeneratorProbe.availability(false, new Object()));
     }
 
-    private static void chartAvailabilityIgnoresDeleteOnRemove() {
-        eq(GeneratorProbe.Availability.WAIT, GeneratorProbe.chartAvailability(null));
-        eq(GeneratorProbe.Availability.OFF, GeneratorProbe.chartAvailability("x"));
-    }
-
     static void modRecipesMatchAssets() throws Exception {
         java.util.TreeSet<String> expected = new java.util.TreeSet<>();
         try (var files = Files.walk(Path.of("Server/Item/Items"))) {
@@ -9140,6 +8817,65 @@ public class TransitTests {
         }
     }
 
+    static void discoveryRoutesV1() throws Exception {
+        Path dir = Files.createTempDirectory("discovery-routes-v1");
+        try {
+            Path file = dir.resolve("p.json");
+            Files.writeString(file, "{\"version\":1,\"entries\":[{\"item\":\"Furniture_Village_Bed\",\"x\":1,\"y\":2,\"z\":3,"
+                    + "\"world\":\"w\"}],\"titles\":[]}");
+            DiscoveryStore.Album album = DiscoveryStore.read(file);
+            eq(1, album.entries().size());
+            check(album.route("w") == null, "no route in a version 1 file");
+            check(!Files.exists(file.resolveSibling("p.json.bad")), "version 1 file kept");
+        } finally {
+            deleteAll(dir);
+        }
+    }
+
+    static void discoveryRoutesRoundTrip() throws Exception {
+        Path dir = Files.createTempDirectory("discovery-routes-roundtrip");
+        try {
+            DiscoveryStore.Album album = new DiscoveryStore.Album();
+            album.add(new DiscoveryStore.Entry("Furniture_Village_Bed", 1, 2, 3, "w"));
+            List<Vector3i> steps = List.of(new Vector3i(0, 64, 0), new Vector3i(10, 65, -5), new Vector3i(20, 66, 7));
+            album.setRoute(new DiscoveryStore.Route("w", steps, 1));
+            Path file = dir.resolve("p.json");
+            DiscoveryStore.write(file, album);
+            check(Files.readString(file).contains("\"version\": 2"), "version 2 written");
+            DiscoveryStore.Album back = DiscoveryStore.read(file);
+            eq(album.entries(), back.entries());
+            DiscoveryStore.Route r = back.route("w");
+            check(r != null, "route read back");
+            eq(steps, r.steps());
+            eq(1, r.done());
+            album.clearRoute("w");
+            check(album.route("w") == null, "route cleared");
+        } finally {
+            deleteAll(dir);
+        }
+    }
+
+    static void discoveryRoutesMalformed() throws Exception {
+        Path dir = Files.createTempDirectory("discovery-routes-bad");
+        try {
+            Path file = dir.resolve("p.json");
+            Files.writeString(file, "{\"version\":2,\"entries\":[{\"item\":\"Furniture_Village_Bed\",\"x\":1,\"y\":2,\"z\":3,"
+                    + "\"world\":\"w\"}],\"titles\":[],\"routes\":["
+                    + "{\"steps\":[[0,1,2],[3,4,5]],\"done\":0},"
+                    + "{\"world\":\"a\",\"steps\":[[0,1,2],[1,2]],\"done\":0},"
+                    + "{\"world\":\"good\",\"steps\":[[0,1,2],[3,4,5]],\"done\":9}]}");
+            DiscoveryStore.Album album = DiscoveryStore.read(file);
+            eq(1, album.entries().size());
+            check(album.route("a") == null, "short step ignored");
+            DiscoveryStore.Route good = album.route("good");
+            check(good != null, "neighbouring route read");
+            eq(1, good.done());
+            check(!Files.exists(file.resolveSibling("p.json.bad")), "album not set aside");
+        } finally {
+            deleteAll(dir);
+        }
+    }
+
     static void discoveryAddTwiceOnce() {
         DiscoveryStore.Album album = new DiscoveryStore.Album();
         DiscoveryStore.Entry e = new DiscoveryStore.Entry("Furniture_Human_Ruins_Bed", 1, 2, 3, "default");
@@ -9214,6 +8950,30 @@ public class TransitTests {
         eq(null, JournalView.nextFamily(album, "forged"));
     }
 
+    private static void journalMapPerLink() throws Exception {
+        eq(0, JournalMap.perLink(0));
+        eq(12, JournalMap.perLink(10));
+        eq(3, JournalMap.perLink(100));
+        eq(0, JournalMap.perLink(400));
+    }
+
+    private static void journalMapAccept() throws Exception {
+        Set<Vector3i> known = Set.of(new Vector3i(1, 2, 3));
+        eq(new Vector3i(1, 2, 3), JournalMap.acceptStation(known, "1,2,3"));
+        eq(null, JournalMap.acceptStation(known, "1,2"));
+        eq(null, JournalMap.acceptStation(known, "a,b,c"));
+        eq(null, JournalMap.acceptStation(known, "9,9,9"));
+        eq(null, JournalMap.acceptStation(known, null));
+        DiscoveryStore.Route r = new DiscoveryStore.Route("w", List.of(new Vector3i(0, 0, 0), new Vector3i(1, 0, 0), new Vector3i(2, 0, 0)), 0);
+        eq(true, JournalMap.acceptStep(r, 0));
+        eq(true, JournalMap.acceptStep(r, 1));
+        eq(false, JournalMap.acceptStep(r, -1));
+        eq(false, JournalMap.acceptStep(r, 2));
+        eq(1, JournalMap.toggledDone(0, 0));
+        eq(0, JournalMap.toggledDone(2, 0));
+        eq(2, JournalMap.toggledDone(1, 1));
+    }
+
     private static void journalSlots() throws Exception {
         DiscoveryStore.Album album = new DiscoveryStore.Album();
         album.add(journalEntry("Furniture_Village_Bed", 7));
@@ -9259,7 +9019,8 @@ public class TransitTests {
                 "discovery.titleEarned", "discovery.nothing", "discovery.disabled"}) {
             keys.add("orbis_horizon.chat." + k);
         }
-        for (String k : new String[] {"journal.title", "journal.empty", "journal.intro", "journal.craftable",
+        for (String k : new String[] {"journal.title", "journal.empty", "journal.intro.heading", "journal.intro.opening",
+                "journal.intro.body", "journal.intro.advice", "journal.intro.signature", "journal.craftable",
                 "journal.foundAt", "config.section.exploration", "config.furnitureDiscovery"}) {
             keys.add("orbis_horizon.ui." + k);
         }

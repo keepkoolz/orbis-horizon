@@ -38,14 +38,14 @@ final class FuelHud {
     /** Seconds left at or under which the time line turns gold, then red. */
     static final double LOW_S = 30;
     static final double CRITICAL_S = 10;
-    /** A window not refreshed for this long is removed by {@link #sweep} (the slowest caller, the hovering balloon, refreshes once a second). */
+    /** A window not refreshed for this long is removed by {@link #sweep} (the slowest callers, the hovering balloon and the transit flight, refresh once a second). */
     static final long STALE_MS = 3_000;
     private static final long SWEEP_MS = 500;
     private static final long WARN_MS = 60_000;
 
     /** What the window is about: the texts of the title and of the time line depend on it. */
     enum Vehicle {
-        BALLOON("balloon"), AIRSHIP("airship"), STEAMBOAT("steamboat");
+        BALLOON("balloon"), AIRSHIP("airship"), STEAMBOAT("steamboat"), TRANSIT("transit");
 
         final String id;
 
@@ -59,8 +59,16 @@ final class FuelHud {
         NORMAL, LOW, CRITICAL, DRY
     }
 
-    /** What the window displays: two equal contents need no packet. */
-    record Content(Vehicle vehicle, FuelLevel level, long seconds, int items) {
+    /** What the time line of a transit flight says: the time left, the wait for the quay, the landing (NONE: nothing to show). */
+    enum TransitState {
+        NONE, TIME, HOLDING, LANDING
+    }
+
+    /** What the window displays: two equal contents need no packet. state and dest are only used by {@link Vehicle#TRANSIT}. */
+    record Content(Vehicle vehicle, FuelLevel level, long seconds, int items, TransitState state, String dest) {
+        Content(Vehicle vehicle, FuelLevel level, long seconds, int items) {
+            this(vehicle, level, seconds, items, TransitState.NONE, "");
+        }
     }
 
     private static final class State {
@@ -108,6 +116,25 @@ final class FuelHud {
         return new Content(vehicle, level(secondsLeft, false), wholeSeconds(secondsLeft), Math.max(0, items));
     }
 
+    /** Pure: what the window says in a phase of a transit flight (NONE: no window). */
+    static TransitState transitState(TransitFlight.Phase phase) {
+        if (phase == null) {
+            return TransitState.NONE;
+        }
+        return switch (phase) {
+            case CLIMB, CRUISE -> TransitState.TIME;
+            case HOLD -> TransitState.HOLDING;
+            case DESCEND, DROP -> TransitState.LANDING;
+            default -> TransitState.NONE;
+        };
+    }
+
+    /** Pure: the content of a transit flight, always in the normal colour. Only the time left counts as seconds. */
+    static Content transitContent(String dest, TransitState state, double secondsLeft) {
+        long seconds = state == TransitState.TIME ? wholeSeconds(secondsLeft) : 0;
+        return new Content(Vehicle.TRANSIT, FuelLevel.NORMAL, seconds, 0, state, dest == null ? "" : dest);
+    }
+
     /** Pure: a packet is needed when nothing is shown yet or the content differs. */
     static boolean changed(Content shown, Content wanted) {
         return shown == null || !shown.equals(wanted);
@@ -120,18 +147,27 @@ final class FuelHud {
 
     /** Sets every text and the visible time line, for the first build and for the updates. */
     private static void apply(UICommandBuilder cmd, Content c) {
-        cmd.set(TITLE, Texts.ui("fuel.title." + c.vehicle().id));
+        boolean transit = c.vehicle() == Vehicle.TRANSIT;
+        cmd.set(TITLE, transit ? Texts.ui("fuel.title.transit").param("dest", c.dest()) : Texts.ui("fuel.title." + c.vehicle().id));
         boolean dry = c.level() == FuelLevel.DRY;
-        Message time = dry ? Texts.ui("fuel.dry")
-                : Texts.ui("fuel.time." + c.vehicle().id).param("time", BalloonManager.durationText(c.seconds()));
+        Message time;
+        if (dry) {
+            time = Texts.ui("fuel.dry");
+        } else if (transit && c.state() == TransitState.HOLDING) {
+            time = Texts.ui("fuel.transit.holding");
+        } else if (transit && c.state() == TransitState.LANDING) {
+            time = Texts.ui("fuel.transit.landing");
+        } else {
+            time = Texts.ui("fuel.time." + c.vehicle().id).param("time", BalloonManager.durationText(c.seconds()));
+        }
         cmd.set(TIME_NORMAL + ".Text", time);
         cmd.set(TIME_LOW + ".Text", time);
         cmd.set(TIME_CRITICAL + ".Text", time);
         cmd.set(TIME_NORMAL + ".Visible", c.level() == FuelLevel.NORMAL);
         cmd.set(TIME_LOW + ".Visible", c.level() == FuelLevel.LOW);
         cmd.set(TIME_CRITICAL + ".Visible", c.level() == FuelLevel.CRITICAL || dry);
-        cmd.set(ITEMS_VISIBLE, !dry);
-        if (!dry) {
+        cmd.set(ITEMS_VISIBLE, !dry && !transit);
+        if (!dry && !transit) {
             cmd.set(ITEMS, Texts.ui("fuel.items").param("items", c.items()));
         }
     }
@@ -160,6 +196,13 @@ final class FuelHud {
     /** Shows or updates the window of a player with the out-of-fuel text. World thread. Never throws. */
     static void showDry(Store<EntityStore> store, PlayerRef pr, Vehicle vehicle) {
         update(store, pr, content(vehicle, 0, 0, true));
+    }
+
+    /** Shows or updates the window of a transit passenger: destination and time left, wait for the quay or landing. World thread. Never throws. */
+    static void showTransit(Store<EntityStore> store, PlayerRef pr, String dest, TransitState state, double secondsLeft) {
+        if (state != TransitState.NONE) {
+            update(store, pr, transitContent(dest, state, secondsLeft));
+        }
     }
 
     private static void update(Store<EntityStore> store, PlayerRef pr, Content wanted) {

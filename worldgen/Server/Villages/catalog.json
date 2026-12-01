@@ -1,0 +1,1212 @@
+{
+  "types": [
+    {
+      "id": "station",
+      "category": "PUBLIC",
+      "variants": [
+        {
+          "prefab": "Village/Station/Station_001.prefab.json",
+          "zones": []
+        },
+        {
+          "prefab": "Village/Station/Station_002.prefab.json",
+          "zones": []
+        }
+      ],
+      "hamlet": {
+        "min": 0,
+        "max": 0,
+        "chance": 0
+      },
+      "village": {
+        "min": 1,
+        "max": 1,
+        "chance": 1
+      },
+      "group": "",
+      "preferAtHouses": 0,
+      "center": false
+    },
+    {
+      "id": "tavern",
+      "category": "PUBLIC",
+      "variants": [
+        {
+          "prefab": "Village/Tavern/Tavern_001.prefab.json",
+          "zones": []
+        },
+        {
+          "prefab": "Village/Tavern/Tavern_002.prefab.json",
+          "zones": []
+        }
+      ],
+      "hamlet": {
+        "min": 1,
+        "max": 1,
+        "chance": 0.333
+      },
+      "village": {
+        "min": 1,
+        "max": 1,
+        "chance": 1
+      },
+      "group": "inn",
+      "preferAtHouses": 0,
+      "center": false,
+      "food": true
+    },
+    {
+      "id": "inn",
+      "category": "PUBLIC",
+      "variants": [
+        {
+          "prefab": "Village/Inn/Inn_001.prefab.json",
+          "zones": []
+        },
+        {
+          "prefab": "Village/Inn/Inn_002.prefab.json",
+          "zones": []
+        }
+      ],
+      "hamlet": {
+        "min": 0,
+        "max": 0,
+        "chance": 0
+      },
+      "village": {
+        "min": 1,
+        "max": 1,
+        "chance": 1
+      },
+      "group": "inn",
+      "preferAtHouses": 6,
+      "center": false,
+      "food": true
+    },
+    {
+      "id": "bakery",
+      "category": "PUBLIC",
+      "variants": [
+        {
+          "prefab": "Village/Bakery/Bakery_001.prefab.json",
+          "zones": []
+        },
+        {
+          "prefab": "Village/Bakery/Bakery_002.prefab.json",
+          "zones": []
+        }
+      ],
+      "hamlet": {
+        "min": 1,
+        "max": 1,
+        "chance": 0.5
+      },
+      "village": {
+        "min": 1,
+        "max": 1,
+        "chance": 0.667
+      },
+      "group": "",
+      "preferAtHouses": 0,
+      "center": false,
+      "food": true
+    },
+    {
+      "id": "farm",
+      "keepDecor": [
+        "Wood_Hardwood_Fence",
+        "Wood_Hardwood_Fence_Gate",
+        "Coop_Chicken"
+      ],
+      "category": "PUBLIC",
+      "variants": [
+        {
+          "prefab": "Village/Farm/Farm_001.prefab.json",
+          "zones": []
+        },
+        {
+          "prefab": "Village/Farm/Farm_002.prefab.json",
+          "zones": []
+        }
+      ],
+      "hamlet": {
+        "min": 1,
+        "max": 1,
+        "chance": 0.3
+      },
+      "village": {
+        "min": 1,
+        "max": 1,
+        "chance": 0.667
+      },
+      "group": "",
+      "preferAtHouses": 0,
+      "center": false
+    },
+    {
+      "id": "house_small",
+      "category": "RESIDENTIAL",
+      "salePrice": 200,
+      "variants": [
+        {
+          "prefab": "Village/House_Small/House_Small_001.prefab.json",
+          "zones": []
+        },
+        {
+          "prefab": "Village/House_Small/House_Small_002.prefab.json",
+          "zones": []
+        }
+      ],
+      "hamlet": {
+        "min": 2,
+        "max": 5,
+        "chance": 1
+      },
+      "village": {
+        "min": 3,
+        "max": 8,
+        "chance": 1
+      },
+      "group": "",
+      "preferAtHouses": 0,
+      "center": false
+    },
+    {
+      "id": "house_medium",
+      "category": "RESIDENTIAL",
+      "salePrice": 500,
+      "variants": [
+        {
+          "prefab": "Village/House_Medium/House_Medium_001.prefab.json",
+          "zones": []
+        },
+        {
+          "prefab": "Village/House_Medium/House_Medium_002.prefab.json",
+          "zones": []
+        }
+      ],
+      "hamlet": {
+        "min": 0,
+        "max": 2,
+        "chance": 1
+      },
+      "village": {
+        "min": 1,
+        "max": 4,
+        "chance": 1
+      },
+      "group": "",
+      "preferAtHouses": 0,
+      "center": false
+    },
+    {
+      "id": "fountain",
+      "keepDecor": [
+        "Furniture_Village_Statue"
+      ],
+      "category": "PUBLIC",
+      "variants": [
+        {
+          "prefab": "Village/Fountain/Fountain_001.prefab.json",
+          "zones": []
+        }
+      ],
+      "hamlet": {
+        "min": 0,
+        "max": 0,
+        "chance": 0
+      },
+      "village": {
+        "min": 1,
+        "max": 1,
+        "chance": 0.5
+      },
+      "group": "",
+      "preferAtHouses": 0,
+      "center": true
+    },
+    {
+      "id": "well",
+      "keepDecor": [
+        "Deco_Rope",
+        "Container_Bucket"
+      ],
+      "category": "PUBLIC",
+      "variants": [
+        {
+          "prefab": "Village/Well/Well_001.prefab.json",
+          "zones": []
+        }
+      ],
+      "hamlet": {
+        "min": 1,
+        "max": 1,
+        "chance": 0.5
+      },
+      "village": {
+        "min": 1,
+        "max": 1,
+        "chance": 0.5
+      },
+      "group": "",
+      "preferAtHouses": 0,
+      "center": true
+    }
+  ],
+  "biomes": [
+    "Plains_Birch",
+    "Plains_Frozen",
+    "Plains_Frozen_Frost",
+    "Plains_Gorge",
+    "Plains_Shire",
+    "Plains_Smooth",
+    "Plains_Spawn",
+    "Plains_Tallgrass",
+    "Plains_Temple",
+    "Plains_Tundra",
+    "River_Plains_Birch",
+    "River_Plains_Gorge",
+    "River_Plains_Smooth",
+    "River_Plains_Spawn",
+    "River_Plains_Tallgrass",
+    "River_Plains_Tallsgrass",
+    "River_Plains_Temple",
+    "Forest_Aspen",
+    "Forest_Azure",
+    "Forest_Birch",
+    "Forest_Cedar",
+    "Forest_Cedar_Mixed",
+    "Forest_Fir",
+    "Forest_Flower",
+    "Forest_Frozen",
+    "Forest_Frozen_Light",
+    "Forest_Redwood",
+    "Forest_Tundra",
+    "Savannah_Plains",
+    "Savannah_Boab",
+    "Savannah_Forest",
+    "Desert_Oasis",
+    "Desert_Red",
+    "Desert_Rock",
+    "Desert_Springs"
+  ],
+  "forestBiomes": [
+    "Forest_Aspen",
+    "Forest_Azure",
+    "Forest_Birch",
+    "Forest_Cedar",
+    "Forest_Cedar_Mixed",
+    "Forest_Fir",
+    "Forest_Flower",
+    "Forest_Frozen",
+    "Forest_Frozen_Light",
+    "Forest_Redwood",
+    "Forest_Tundra",
+    "Savannah_Forest"
+  ],
+  "cabins": [
+    {
+      "prefab": "Village/Cabin/Cabin_001.prefab.json",
+      "zones": []
+    },
+    {
+      "prefab": "Village/Cabin/Cabin_002.prefab.json",
+      "zones": []
+    }
+  ],
+  "witchHouses": [
+    {
+      "prefab": "Village/Witch/Witch_001.prefab.json",
+      "zones": []
+    },
+    {
+      "prefab": "Village/Witch/Witch_002.prefab.json",
+      "zones": []
+    }
+  ],
+  "swampBiomes": [
+    "Forest_Swamp"
+  ],
+  "styles": {
+    "street": {
+      "ground": [
+        "Soil_Pathway",
+        "Soil_Mud_Dry",
+        "Soil_Pathway"
+      ],
+      "groundDensity": 75,
+      "outline": [
+        {
+          "id": "Soil_Grass_Deep",
+          "biomes": [
+            "temperate",
+            "Plains_Shire"
+          ]
+        },
+        {
+          "id": "Soil_Grass",
+          "biomes": [
+            "temperate",
+            "Plains_Shire"
+          ]
+        },
+        {
+          "id": "Soil_Leaves",
+          "biomes": [
+            "Forest_Aspen",
+            "Forest_Azure",
+            "Forest_Birch",
+            "Forest_Flower",
+            "Forest_Redwood"
+          ]
+        },
+        {
+          "id": "Soil_Needles",
+          "biomes": [
+            "Forest_Redwood"
+          ]
+        },
+        {
+          "id": "Soil_Grass_Cold",
+          "biomes": [
+            "Plains_Frozen",
+            "Plains_Frozen_Frost",
+            "Plains_Tundra",
+            "Forest_Cedar",
+            "Forest_Cedar_Mixed",
+            "Forest_Fir",
+            "Forest_Frozen",
+            "Forest_Frozen_Light",
+            "Forest_Redwood",
+            "Forest_Tundra"
+          ]
+        },
+        {
+          "id": "Soil_Dirt_Cold",
+          "biomes": [
+            "Plains_Frozen",
+            "Plains_Frozen_Frost",
+            "Plains_Tundra",
+            "Forest_Cedar",
+            "Forest_Cedar_Mixed",
+            "Forest_Fir",
+            "Forest_Frozen",
+            "Forest_Frozen_Light",
+            "Forest_Redwood",
+            "Forest_Tundra"
+          ]
+        },
+        {
+          "id": "Soil_Snow",
+          "biomes": [
+            "Plains_Frozen",
+            "Plains_Frozen_Frost",
+            "Forest_Frozen",
+            "Forest_Frozen_Light"
+          ]
+        },
+        {
+          "id": "Soil_Grass_Dry",
+          "biomes": [
+            "Savannah_Plains",
+            "Savannah_Boab",
+            "Savannah_Forest"
+          ]
+        },
+        {
+          "id": "Soil_Dirt_Dry",
+          "biomes": [
+            "arid"
+          ]
+        },
+        {
+          "id": "Soil_Sand",
+          "biomes": [
+            "Desert_Oasis",
+            "Desert_Springs",
+            "Desert_Rock"
+          ]
+        },
+        {
+          "id": "Soil_Sand_Red",
+          "biomes": [
+            "Desert_Red"
+          ]
+        }
+      ],
+      "outlineWidth": 2,
+      "outlineDensity": 75,
+      "foliage": [
+        {
+          "id": "Plant_Grass_Dry",
+          "biomes": [
+            "arid"
+          ]
+        },
+        {
+          "id": "Plant_Grass_Arid_Short",
+          "biomes": [
+            "arid"
+          ]
+        },
+        {
+          "id": "Plant_Grass_Winter_Short",
+          "biomes": [
+            "Plains_Frozen",
+            "Plains_Frozen_Frost",
+            "Plains_Tundra",
+            "Forest_Cedar",
+            "Forest_Cedar_Mixed",
+            "Forest_Fir",
+            "Forest_Frozen",
+            "Forest_Frozen_Light",
+            "Forest_Redwood",
+            "Forest_Tundra"
+          ]
+        },
+        {
+          "id": "Plant_Grass_Snowy_Short",
+          "biomes": [
+            "Plains_Frozen",
+            "Plains_Frozen_Frost",
+            "Forest_Frozen",
+            "Forest_Frozen_Light"
+          ]
+        }
+      ],
+      "foliageDensity": 20,
+      "foliageWidth": 1,
+      "halfBlocks": [
+        "Soil_Pathway_Half"
+      ]
+    },
+    "lane": {
+      "ground": [
+        "Soil_Pathway",
+        "Soil_Mud_Dry",
+        "Soil_Pathway"
+      ],
+      "groundDensity": 60,
+      "outline": [
+        {
+          "id": "Soil_Grass_Deep",
+          "biomes": [
+            "temperate",
+            "Plains_Shire"
+          ]
+        },
+        {
+          "id": "Soil_Grass",
+          "biomes": [
+            "temperate",
+            "Plains_Shire"
+          ]
+        },
+        {
+          "id": "Soil_Leaves",
+          "biomes": [
+            "Forest_Aspen",
+            "Forest_Azure",
+            "Forest_Birch",
+            "Forest_Flower",
+            "Forest_Redwood"
+          ]
+        },
+        {
+          "id": "Soil_Needles",
+          "biomes": [
+            "Forest_Redwood"
+          ]
+        },
+        {
+          "id": "Soil_Grass_Cold",
+          "biomes": [
+            "Plains_Frozen",
+            "Plains_Frozen_Frost",
+            "Plains_Tundra",
+            "Forest_Cedar",
+            "Forest_Cedar_Mixed",
+            "Forest_Fir",
+            "Forest_Frozen",
+            "Forest_Frozen_Light",
+            "Forest_Redwood",
+            "Forest_Tundra"
+          ]
+        },
+        {
+          "id": "Soil_Dirt_Cold",
+          "biomes": [
+            "Plains_Frozen",
+            "Plains_Frozen_Frost",
+            "Plains_Tundra",
+            "Forest_Cedar",
+            "Forest_Cedar_Mixed",
+            "Forest_Fir",
+            "Forest_Frozen",
+            "Forest_Frozen_Light",
+            "Forest_Redwood",
+            "Forest_Tundra"
+          ]
+        },
+        {
+          "id": "Soil_Snow",
+          "biomes": [
+            "Plains_Frozen",
+            "Plains_Frozen_Frost",
+            "Forest_Frozen",
+            "Forest_Frozen_Light"
+          ]
+        },
+        {
+          "id": "Soil_Grass_Dry",
+          "biomes": [
+            "Savannah_Plains",
+            "Savannah_Boab",
+            "Savannah_Forest"
+          ]
+        },
+        {
+          "id": "Soil_Dirt_Dry",
+          "biomes": [
+            "arid"
+          ]
+        },
+        {
+          "id": "Soil_Sand",
+          "biomes": [
+            "Desert_Oasis",
+            "Desert_Springs",
+            "Desert_Rock"
+          ]
+        },
+        {
+          "id": "Soil_Sand_Red",
+          "biomes": [
+            "Desert_Red"
+          ]
+        }
+      ],
+      "outlineWidth": 1,
+      "outlineDensity": 75,
+      "foliage": [
+        {
+          "id": "Plant_Grass_Dry",
+          "biomes": [
+            "arid"
+          ]
+        },
+        {
+          "id": "Plant_Grass_Arid_Short",
+          "biomes": [
+            "arid"
+          ]
+        },
+        {
+          "id": "Plant_Grass_Winter_Short",
+          "biomes": [
+            "Plains_Frozen",
+            "Plains_Frozen_Frost",
+            "Plains_Tundra",
+            "Forest_Cedar",
+            "Forest_Cedar_Mixed",
+            "Forest_Fir",
+            "Forest_Frozen",
+            "Forest_Frozen_Light",
+            "Forest_Redwood",
+            "Forest_Tundra"
+          ]
+        },
+        {
+          "id": "Plant_Grass_Snowy_Short",
+          "biomes": [
+            "Plains_Frozen",
+            "Plains_Frozen_Frost",
+            "Forest_Frozen",
+            "Forest_Frozen_Light"
+          ]
+        }
+      ],
+      "foliageDensity": 15,
+      "foliageWidth": 1,
+      "halfBlocks": [
+        "Soil_Pathway_Half"
+      ]
+    },
+    "apron": {
+      "ground": [
+        {
+          "id": "Soil_Gravel",
+          "biomes": [
+            "temperate",
+            "cold"
+          ]
+        },
+        {
+          "id": "Soil_Gravel",
+          "biomes": [
+            "temperate",
+            "cold"
+          ]
+        },
+        {
+          "id": "Soil_Gravel",
+          "biomes": [
+            "temperate",
+            "cold"
+          ]
+        },
+        {
+          "id": "Soil_Gravel",
+          "biomes": [
+            "temperate",
+            "cold"
+          ]
+        },
+        {
+          "id": "Soil_Gravel",
+          "biomes": [
+            "temperate",
+            "cold"
+          ]
+        },
+        {
+          "id": "Soil_Gravel",
+          "biomes": [
+            "temperate",
+            "cold"
+          ]
+        },
+        {
+          "id": "Rock_Stone",
+          "biomes": [
+            "temperate",
+            "cold"
+          ]
+        },
+        {
+          "id": "Rock_Slate",
+          "biomes": [
+            "cold"
+          ]
+        },
+        {
+          "id": "Soil_Gravel_Sand",
+          "biomes": [
+            "Savannah_Plains",
+            "Savannah_Boab",
+            "Desert_Oasis",
+            "Desert_Springs",
+            "Desert_Rock",
+            "Savannah_Forest"
+          ]
+        },
+        {
+          "id": "Soil_Gravel_Sand",
+          "biomes": [
+            "Savannah_Plains",
+            "Savannah_Boab",
+            "Desert_Oasis",
+            "Desert_Springs",
+            "Desert_Rock",
+            "Savannah_Forest"
+          ]
+        },
+        {
+          "id": "Soil_Gravel_Sand",
+          "biomes": [
+            "Savannah_Plains",
+            "Savannah_Boab",
+            "Desert_Oasis",
+            "Desert_Springs",
+            "Desert_Rock",
+            "Savannah_Forest"
+          ]
+        },
+        {
+          "id": "Soil_Gravel_Sand_Red",
+          "biomes": [
+            "Desert_Red"
+          ]
+        },
+        {
+          "id": "Soil_Gravel_Sand_Red",
+          "biomes": [
+            "Desert_Red"
+          ]
+        },
+        {
+          "id": "Soil_Gravel_Sand_Red",
+          "biomes": [
+            "Desert_Red"
+          ]
+        },
+        {
+          "id": "Soil_Dirt_Dry",
+          "biomes": [
+            "arid"
+          ]
+        },
+        {
+          "id": "Soil_Dirt_Dry",
+          "biomes": [
+            "arid"
+          ]
+        },
+        {
+          "id": "Rock_Sandstone",
+          "biomes": [
+            "arid"
+          ]
+        }
+      ],
+      "groundDensity": 100,
+      "outlineDensity": 100
+    }
+  },
+  "seatBlocks": {
+    "Furniture_Village_Chair": 1,
+    "Furniture_Tavern_Chair": 1,
+    "Furniture_Tavern_Stool": 1,
+    "Furniture_Faun_Stool": 1,
+    "Orbis_Tavern_Armchair": 1,
+    "Orbis_Tavern_Armchair_Brown": 1,
+    "Orbis_Tavern_Armchair_Emerald": 1,
+    "Orbis_Tavern_Settle": 2,
+    "Orbis_Tavern_Settle_Brown": 2,
+    "Orbis_Tavern_Settle_Emerald": 2,
+    "Furniture_Tavern_Bench": 2
+  },
+  "swaps": {
+    "climates": {
+      "cold": [
+        "Plains_Frozen",
+        "Plains_Frozen_Frost",
+        "Plains_Tundra",
+        "Plains_Shire",
+        "Forest_Cedar",
+        "Forest_Cedar_Mixed",
+        "Forest_Fir",
+        "Forest_Frozen",
+        "Forest_Frozen_Light",
+        "Forest_Redwood",
+        "Forest_Tundra"
+      ],
+      "arid": [
+        "Savannah_Plains",
+        "Savannah_Boab",
+        "Desert_Oasis",
+        "Desert_Red",
+        "Desert_Rock",
+        "Desert_Springs",
+        "Savannah_Forest"
+      ],
+      "temperate": [
+        "Plains_Birch",
+        "Plains_Gorge",
+        "Plains_Smooth",
+        "Plains_Spawn",
+        "Plains_Tallgrass",
+        "Plains_Temple",
+        "River_Plains_Birch",
+        "River_Plains_Gorge",
+        "River_Plains_Smooth",
+        "River_Plains_Spawn",
+        "River_Plains_Tallgrass",
+        "River_Plains_Tallsgrass",
+        "River_Plains_Temple",
+        "Forest_Aspen",
+        "Forest_Azure",
+        "Forest_Birch",
+        "Forest_Flower"
+      ]
+    },
+    "roofs": {
+      "from": "Wood_Hardwood_Roof",
+      "to": [
+        "Wood_Hardwood_Roof",
+        {
+          "id": "Wood_Darkwood_Roof",
+          "biomes": [
+            "cold",
+            "temperate"
+          ]
+        },
+        {
+          "id": "Wood_Softwood_Roof",
+          "biomes": [
+            "cold",
+            "temperate"
+          ]
+        },
+        {
+          "id": "Wood_Redwood_Roof",
+          "biomes": [
+            "temperate"
+          ]
+        },
+        {
+          "id": "Wood_Lightwood_Roof",
+          "biomes": [
+            "temperate",
+            "arid"
+          ]
+        },
+        {
+          "id": "Rock_Slate_Cobble_Roof",
+          "biomes": [
+            "cold",
+            "temperate"
+          ]
+        },
+        {
+          "id": "Rock_Sandstone_Cobble_Roof",
+          "biomes": [
+            "arid"
+          ]
+        },
+        {
+          "id": "Rock_Lime_Cobble_Roof",
+          "biomes": [
+            "arid",
+            "temperate"
+          ]
+        }
+      ]
+    },
+    "beams": {
+      "from": "Wood_Ash_Trunk",
+      "to": [
+        "Wood_Ash_Trunk",
+        {
+          "id": "Wood_Oak_Trunk",
+          "biomes": [
+            "temperate"
+          ]
+        },
+        {
+          "id": "Wood_Birch_Trunk",
+          "biomes": [
+            "temperate"
+          ]
+        },
+        {
+          "id": "Wood_Beech_Trunk",
+          "biomes": [
+            "temperate"
+          ]
+        },
+        {
+          "id": "Wood_Maple_Trunk",
+          "biomes": [
+            "temperate"
+          ]
+        },
+        {
+          "id": "Wood_Aspen_Trunk",
+          "biomes": [
+            "temperate",
+            "cold"
+          ]
+        },
+        {
+          "id": "Wood_Fir_Trunk",
+          "biomes": [
+            "cold"
+          ]
+        },
+        {
+          "id": "Wood_Cedar_Trunk",
+          "biomes": [
+            "cold"
+          ]
+        },
+        {
+          "id": "Wood_Dry_Trunk",
+          "biomes": [
+            "arid"
+          ]
+        },
+        {
+          "id": "Wood_Palo_Trunk",
+          "biomes": [
+            "arid"
+          ]
+        }
+      ]
+    },
+    "crops": {
+      "from": "Plant_Crop_Corn_Block_Eternal",
+      "to": [
+        {
+          "id": "Plant_Crop_Corn_Block_Eternal",
+          "biomes": [
+            "temperate"
+          ]
+        },
+        {
+          "id": "Plant_Crop_Chilli_Block_Eternal",
+          "biomes": [
+            "arid"
+          ]
+        },
+        {
+          "id": "Plant_Crop_Tomato_Block_Eternal",
+          "biomes": [
+            "arid"
+          ]
+        },
+        {
+          "id": "Plant_Crop_Turnip_Block_Eternal",
+          "biomes": [
+            "cold"
+          ]
+        },
+        {
+          "id": "Plant_Crop_Cauliflower_Block_Eternal",
+          "biomes": [
+            "cold"
+          ]
+        }
+      ]
+    },
+    "textiles": {
+      "accords": [
+        {
+          "curtain": "Orange",
+          "rug": "Red"
+        },
+        {
+          "curtain": "Blue",
+          "rug": "Red",
+          "biomes": [
+            "cold",
+            "temperate"
+          ]
+        },
+        {
+          "curtain": "White",
+          "rug": "Red"
+        },
+        {
+          "curtain": "White",
+          "rug": "Blue",
+          "biomes": [
+            "cold",
+            "temperate"
+          ]
+        },
+        {
+          "curtain": "Green",
+          "rug": "Orange",
+          "biomes": [
+            "temperate"
+          ]
+        },
+        {
+          "curtain": "Yellow",
+          "rug": "Blue",
+          "biomes": [
+            "temperate",
+            "arid"
+          ]
+        },
+        {
+          "curtain": "Red",
+          "rug": "Orange"
+        }
+      ]
+    },
+    "awnings": {
+      "colours": [
+        "Red",
+        "Blue",
+        "Orange",
+        "Yellow",
+        "DarkGreen"
+      ]
+    },
+    "paintings": {
+      "sets": [
+        {
+          "name": "paintings",
+          "ids": [
+            "Orbis_Tavern_Painting_Balloon",
+            "Orbis_Tavern_Painting_Bear",
+            "Orbis_Tavern_Painting_Dragon",
+            "Orbis_Tavern_Painting_Feran",
+            "Orbis_Tavern_Painting_Fish",
+            "Orbis_Tavern_Painting_Fox",
+            "Orbis_Tavern_Painting_Goblin",
+            "Orbis_Tavern_Painting_Horse",
+            "Orbis_Tavern_Painting_Kweebec",
+            "Orbis_Tavern_Painting_Lighthouse",
+            "Orbis_Tavern_Painting_Owl",
+            "Orbis_Tavern_Painting_Sheep",
+            "Orbis_Tavern_Painting_Stag",
+            "Orbis_Tavern_Painting_Still_Life",
+            "Orbis_Tavern_Painting_Whale",
+            "Orbis_Tavern_Painting_Wolf"
+          ]
+        },
+        {"name": "trophies_2x2", "trophies": "Painting_2x2"},
+        {"name": "trophies_1x1", "trophies": "Painting"}
+      ]
+    },
+    "cargo": [
+      {
+        "prefab": "Village/House_Medium/House_Medium_001.prefab.json",
+        "cells": [[-10, 1, 4], [-10, 1, 5], [-9, 1, 4], [-9, 1, 5]],
+        "candidates": [
+          "Furniture_Village_Crate",
+          "Plant_Hay_Bundle",
+          "Halloween_Basket_Straw",
+          "Halloween_Basket_Pumpkin"
+        ],
+        "stack": {"on": ["Plant_Hay_Bundle"], "ids": ["Plant_Hay_Bundle"], "chance": 0.4}
+      },
+      {
+        "prefab": "Village/House_Medium/House_Medium_002.prefab.json",
+        "cells": [[10, 1, 4], [10, 1, 5], [9, 1, 4], [9, 1, 5]],
+        "candidates": [
+          "Furniture_Village_Crate",
+          "Plant_Hay_Bundle",
+          "Halloween_Basket_Straw",
+          "Halloween_Basket_Pumpkin"
+        ],
+        "stack": {"on": ["Plant_Hay_Bundle"], "ids": ["Plant_Hay_Bundle"], "chance": 0.4}
+      }
+    ]
+  },
+  "trees": {
+    "density": 2,
+    "max": 10,
+    "groups": [
+      {
+        "biomes": [
+          "Plains_Birch",
+          "Plains_Tallgrass",
+          "River_Plains_Birch",
+          "River_Plains_Tallgrass",
+          "River_Plains_Tallsgrass",
+          "Forest_Aspen",
+          "Forest_Birch"
+        ],
+        "prefabs": [
+          "Trees/Birch/Stage_1/Birch_Stage1_001.prefab.json",
+          "Trees/Birch/Stage_1/Birch_Stage1_002.prefab.json",
+          "Trees/Birch/Stage_1/Birch_Stage1_003.prefab.json",
+          "Trees/Birch/Stage_1/Birch_Stage1_006.prefab.json",
+          "Trees/Birch/Stage_1/Birch_Stage1_008.prefab.json",
+          "Trees/Birch/Stage_0/Birch_Stage0_001.prefab.json",
+          "Trees/Birch/Stage_0/Birch_Stage0_002.prefab.json"
+        ]
+      },
+      {
+        "biomes": [
+          "Plains_Gorge",
+          "Plains_Smooth",
+          "Plains_Spawn",
+          "Plains_Temple",
+          "River_Plains_Gorge",
+          "River_Plains_Smooth",
+          "River_Plains_Spawn",
+          "River_Plains_Temple",
+          "Forest_Flower"
+        ],
+        "prefabs": [
+          "Trees/Oak/Stage_1/Oak_Stage1_001.prefab.json",
+          "Trees/Oak/Stage_1/Oak_Stage1_002.prefab.json",
+          "Trees/Oak/Stage_1/Oak_Stage1_003.prefab.json",
+          "Trees/Oak/Stage_1/Oak_Stage1_005.prefab.json",
+          "Trees/Oak/Stage_1/Oak_Stage1_006.prefab.json",
+          "Trees/Oak/Stage_1/Oak_Stage1_008.prefab.json",
+          "Trees/Oak/Stage_1/Oak_Stage1_011.prefab.json",
+          "Trees/Oak/Stage_0/Oak_Stage0_001.prefab.json",
+          "Trees/Oak/Stage_0/Oak_Stage0_003.prefab.json",
+          "Trees/Oak/Stage_0/Oak_Stage0_005.prefab.json"
+        ]
+      },
+      {
+        "biomes": [
+          "Plains_Shire",
+          "Plains_Frozen",
+          "Plains_Frozen_Frost",
+          "Plains_Tundra",
+          "Forest_Fir",
+          "Forest_Frozen",
+          "Forest_Frozen_Light"
+        ],
+        "prefabs": [
+          "Trees/Fir/Stage_1/Fir_Stage1_001.prefab.json",
+          "Trees/Fir/Stage_1/Fir_Stage1_002.prefab.json",
+          "Trees/Fir/Stage_1/Fir_Stage1_003.prefab.json",
+          "Trees/Fir/Stage_1/Fir_Stage1_006.prefab.json",
+          "Trees/Fir/Stage_1/Fir_Stage1_009.prefab.json",
+          "Trees/Fir/Stage_1/Fir_Stage1_010.prefab.json",
+          "Trees/Fir/Stage_0/Trees_Fir_Stage_0_001.prefab.json",
+          "Trees/Fir/Stage_0/Trees_Fir_Stage_0_002.prefab.json",
+          "Trees/Fir/Stage_0/Trees_Fir_Stage_0_003.prefab.json"
+        ]
+      },
+      {
+        "biomes": [
+          "Savannah_Plains",
+          "Savannah_Boab",
+          "Desert_Rock",
+          "Desert_Red",
+          "Savannah_Forest"
+        ],
+        "prefabs": [
+          "Trees/Dry/Stage_0/Dry_Stage0_001.prefab.json",
+          "Trees/Dry/Stage_0/Dry_Stage0_002.prefab.json",
+          "Trees/Dry/Stage_0/Dry_Stage0_003.prefab.json",
+          "Trees/Dry/Stage_0/Dry_Stage0_004.prefab.json",
+          "Trees/Dry/Stage_1/Dry_Stage1_001.prefab.json",
+          "Trees/Dry/Stage_1/Dry_Stage1_002.prefab.json"
+        ]
+      },
+      {
+        "biomes": [
+          "Desert_Oasis",
+          "Desert_Springs"
+        ],
+        "prefabs": [
+          "Trees/Palm/Stage_1/Palm_Stage1_004.prefab.json",
+          "Trees/Palm/Stage_1/Palm_Stage1_005.prefab.json",
+          "Trees/Palm/Stage_1/Palm_Stage1_006.prefab.json"
+        ]
+      },
+      {
+        "biomes": [
+          "Forest_Azure"
+        ],
+        "prefabs": [
+          "Trees/Azure/Stage_1/Azure_Stage1_001.prefab.json",
+          "Trees/Azure/Stage_0/Azure_Stage0_001.prefab.json"
+        ]
+      },
+      {
+        "biomes": [
+          "Forest_Cedar",
+          "Forest_Cedar_Mixed"
+        ],
+        "prefabs": [
+          "Trees/Cedar/Stage_1/Cedar_Stage1_001.prefab.json",
+          "Trees/Cedar/Stage_1/Cedar_Stage1_002.prefab.json",
+          "Trees/Cedar/Stage_0/Cedar_Stage0_001.prefab.json",
+          "Trees/Cedar/Stage_0/Cedar_Stage0_002.prefab.json"
+        ]
+      },
+      {
+        "biomes": [
+          "Forest_Redwood",
+          "Forest_Tundra"
+        ],
+        "prefabs": [
+          "Trees/Redwood/Stage_1/Redwood_Stage1_001.prefab.json",
+          "Trees/Redwood/Stage_0/Redwood_Stage0_001.prefab.json"
+        ]
+      }
+    ]
+  }
+}

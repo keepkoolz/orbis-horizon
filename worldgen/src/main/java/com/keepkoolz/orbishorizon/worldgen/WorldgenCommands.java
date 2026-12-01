@@ -19,6 +19,8 @@ import java.util.List;
 
 /** The station sub-commands of the generation: /orbishorizon station worldgen and planned (ops). */
 final class WorldgenCommands {
+    private static final com.hypixel.hytale.logger.HytaleLogger LOGGER = com.hypixel.hytale.logger.HytaleLogger.forEnclosingClass();
+
     private WorldgenCommands() {
     }
 
@@ -28,43 +30,212 @@ final class WorldgenCommands {
     }
 
     /**
-     * /orbishorizon station planned: teleports the operator above the nearest generated station that is not built (planned or
-     * abandoned) and gives its kind, state and distance.
+     * What /orbishorizon station planned looks for: any entry, or only the villages, the hamlets, the trapper cabins, the witch houses,
+     * the lone balloon stations or the sea stations.
+     */
+    enum Target {
+        ANY(null), VILLAGE("village"), HAMLET("hamlet"), CABIN("cabin"), WITCH("witch"), BALLOON("balloon"), BOAT("boat");
+
+        final String word;
+
+        Target(String word) {
+            this.word = word;
+        }
+
+        /** The target the argument names (absent, blank, none or any give ANY), or null when it is not a known type. */
+        static Target of(String arg) {
+            String a = arg == null ? "" : arg.trim().toLowerCase(java.util.Locale.ROOT);
+            if (a.isEmpty() || a.equals("none") || a.equals("any")) {
+                return ANY;
+            }
+            for (Target t : values()) {
+                if (a.equals(t.word)) {
+                    return t;
+                }
+            }
+            return null;
+        }
+    }
+
+    /**
+     * /orbishorizon station planned [village|hamlet|cabin|witch|balloon|boat]: teleports the operator above the nearest generated station,
+     * village, hamlet, cabin or witch house that is not built (planned or abandoned), of the given type only when one is given, and gives its kind,
+     * state and distance, and for a settlement the biome of its site.
+     * The form without argument is this command, the form with a type is the usage variant {@link PlannedOfType}.
      */
     static final class Planned extends AbstractPlayerCommand {
         Planned() {
             super("planned", WorldgenTexts.cmd("station.planned.desc"));
             setPermissionGroups(HytalePermissionsProvider.GROUP_ADMIN);
+            addUsageVariant(new PlannedOfType());
         }
 
         @Override
         protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
-            if (!WorldgenSettings.enabled()) {
-                ctx.sendMessage(WorldgenTexts.t("transit.cmd.plannedWorldgenOff"));
-                return;
-            }
-            org.joml.Vector3d pos = posOf(store, ref);
-            GeneratedStations.Entry e = pos == null ? null
-                    : nearestUnbuilt(GeneratedStations.get().entries(world.getName()), pos.x, pos.z);
-            if (e == null) {
-                ctx.sendMessage(WorldgenTexts.t("transit.cmd.plannedNone"));
-                return;
-            }
-            TerrainProbe probe = WorldgenApi.terrain().probeOf(world);
-            double y = probe != null ? Math.max(probe.height(e.x, e.z), Terrain.SEA_LEVEL) + 3 : pos.y;
-            long dist = Math.round(Math.hypot(e.x - pos.x, e.z - pos.z));
-            String kind = StationKinds.BOAT.equals(e.kind) ? "boat" : "balloon";
-            WorldgenApi.stations().teleport(ctx, ref, world, new org.joml.Vector3d(e.x + 0.5, y, e.z + 0.5),
-                    WorldgenTexts.t("transit.cmd.plannedDone." + kind).param("state", WorldgenTexts.t("transit.cmd.state." + e.state.name().toLowerCase(java.util.Locale.ROOT))).param("distance", dist)
-                            .param("x", e.x).param("z", e.z), "(" + e.x + ", " + e.z + ")");
+            teleportToPlanned(ctx, store, ref, world, Target.ANY);
         }
+    }
+
+    /** /orbishorizon station planned village|hamlet|cabin|witch|balloon|boat: the nearest unbuilt entry of that type. */
+    static final class PlannedOfType extends AbstractPlayerCommand {
+        private final RequiredArg<String> type = withRequiredArg("type", WorldgenTexts.cmd("station.planned.type"), ArgTypes.STRING);
+
+        PlannedOfType() {
+            super(WorldgenTexts.cmd("station.planned.typed.desc"));
+            setPermissionGroups(HytalePermissionsProvider.GROUP_ADMIN);
+        }
+
+        @Override
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+            Target target = Target.of(type.get(ctx));
+            if (target == null) {
+                ctx.sendMessage(WorldgenTexts.t("transit.cmd.plannedUsage"));
+                return;
+            }
+            teleportToPlanned(ctx, store, ref, world, target);
+        }
+    }
+
+    private static void teleportToPlanned(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, World world, Target target) {
+        if (!WorldgenSettings.enabled()) {
+            ctx.sendMessage(WorldgenTexts.t("transit.cmd.plannedWorldgenOff"));
+            return;
+        }
+        org.joml.Vector3d pos = posOf(store, ref);
+        TerrainProbe probe = WorldgenApi.terrain().probeOf(world);
+        java.util.function.Predicate<GeneratedVillages.Entry> witch = entry -> isWitchHouse(entry, probe);
+        GeneratedStations.Entry e = pos == null ? null
+                : nearestUnbuilt(GeneratedStations.get().entries(world.getName()), pos.x, pos.z, target);
+        GeneratedVillages.Entry v = pos == null ? null
+                : nearestUnbuiltVillage(GeneratedVillages.get().entries(world.getName()), pos.x, pos.z, target, witch);
+        if (e == null && v == null) {
+            ctx.sendMessage(WorldgenTexts.t(target == Target.ANY ? "transit.cmd.plannedNone" : "transit.cmd.plannedNone." + target.word));
+            return;
+        }
+        int x;
+        int z;
+        String kind;
+        String stateKey;
+        String biome = null;
+        if (v != null && (e == null || distance(v.sites.get(v.active), pos) < Math.hypot(e.x - pos.x, e.z - pos.z))) {
+            x = v.sites.get(v.active)[0];
+            z = v.sites.get(v.active)[1];
+            kind = kindWord(v.kind);
+            stateKey = villageStateKey(v.state, v.reason);
+            biome = v.biome;
+        } else {
+            x = e.x;
+            z = e.z;
+            kind = StationKinds.BOAT.equals(e.kind) ? "boat" : "balloon";
+            stateKey = stateKey(kind) + e.state.name().toLowerCase(java.util.Locale.ROOT);
+        }
+        double y = probe != null ? Math.max(probe.height(x, z), Terrain.SEA_LEVEL) + 3 : pos.y;
+        long dist = Math.round(Math.hypot(x - pos.x, z - pos.z));
+        if ("cabin".equals(kind) && witch.test(v)) {
+            kind = "witch";
+        }
+        var done = WorldgenTexts.t("transit.cmd.plannedDone." + kind).param("state", WorldgenTexts.t(stateKey)).param("distance", dist)
+                .param("x", x).param("z", z);
+        if (!"balloon".equals(kind) && !"boat".equals(kind)) {
+            // the biome is the game identifier of the biome, the same in every language
+            done = biome != null ? done.param("biome", biome) : done.param("biome", WorldgenTexts.t("transit.cmd.biomeUnknown"));
+        }
+        WorldgenApi.stations().teleport(ctx, ref, world, new org.joml.Vector3d(x + 0.5, y, z + 0.5), done, "(" + x + ", " + z + ")");
+    }
+
+    /** True when the planned dwelling of a cabin entry is a witch house (see {@link GenerationListener#isWitchHouse}). */
+    private static boolean isWitchHouse(GeneratedVillages.Entry e, TerrainProbe probe) {
+        try {
+            VillageAssets.Loaded assets = VillageAssets.current();
+            return probe != null && assets != null && GenerationListener.isWitchHouse(e, probe, assets.catalog());
+        } catch (RuntimeException ex) {
+            return false;
+        }
+    }
+
+    /** The word of a settlement kind in the text keys of planned: village, hamlet or cabin. */
+    static String kindWord(GeneratedVillages.Kind kind) {
+        return kind.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * The key prefix of the state texts: village and hamlet are masculine in French, the stations are feminine. The cabin and witch house messages give
+     * their state after the masculine word for state, so it takes the masculine texts too.
+     */
+    static String stateKey(String kind) {
+        return "village".equals(kind) || "hamlet".equals(kind) || "cabin".equals(kind) || "witch".equals(kind) ? "transit.cmd.stateMasculine." : "transit.cmd.state.";
+    }
+
+    /**
+     * The text key of the state of a village or hamlet: the abandoned ones give their reason when it has a text of its own
+     * (old terrain, ground refused, sections unloaded, build error), else the plain state.
+     */
+    static String villageStateKey(GeneratedVillages.State state, GeneratedVillages.Reason reason) {
+        String base = "transit.cmd.stateMasculine.";
+        String why = state == GeneratedVillages.State.ABANDONED ? GeneratedVillages.reasonKey(reason) : null;
+        return base + state.name().toLowerCase(java.util.Locale.ROOT) + (why == null ? "" : "." + why);
+    }
+
+    private static double distance(int[] site, org.joml.Vector3d pos) {
+        return Math.hypot(site[0] - pos.x, site[1] - pos.z);
+    }
+
+    /** Nearest village or hamlet still planned or abandoned, horizontally, on its active site, or null. */
+    static GeneratedVillages.Entry nearestUnbuiltVillage(List<GeneratedVillages.Entry> entries, double x, double z) {
+        return nearestUnbuiltVillage(entries, x, z, Target.ANY);
+    }
+
+    /** Same as the five-argument nearestUnbuiltVillage, with no cabin entry taken for a witch house. */
+    static GeneratedVillages.Entry nearestUnbuiltVillage(List<GeneratedVillages.Entry> entries, double x, double z, Target target) {
+        return nearestUnbuiltVillage(entries, x, z, target, entry -> false);
+    }
+
+    /**
+     * Same as the three-argument nearestUnbuiltVillage, of the target's kind only (none for a station target). A cabin entry is a witch
+     * house when isWitch says so: the cabin target keeps the others, the witch target keeps those.
+     */
+    static GeneratedVillages.Entry nearestUnbuiltVillage(List<GeneratedVillages.Entry> entries, double x, double z, Target target,
+            java.util.function.Predicate<GeneratedVillages.Entry> isWitch) {
+        GeneratedVillages.Entry best = null;
+        double bestD = Double.MAX_VALUE;
+        for (GeneratedVillages.Entry v : entries) {
+            if (target == Target.BALLOON || target == Target.BOAT
+                    || target == Target.VILLAGE && v.kind != GeneratedVillages.Kind.VILLAGE
+                    || target == Target.HAMLET && v.kind != GeneratedVillages.Kind.HAMLET
+                    || (target == Target.CABIN || target == Target.WITCH) && v.kind != GeneratedVillages.Kind.CABIN) {
+                continue;
+            }
+            if (v.state != GeneratedVillages.State.PLANNED && v.state != GeneratedVillages.State.ABANDONED) {
+                continue;
+            }
+            if ((target == Target.CABIN || target == Target.WITCH) && isWitch.test(v) != (target == Target.WITCH)) {
+                continue;
+            }
+            int[] s = v.sites.get(v.active);
+            double d = (s[0] - x) * (s[0] - x) + (s[1] - z) * (s[1] - z);
+            if (d < bestD) {
+                bestD = d;
+                best = v;
+            }
+        }
+        return best;
     }
 
     /** Nearest generated entry still planned or abandoned, horizontally, or null. */
     static GeneratedStations.Entry nearestUnbuilt(List<GeneratedStations.Entry> entries, double x, double z) {
+        return nearestUnbuilt(entries, x, z, Target.ANY);
+    }
+
+    /** Same as the three-argument nearestUnbuilt, of the target's kind only (none for a village or hamlet target). */
+    static GeneratedStations.Entry nearestUnbuilt(List<GeneratedStations.Entry> entries, double x, double z, Target target) {
         GeneratedStations.Entry best = null;
         double bestD = Double.MAX_VALUE;
         for (GeneratedStations.Entry e : entries) {
+            if (target == Target.VILLAGE || target == Target.HAMLET || target == Target.CABIN || target == Target.WITCH
+                    || target == Target.BALLOON && (!StationKinds.AIR.equals(e.kind) || e.village)
+                    || target == Target.BOAT && !StationKinds.BOAT.equals(e.kind)) {
+                continue;
+            }
             if (e.state != GeneratedStations.State.PLANNED && e.state != GeneratedStations.State.ABANDONED) {
                 continue;
             }
@@ -75,6 +246,80 @@ final class WorldgenCommands {
             }
         }
         return best;
+    }
+
+    /**
+     * /orbishorizon station forcevillage [village|hamlet|cabin|witch]: plans and builds a village (or a hamlet, a trapper cabin, a witch
+     * house) centred on the block column of the operator, whatever its distance from the other settlements, stations and cabins. The
+     * site must still be allowed ground (a dwelling: flat enough, in any biome).
+     * The form without argument plans a village, the form with a type is the usage variant {@link ForceVillageOfType}.
+     */
+    static final class ForceVillage extends AbstractPlayerCommand {
+        ForceVillage() {
+            super("forcevillage", WorldgenTexts.cmd("station.forcevillage.desc"));
+            setPermissionGroups(HytalePermissionsProvider.GROUP_ADMIN);
+            addUsageVariant(new ForceVillageOfType());
+        }
+
+        @Override
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+            force(ctx, store, ref, player, world, GenerationListener.Forcing.VILLAGE);
+        }
+    }
+
+    /** /orbishorizon station forcevillage village|hamlet|cabin|witch: what to plan on the block column of the operator. */
+    static final class ForceVillageOfType extends AbstractPlayerCommand {
+        private final RequiredArg<String> type = withRequiredArg("type", WorldgenTexts.cmd("station.forcevillage.type"), ArgTypes.STRING);
+
+        ForceVillageOfType() {
+            super(WorldgenTexts.cmd("station.forcevillage.typed.desc"));
+            setPermissionGroups(HytalePermissionsProvider.GROUP_ADMIN);
+        }
+
+        @Override
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+            GenerationListener.Forcing what = forcing(type.get(ctx));
+            if (what == null) {
+                ctx.sendMessage(WorldgenTexts.t("transit.cmd.forceUsage"));
+                return;
+            }
+            force(ctx, store, ref, player, world, what);
+        }
+    }
+
+    /** The kind the argument of forcevillage names (village, hamlet, cabin or witch, any case), or null. */
+    static GenerationListener.Forcing forcing(String arg) {
+        return switch (arg == null ? "" : arg.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "village" -> GenerationListener.Forcing.VILLAGE;
+            case "hamlet" -> GenerationListener.Forcing.HAMLET;
+            case "cabin" -> GenerationListener.Forcing.CABIN;
+            case "witch" -> GenerationListener.Forcing.WITCH;
+            default -> null;
+        };
+    }
+
+    private static void force(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world,
+                              GenerationListener.Forcing what) {
+        try {
+            if (!WorldgenSettings.enabled()) {
+                ctx.sendMessage(WorldgenTexts.t("transit.cmd.forceWorldgenOff"));
+                return;
+            }
+            if (!WorldgenSettings.villages()) {
+                ctx.sendMessage(WorldgenTexts.t("transit.cmd.forceVillagesOff"));
+                return;
+            }
+            org.joml.Vector3d pos = posOf(store, ref);
+            if (pos == null || WorldgenApi.terrain().probeOf(world) == null || !VillageAssets.current().usable()) {
+                ctx.sendMessage(WorldgenTexts.t("transit.cmd.forceUnavailable"));
+                return;
+            }
+            GenerationListener.forceSettlementLater(world, (int) Math.floor(pos.x), (int) Math.floor(pos.z), what, player::sendMessage);
+        } catch (RuntimeException | LinkageError e) {
+            LOGGER.at(java.util.logging.Level.WARNING).withCause(e).log("Forced settlement command failed");
+            WorldgenApi.telemetry().error("worldgen", e, StationKinds.AIR, "force");
+            ctx.sendMessage(WorldgenTexts.t("transit.cmd.forceError"));
+        }
     }
 
     /** /orbishorizon station worldgen on|off|show: turns the generated stations on or off for the whole server. */

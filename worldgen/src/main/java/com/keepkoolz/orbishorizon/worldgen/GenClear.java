@@ -23,6 +23,38 @@ final class GenClear {
         return com.keepkoolz.orbishorizon.api.BuiltBlocks.removable(blockId);
     }
 
+    private static String plain(String blockId) {
+        return blockId != null && blockId.startsWith("*") ? blockId.substring(1) : blockId;
+    }
+
+    /** True for a trunk, branch or root block of a tree. */
+    static boolean isWood(String blockId) {
+        return com.keepkoolz.orbishorizon.api.BuiltBlocks.isTreeWood(blockId);
+    }
+
+    /** True for a block that grows from the ground in a tree: a trunk (any shape) or a root. */
+    static boolean isTrunk(String blockId) {
+        String n = plain(blockId);
+        return isWood(n) && (n.contains("_Trunk") || n.endsWith("_Roots"));
+    }
+
+    /** True for a leaf block of a tree. */
+    static boolean isLeaf(String blockId) {
+        String n = plain(blockId);
+        return n != null && n.startsWith("Plant_Leaves_");
+    }
+
+    /** True for a wood or leaf block of a tree. */
+    static boolean isTree(String blockId) {
+        return isWood(blockId) || isLeaf(blockId);
+    }
+
+    /** True for a removable block that lies on the ground without being a plant or a tree: pebbles, sticks, nests and webs. */
+    static boolean debris(String blockId) {
+        String n = plain(blockId);
+        return removable(n) && !isTree(n) && !n.startsWith("Plant_");
+    }
+
     /** True if the block at the position is a removable one (section not loaded: false). */
     static boolean removableAt(SectionReader reader, int x, int y, int z) {
         BlockType t = WorldgenApi.world().typeAt(reader, x, y, z);

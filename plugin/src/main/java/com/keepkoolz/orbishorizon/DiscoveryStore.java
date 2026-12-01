@@ -6,6 +6,7 @@ import org.bson.BsonDocument;
 import org.bson.BsonInt32;
 import org.bson.BsonString;
 import org.bson.BsonValue;
+import org.joml.Vector3i;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -14,8 +15,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -33,10 +36,21 @@ import java.util.logging.Level;
  */
 final class DiscoveryStore {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
 
     /** A piece of furniture found: item id and where it was examined. */
     record Entry(String itemId, int x, int y, int z, String world) {
+    }
+
+    /**
+     * A planned route in one world: the stations to take in order (departure is the first, arrival the last) and how
+     * many legs are done, from 0 to steps.size() - 1.
+     */
+    record Route(String world, List<Vector3i> steps, int done) {
+        Route {
+            steps = List.copyOf(steps);
+            done = Math.max(0, Math.min(done, steps.size() - 1));
+        }
     }
 
     /** Outcome of an add: whether the entry was new, whether it opened a family, the family whose title was just earned. */
@@ -47,6 +61,7 @@ final class DiscoveryStore {
     static final class Album {
         private final List<Entry> entries = new ArrayList<>();
         private final Set<String> titles = new LinkedHashSet<>();
+        private final Map<String, Route> routes = new LinkedHashMap<>();
 
         synchronized List<Entry> entries() {
             return List.copyOf(entries);
@@ -109,6 +124,22 @@ final class DiscoveryStore {
             return new AddResult(true, newFamily, title);
         }
 
+        /** The route kept for the world, or null. */
+        synchronized Route route(String world) {
+            return routes.get(world);
+        }
+
+        /** Keeps the route, replacing the one of its world. */
+        synchronized void setRoute(Route r) {
+            if (r != null) {
+                routes.put(r.world(), r);
+            }
+        }
+
+        synchronized void clearRoute(String world) {
+            routes.remove(world);
+        }
+
         synchronized void addTitle(String familyId) {
             titles.add(familyId);
         }
@@ -159,6 +190,20 @@ final class DiscoveryStore {
         return result;
     }
 
+    /** Writes the album of the player, with its routes, off the world thread. */
+    static void saveRoutes(UUID player) {
+        try {
+            Album album = get(player);
+            Path file = fileOf(player);
+            if (file != null) {
+                CompletableFuture.runAsync(() -> write(file, album), WRITER);
+            }
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Routes not saved");
+            Telemetry.error("discovery", e, "store", "routes");
+        }
+    }
+
     /** Drops the cached album once every write queued before this call has reached the disk. */
     static void forget(UUID player) {
         try {
@@ -196,6 +241,7 @@ final class DiscoveryStore {
             for (BsonValue v : doc.getArray("titles")) {
                 album.addTitle(v.asString().getValue());
             }
+            readRoutes(doc, album);
             return album;
         } catch (IOException | RuntimeException e) {
             LOGGER.at(Level.SEVERE).withCause(e).log("Discovery album unreadable: %s", file);
@@ -209,11 +255,45 @@ final class DiscoveryStore {
         }
     }
 
+    /** Reads the routes of a document. A missing array gives none, a malformed entry is skipped. */
+    private static void readRoutes(BsonDocument doc, Album album) {
+        try {
+            BsonValue routes = doc.get("routes");
+            if (routes == null || !routes.isArray()) {
+                return;
+            }
+            for (BsonValue v : routes.asArray()) {
+                try {
+                    BsonDocument d = v.asDocument();
+                    String world = d.getString("world").getValue();
+                    List<Vector3i> steps = new ArrayList<>();
+                    for (BsonValue p : d.getArray("steps")) {
+                        BsonArray xyz = p.asArray();
+                        if (xyz.size() != 3) {
+                            throw new IllegalArgumentException("step is not a point");
+                        }
+                        steps.add(new Vector3i(xyz.get(0).asNumber().intValue(), xyz.get(1).asNumber().intValue(),
+                                xyz.get(2).asNumber().intValue()));
+                    }
+                    if (world.isEmpty() || steps.size() < 2) {
+                        continue;
+                    }
+                    album.setRoute(new Route(world, steps, d.getNumber("done").intValue()));
+                } catch (RuntimeException e) {
+                    LOGGER.at(Level.WARNING).withCause(e).log("Route entry skipped");
+                }
+            }
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Routes unreadable");
+        }
+    }
+
     /** Writes a snapshot of the album taken under its lock (temporary file then atomic rename). */
     static void write(Path file, Album album) {
         try {
             BsonArray entries = new BsonArray();
             BsonArray titles = new BsonArray();
+            BsonArray routes = new BsonArray();
             synchronized (album) {
                 for (Entry e : album.entries) {
                     BsonDocument d = new BsonDocument();
@@ -227,11 +307,23 @@ final class DiscoveryStore {
                 for (String t : album.titles) {
                     titles.add(new BsonString(t));
                 }
+                for (Route r : album.routes.values()) {
+                    BsonArray steps = new BsonArray();
+                    for (Vector3i p : r.steps()) {
+                        steps.add(new BsonArray(List.of(new BsonInt32(p.x), new BsonInt32(p.y), new BsonInt32(p.z))));
+                    }
+                    BsonDocument d = new BsonDocument();
+                    d.put("world", new BsonString(r.world()));
+                    d.put("steps", steps);
+                    d.put("done", new BsonInt32(r.done()));
+                    routes.add(d);
+                }
             }
             BsonDocument doc = new BsonDocument();
             doc.put("version", new BsonInt32(VERSION));
             doc.put("entries", entries);
             doc.put("titles", titles);
+            doc.put("routes", routes);
             Files.createDirectories(file.getParent());
             Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
             Files.writeString(tmp, doc.toJson(), StandardCharsets.UTF_8);

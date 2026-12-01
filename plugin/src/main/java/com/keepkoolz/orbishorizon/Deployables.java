@@ -391,14 +391,47 @@ final class Deployables {
     private Deployables() {
     }
 
-    /** The type with this name, null if unknown. */
+    /** The type with this name, null if unknown. A village station type is built from the prefab path in its name. */
     static Kind get(String kind) {
         for (Kind k : ALL) {
             if (k.id.equals(kind)) {
                 return k;
             }
         }
+        if (isVillageStationKind(kind)) {
+            return villageStation(kind.substring(VILLAGE_STATION_PREFIX.length()));
+        }
         return null;
+    }
+
+    /** Prefix of the type name of a village station: the prefab path (relative to Server/Prefabs/) follows it. */
+    static final String VILLAGE_STATION_PREFIX = "village_station:";
+
+    /** Technical blocks of the village generation, left out of the shape of a village station. */
+    static final java.util.Set<String> VILLAGE_MARKERS = java.util.Set.of("Orbis_Village_Anchor", "Orbis_Village_Npc_Spawn_Point",
+            "Orbis_Village_Npc_Barkeeper", "Orbis_Village_Npc_Waiter", "Orbis_Village_Npc_Pilot", "Orbis_Village_Npc_Shopkeeper",
+            "Orbis_Village_Npc_Baker", "Orbis_Village_Npc_Guest", "Orbis_Village_Npc_Trapper", "Orbis_Village_Npc_Farmer", "Orbis_Village_Npc_Witch");
+
+    private static final java.util.Map<String, Kind> VILLAGE_STATIONS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static boolean isVillageStationKind(String kind) {
+        return kind != null && kind.startsWith(VILLAGE_STATION_PREFIX) && kind.length() > VILLAGE_STATION_PREFIX.length();
+    }
+
+    /** Whether the type is a balloon station: the one of the mod or a village one. */
+    static boolean isStationKind(String kind) {
+        return STATION_KIND.equals(kind) || isVillageStationKind(kind);
+    }
+
+    /**
+     * Type of a village station, whose whole prefab is the given one: locked like the balloon station, with a Rock_Basalt block as
+     * anchor (the last one of the prefab when there are several: the anchor only checks that the structure is still in place, the
+     * geometry comes from the quay and master cells given at registration) and no forbidden volume besides the cells of the prefab.
+     * The same instance for the same prefab.
+     */
+    static Kind villageStation(String prefabPath) {
+        return VILLAGE_STATIONS.computeIfAbsent(prefabPath, p -> new Kind(VILLAGE_STATION_PREFIX + p, p, "Rock_Basalt", false,
+                new int[] {1, 1, 1}, new int[] {0, 0, 0}, "lock.station.break", "lock.station.place"));
     }
 
     /** The type whose prefab is this path (relative to Server/Prefabs/), null if none (crate deployment). */
@@ -723,6 +756,16 @@ final class Deployables {
                     s = shape;
                     if (s == null) {
                         s = StructureShape.load(prefabPath, anchorBlock, requireBurner, anchorAt).withLegacyCells(legacy);
+                        if (isVillageStationKind(id)) {
+                            // The technical markers of the village are turned into air after the paste: not blocks of the structure.
+                            List<StructureShape.Cell> kept = new java.util.ArrayList<>();
+                            for (StructureShape.Cell c : s.cells()) {
+                                if (!VILLAGE_MARKERS.contains(c.baseName())) {
+                                    kept.add(c);
+                                }
+                            }
+                            s = s.withCells(kept);
+                        }
                         shape = s;
                     }
                 }

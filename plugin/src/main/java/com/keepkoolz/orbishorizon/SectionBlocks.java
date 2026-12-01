@@ -7,6 +7,7 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.accessor.SectionReader;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockComponentSection;
@@ -49,6 +50,43 @@ final class SectionBlocks {
             return false;
         }
         return setAt(store, x, y, z, id, type, 0, 0, settings);
+    }
+
+    /** Sets a block by name with a rotation index (filler 0). False if the name or the index is unknown or the section is not loaded. */
+    static boolean setAt(ChunkStore store, int x, int y, int z, String blockKey, int rotationIndex, int settings) {
+        if (rotationIndex < 0 || rotationIndex >= RotationTuple.VALUES.length) {
+            return false;
+        }
+        int id = BlockType.getAssetMap().getIndex(blockKey);
+        if (id < 0) {
+            return false;
+        }
+        BlockType type = BlockType.getAssetMap().getAsset(id);
+        if (type == null) {
+            return false;
+        }
+        return setAt(store, x, y, z, id, type, rotationIndex, 0, settings);
+    }
+
+    /**
+     * Sets a block by name, the section found through the reader (a section it already saw is found without the lock of the chunk map).
+     * False when the name is unknown or the section is not loaded.
+     */
+    static boolean setAt(SectionReader reader, ChunkStore store, int x, int y, int z, String blockKey, int settings) {
+        int id = BlockType.getAssetMap().getIndex(blockKey);
+        if (id < 0) {
+            return false;
+        }
+        BlockType type = BlockType.getAssetMap().getAsset(id);
+        if (type == null) {
+            return false;
+        }
+        Ref<ChunkStore> ref = reader.sectionAt(x, y, z);
+        if (ref == null || !ref.isValid()) {
+            return false;
+        }
+        BlockOperations.setBlock(store, ref, x, y, z, id, type, 0, 0, settings);
+        return true;
     }
 
     /**

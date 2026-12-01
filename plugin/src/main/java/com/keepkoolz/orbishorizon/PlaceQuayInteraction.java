@@ -45,8 +45,8 @@ import java.util.logging.Level;
  * then joins the network and the name window opens.
  *
  * Order: kind and model, station, placement, refusal (owner, quay already placed, distance to the master), room test (balloon pad:
- * the free volume of the station, vegetation cleared; pier end: water at its end, the basin dug in the corridor (PierDredge), the corridor
- * in water or air, the shuttle berth;
+ * the free volume of the station, vegetation cleared; pier end: water at its end, the basin dug in front of it (PierDredge), the
+ * skiff berth;
  * whole station: the room test of a station), paste with the biome materials, registry inscription (owner = the
  * player), quay set in the network, name window. Any refusal sets the Failed state, so the Next (ModifyInventory, the plan) is
  * skipped.
@@ -225,26 +225,6 @@ public class PlaceQuayInteraction extends SimpleInstantInteraction {
             }
         }
         return new Volume(null, null, vegetation);
-    }
-
-    /**
-     * First cell of the corridor of the shuttle (StationGeometry.inBoatCorridor) that is neither water nor air, null when the corridor
-     * is clear. Pure: state reads one cell as 0 empty, 1 water, 2 anything else.
-     */
-    static Vector3i corridorFault(Vector3i pierEnd, Rotation rotation, int surfaceY, DeployPlacement.CellState state) {
-        for (int lz = 1; lz <= 20; lz++) {
-            for (int lx = -8; lx <= 8; lx++) {
-                Vector3i flat = rotation.rotateYaw(new Vector3i(lx, 0, lz), new Vector3i());
-                for (int y = surfaceY - 1; y <= surfaceY + 8; y++) {
-                    int x = pierEnd.x + flat.x;
-                    int z = pierEnd.z + flat.z;
-                    if (state.at(x, y, z) == 2) {
-                        return new Vector3i(x, y, z);
-                    }
-                }
-            }
-        }
-        return null;
     }
 
     // ------------------------------------------------------------------ interaction
@@ -493,16 +473,6 @@ public class PlaceQuayInteraction extends SimpleInstantInteraction {
             if (cells != null) {
                 return Room.refused(cells);
             }
-            Vector3i blocked = corridorFault(quay, rotation, surfaceY, DeployPlacement.withWater(DeployPlacement.worldState(world), dig));
-            if (blocked != null) {
-                return Room.refused(corridorRefusal(world, quay, blocked, null));
-            }
-            // The shuttle moored at the future berth must be able to reach open water.
-            TransitNetwork.Station future = new TransitNetwork.Station("", world.getName(), new Vector3i(quay), Rotation.None, null, null,
-                    new ArrayList<>(), Deployables.BOAT_STATION_KIND, false, true, new Vector3i(quay), 0f, new Vector3i(quay), rotation);
-            if (!BoatBerth.hasOpenWaterExit(world, future, dig)) {
-                return Room.refused(Refusal.of("transit.deploy.boatNoOpenWater"));
-            }
             Refusal berth = full ? null : StationPlacement.berthRefusal(world, StationGeometry.berthOrigin(quay, rotation),
                     StationGeometry.berthRotation(rotation, false), quay, Set.of(), dig);
             return new Room(berth, List.of(), dig, water);
@@ -527,10 +497,10 @@ public class PlaceQuayInteraction extends SimpleInstantInteraction {
 
     /** Height of the water surface cell in front of a pier end. */
     private static int surfaceY(Vector3i quay, Rotation rotation) {
-        return StationGeometry.berthOrigin(quay, rotation).y + Deployables.STEAMBOAT_PUBLIC.airship.waterlineY;
+        return StationGeometry.berthOrigin(quay, rotation).y + Deployables.STEAMBOAT_SKIFF.airship.waterlineY;
     }
 
-    /** Refusal for the block that stops the corridor of the shuttle at a cell (block null: read it from the world, "?" when unreadable). */
+    /** Refusal for the block that stops the basin of the pier at a cell (block null: read it from the world, "?" when unreadable). */
     private static Refusal corridorRefusal(World world, Vector3i quay, Vector3i blocked, String block) {
         if (block == null) {
             block = probe(new SectionReader(world.getChunkStore()), blocked.x, blocked.y, blocked.z).block();

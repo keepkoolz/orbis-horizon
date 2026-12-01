@@ -50,19 +50,33 @@ In a new world without any station, the first traveller to arrive is handed a co
 
 ### Boat stations
 
-A boat station is a station master on a shore and the end of a wooden pier. Buy a boat station contract from a boat station master, place your own station master by the water, then choose the end of the pier or a ready-made station. Pick another boat station and a small shuttle boat comes alongside the pier. Step aboard during the countdown and it sails you there along the water. In frozen seas the shuttle breaks its way through the ice. Build your own harbour around the pier, and leave the water in front of it open for the shuttle.
+A boat station is a station master on a shore and the end of a wooden pier. Buy a boat station contract from a boat station master, place your own station master by the water, then choose the end of the pier or a ready-made station. Talk to its station master to rent a skiff that waits at the pier. It vanishes 30 seconds after the last passenger steps off. Build your own harbour around the pier, and leave its berth free.
 
-### Stations in the wild
+### A living world
 
-You will not always find an empty world. As you explore new land, balloon stations appear across the land, with more of them near the portals of the Forgotten Temple, and ports rise along the sea coasts, with a partner port waiting across the water. They have their own names and belong to nobody: discover one, talk to its station master and travel.
+You will not always find an empty world. Orbis Horizon Worldgen, an optional add-on, raises one as you explore new land. It comes from the same CurseForge page as the mod, at the same version.
 
-These wild stations come from Orbis Horizon Worldgen, an optional add-on you download from the same CurseForge page as the mod and drop in your Mods folder next to it. The game lists it switched off, like Orbis Horizon itself, both when you create a world and in a world you already play: tick both in that world's mod list (for a world you already play, reopen it afterwards). Without it, the world stays quiet and you found your own stations with contracts. Operators can let players build on wild stations too, and can give contracts with a command.
+Villages and hamlets appear among the hills, with residents who go about their day. Most have a tavern or an inn, where the barkeeper pours drinks and sells hot meals. Some villages have a bakery with its striped awning, a farm suited to the local climate with a farmer at the garden and chickens on the roof, or a pilot waiting at the bar who can be hired. Trappers live in their cabins and sell raw hides, and witches keep house in the swamps and brew potions. Some houses are for sale, a sign by the door tells you so, and the others belong to villagers.
+
+Taverns are where rumours start. Ask the barkeeper for the news and you are pointed to a regular who has heard of a place worth the detour: a village, a trapper's cabin, a witch's house, or somewhere danger and treasure wait. Bring the regular one of the barkeeper's mugs and the place is drawn on your map. If you happen to carry their favourite drink, their cross falls right on the spot. Otherwise their hand hesitates, and you search the surroundings.
+
+Hostile creatures do not spawn inside the villages, so they are safe places to rest.
+
+Balloon stations still appear across the land, with more of them near the portals of the Forgotten Temple, and ports rise along the sea coasts, with a partner port waiting across the water. Some villages grow around their own station. Stations have their own names and belong to nobody: discover one, talk to its station master and travel.
+
+The game lists the add-on switched off, like Orbis Horizon itself, both when you create a world and in a world you already play: tick both in that world's mod list (for a world you already play, reopen it afterwards). Without it, the world stays quiet and you found your own stations with contracts. Administrators can let players build on wild stations too, and can give contracts with a command.
 
 Each trip, by balloon or by boat, costs a ticket paid in life essences by the traveller who picks the destination, unless the server makes tickets free. If the trip never happens, the ticket is refunded.
 
 ### The explorer's journal
 
-Some of the furniture you stumble upon cannot be built anywhere: a bed in a lost ruin, a statue in a dark temple, a lantern in a Scarak temple. Aim the explorer's journal at it and examine it. The piece goes into your album, a leather-bound book with a page per family, the story of the place and a few words on every piece you found, and you learn how to make it at the furniture bench. Families stay hidden until you find their first piece, and completing one earns you an explorer's title.
+The journal is your travel book, and its index has three parts.
+
+- Travels draws a map of the stations you know, each a red dot with its name, with ink sketches of the mountains, forests and dunes around them and a compass rose in the corner. Pick two stations and it plans the route between them.
+- Tavern news keeps the rumours you carry and those you confirmed, with who told you and how you found the place. A quill beside each one strikes out a rumour you carry or erases a memory.
+- The furniture album is a leather-bound book with a page per family.
+
+Some of the furniture you stumble upon cannot be built anywhere: a bed in a lost ruin, a statue in a dark temple, a lantern in a Scarak temple. Aim the journal at it and examine it. The piece goes into your album, with the story of the place and a few words on every piece you found, and you learn how to make it at the furniture bench. Families stay hidden until you find their first piece, and completing one earns you an explorer's title.
 
 ## Before you set off
 
@@ -73,9 +87,9 @@ Some of the furniture you stumble upon cannot be built anywhere: a bed in a lost
 - Friends standing on board when you take off travel with you, seated, and watch the sky from outside the vehicle. Passengers can leave mid-flight with a glider. Other players see you fly by.
 - Stations keep the sky above their landing pad clear.
 
-Orbis Horizon 2.3 needs Hytale 0.7. Version 1.5 is the last one for Hytale 0.6.8.
+Orbis Horizon 2.4 needs Hytale 0.7. Version 1.5 is the last one for Hytale 0.6.8.
 
-The wiki explains how to fly each vehicle, how to found your stations and the operator commands.
+The wiki explains how to fly each vehicle, how to found your stations and the administrator commands.
 
 ## Telemetry
 
@@ -90,6 +104,7 @@ The changes of each version are listed in [CHANGELOG.md](CHANGELOG.md).
 - The large hot air balloon prefab is based on [Hot Air Ballon](https://www.curseforge.com/hytale/prefabs/hot-air-ballon). It has been modified for this mod (burner, take-off chain, ladder, removed blocks). Check the reuse terms on its page before distributing the mod.
 - The airship prefab is based on [Starter Airship: The Cloudwork (V.2)](https://www.curseforge.com/hytale/prefabs/the-cloudwork). It has been modified for this mod (burners, helm used for take-off, etc.). Check the reuse terms on its page before distributing the mod.
 - The tent prefabs are based on [Desert Base Camp - Tent (Model 2)](https://www.curseforge.com/hytale/prefabs/desert-base-camp-tent-model-2) and [Desert Base Camp - Tent (Model 1)](https://www.curseforge.com/hytale/prefabs/desert-base-camp-tent). They have been modified for this mod (added, moved and removed blocks). Check the reuse terms on their pages before distributing the mod.
+- The swamp witch house prefab is based on [The Swamp Witch's House](https://www.curseforge.com/hytale/prefabs/the-swamp-witchs-house) by Predatorias. It has been modified for this mod (ground, markers, lamps), and its author gave permission to use it. Check the reuse terms on its page before distributing the mod.
 - The 3D flight model and its texture are generated from the prefab using the game's block textures. These textures, and the game assets copied or adapted for the mod, belong to Hypixel Studios.
 - The way the camp pack is drawn on your back is inspired by [True Backpack](https://github.com/SupremoSama/Hytale-TrueBackpack), published under the CC0 licence (public domain). The code was rewritten for this mod.
 

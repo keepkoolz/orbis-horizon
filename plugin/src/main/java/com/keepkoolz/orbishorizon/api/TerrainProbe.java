@@ -9,4 +9,9 @@ public interface TerrainProbe {
 
     /** Biome name, possibly with a Tile. or Custom. prefix. */
     String biome(int x, int z);
+
+    /** Id of the environment of the game at the column (Env_Zone1_Plains), empty when unknown. */
+    default String environment(int x, int z) {
+        return "";
+    }
 }

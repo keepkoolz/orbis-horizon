@@ -80,7 +80,9 @@ final class StationBuilder {
             List<Vector3i> station = WorldgenApi.kinds().cells(kind);
             List<Vector3i> balloon = boat ? null : WorldgenApi.kinds().cells(StationKinds.PUBLIC_BALLOON);
             List<Vector3i> shuttle = boat ? WorldgenApi.kinds().cells(StationKinds.SHUTTLE) : null;
-            if (!WorldgenApi.stations().prefabAvailable(kind)) {
+            LoneStation.Shape lone = boat ? null : LoneStation.shape(site.x(), site.z());
+            boolean village = lone != null && lone.village();
+            if (!village && !WorldgenApi.stations().prefabAvailable(kind)) {
                 abandon(e, "prefab not found");
                 return;
             }
@@ -89,6 +91,12 @@ final class StationBuilder {
                 return;
             }
             int seed = (int) world.getWorldConfig().getSeed();
+            // The ground around the structure is shaped before the paste, in steps over several ticks. The player prefab goes on below
+            // once its earthworks are done, the village station is placed by the run itself.
+            if (lone != null && lone.template() != null && (village || e.step < LoneStationBuilder.STEP_DONE)) {
+                LoneStationBuilder.start(world, e, site, generator, seed, lone);
+                return;
+            }
             int estimatedY = boat ? Terrain.SEA_LEVEL + 1 : generator.getHeight(seed, site.x(), site.z()) + 1;
             Vector3i guess = new Vector3i(site.x(), estimatedY, site.z());
 
@@ -135,6 +143,10 @@ final class StationBuilder {
             }
 
             // The site the station is built at, and for a boat how it was found: first, fallback or repaired.
+            long phase = System.nanoTime();
+            long cpuStarted = LOGGER.at(Level.FINE).isEnabled() ? TickProbe.cpuNanos() : -1;
+            long checkNanos;
+            long groundNanos = 0;
             WorldStationPlanner.Site at = site;
             String boatOutcome = null;
             Vector3i origin;
@@ -156,7 +168,10 @@ final class StationBuilder {
                 }
                 origin = attempt.origin();
                 boatPlan = attempt;
+                checkNanos = System.nanoTime() - phase;
+                phase = System.nanoTime();
                 writeBoatGround(world, origin, boatPlan);
+                groundNanos = System.nanoTime() - phase;
             } else {
                 int ground = groundY(world, site.x(), site.z(), generator.getHeight(seed, site.x(), site.z()));
                 if (ground == Integer.MIN_VALUE) {
@@ -175,10 +190,14 @@ final class StationBuilder {
                     nextSite(world, e);
                     return;
                 }
+                checkNanos = System.nanoTime() - phase;
+                phase = System.nanoTime();
                 GenClear.clearBox(world, WorldgenApi.kinds().placeMin(StationKinds.AIR),
                         WorldgenApi.kinds().placeMax(StationKinds.AIR), origin, site.rotation());
                 GenClear.clear(world, balloon, WorldgenApi.kinds().dockOrigin(origin, site.rotation()), site.rotation());
+                groundNanos = System.nanoTime() - phase;
             }
+            phase = System.nanoTime();
 
             // Always forced: the room was checked above, so the paste must not skip cells.
             if (!WorldgenApi.stations().paste(world, kind, origin, at.rotation())) {
@@ -201,13 +220,23 @@ final class StationBuilder {
                 }
             }
 
+            long pasteNanos = System.nanoTime() - phase;
+            phase = System.nanoTime();
             String name = nameFor(world, generator, seed, e.kind, at.x(), at.z(), origin);
             WorldgenApi.stations().register(world, kind, origin, at.rotation(), name);
+            WorldgenApi.stations().setCategory(world.getName(), origin.x, origin.z, WorldgenReconcile.loneCategory(e));
             if (!at.equals(site)) {
                 // A repaired station stands elsewhere than planned: the registry follows it (lookups, spacing, footprint).
                 GeneratedStations.get().setBuiltSite(e, at.x(), at.z(), at.rotation());
             }
+            GeneratedStations.get().setPrefab(e, LoneStation.LEGACY_PREFAB);
             GeneratedStations.get().setState(e, GeneratedStations.State.BUILT);
+            if (LOGGER.at(Level.FINE).isEnabled()) {
+                long cpu = TickProbe.delta(cpuStarted, TickProbe.cpuNanos());
+                LOGGER.at(Level.FINE).log("%s: built at (%d, %d) in one world task: site check %d us, ground %d us, paste %d us, register %d us, processor %d us",
+                        GenerationListener.logName(e.kind), origin.x, origin.z, checkNanos / 1000, groundNanos / 1000, pasteNanos / 1000,
+                        (System.nanoTime() - phase) / 1000, cpu < 0 ? -1 : cpu / 1000);
+            }
             WorldgenApi.telemetry().count(boat ? "worldgen.station.boat" : "worldgen.station.air");
             if (boat) {
                 WorldgenApi.telemetry().count("worldgen.boat.built." + boatOutcome);
@@ -500,7 +529,7 @@ final class StationBuilder {
     }
 
     /** True when the scan for player constructions runs for this site: the setting allows old terrain and a footprint chunk is old. */
-    private static boolean scanWanted(NewChunks news, String kind, WorldStationPlanner.Site c) {
+    static boolean scanWanted(NewChunks news, String kind, WorldStationPlanner.Site c) {
         return WorldgenSettings.oldTerrain() && hasOldChunk(news, kind, c);
     }
 
@@ -526,7 +555,7 @@ final class StationBuilder {
     }
 
     /** The built cells of an area, read on first use. */
-    private static final class BuiltScan {
+    static final class BuiltScan {
         private final World world;
         private final java.util.function.Supplier<int[]> area;
         private java.util.List<BuiltBlocks.Found> cells;
@@ -552,7 +581,7 @@ final class StationBuilder {
     }
 
     /** The box grown by margin blocks on x and z. */
-    private static int[] widen(int[] b, int margin) {
+    static int[] widen(int[] b, int margin) {
         return new int[] {b[0] - margin, b[1], b[2] - margin, b[3] + margin, b[4], b[5] + margin};
     }
 
@@ -560,7 +589,7 @@ final class StationBuilder {
      * The first player construction in the box widened by BUILT_MARGIN: a built block (BuiltBlocks.isBuilt) or a structure of the
      * registry whose box touches the widened box. Reads loaded sections only, an unloaded cell holds nothing. World thread.
      */
-    private static BuiltBlocks.Found builtNear(World world, BuiltScan scan, int[] box) {
+    static BuiltBlocks.Found builtNear(World world, BuiltScan scan, int[] box) {
         BuiltBlocks.Found block = scan.first(box);
         if (block != null) {
             return block;
@@ -602,9 +631,14 @@ final class StationBuilder {
     }
 
     /** Moves the entry to its next site, decided again at once, or abandons it when the sites are used up. */
+    static void nextSiteOf(World world, GeneratedStations.Entry e) {
+        nextSite(world, e);
+    }
+
     private static void nextSite(World world, GeneratedStations.Entry e) {
         boolean boat = StationKinds.BOAT.equals(e.kind);
-        if (GenerationListener.moveToNextSite(GeneratedStations.get(), e, GenerationListener.otherSites(world.getName(), e))) {
+        if (GenerationListener.moveToNextSite(GeneratedStations.get(), e, GenerationListener.otherSites(world.getName(), e),
+                GenerationListener.settlementsFor(e, world.getName()))) {
             GenerationListener.decideAgain(world, e);
         } else {
             WorldgenApi.telemetry().count(boat ? "worldgen.boat.exhausted" : "worldgen.air.exhausted");
@@ -614,6 +648,10 @@ final class StationBuilder {
     }
 
     /** Name from the world seed, the zone at the origin (empty when unknown) and the names already in the network of this world. */
+    static String nameOf(World world, ChunkGenerator generator, int seed, String kind, int x, int z, Vector3i origin) {
+        return nameFor(world, generator, seed, kind, x, z, origin);
+    }
+
     private static String nameFor(World world, ChunkGenerator generator, int seed, String kind, int x, int z, Vector3i origin) {
         String zone = "";
         try {
@@ -707,6 +745,10 @@ final class StationBuilder {
         String liquid = WorldgenApi.world().liquidAt(reader, p.x, p.y, p.z);
         String id = t != null && t.getMaterial() == BlockMaterial.Solid ? t.getId() : liquid != null ? liquid : t != null ? t.getId() : "air";
         return id.startsWith("*") ? id.substring(1) : id;
+    }
+
+    static void abandonEntry(GeneratedStations.Entry e, String reason) {
+        abandon(e, reason);
     }
 
     private static void abandon(GeneratedStations.Entry e, String reason) {

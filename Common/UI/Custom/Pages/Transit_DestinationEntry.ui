@@ -6,7 +6,8 @@ Button #Button {
       Background: #000000(0.2),
     )
   );
-  Label #Name { Style: (RenderBold: true); FlexWeight: 1; }
+  Label #Name { Style: (RenderBold: true); }
+  Label #Cat { Style: (TextColor: #ffffff(0.45), FontSize: 12); FlexWeight: 1; Anchor: (Left: 8); }
   Label #Dir { Style: (TextColor: #94a7bb); Anchor: (Right: 12); }
   Label #Dist { Style: (TextColor: #ffffff(0.45), RenderItalics: true); }
 }

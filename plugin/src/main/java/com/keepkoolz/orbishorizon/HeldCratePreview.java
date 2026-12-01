@@ -60,7 +60,7 @@ final class HeldCratePreview {
     private static final Map<UUID, State> STATES = new ConcurrentHashMap<>();
     /** Rotated prefab encodings, per prefab and rotation (a 2,000-block selection is not recomputed every tick). */
     private static final Map<String, EditorBlocksChange> CACHE = new ConcurrentHashMap<>();
-    /** Boat plan previews with the shuttle merged in, per item, rotation and wood. */
+    /** Boat plan previews with the skiff merged in, per item, rotation and wood. */
     private static final Map<String, EditorBlocksChange> MERGED = new ConcurrentHashMap<>();
 
     private HeldCratePreview() {
@@ -103,10 +103,6 @@ final class HeldCratePreview {
             hide(pr);
             STATES.remove(id);
             st = null;
-        }
-        if (QuayPlanPage.BOAT_ARRIVAL.equals(heldItemId(store, ref)) && store.getComponent(ref, DeathComponent.getComponentType()) == null) {
-            updateArrival(store, world, pr, ref, id, st, now);
-            return;
         }
         DeployPlacement.Crate crate = heldCrate(store, ref);
         if (crate == null || store.getComponent(ref, DeathComponent.getComponentType()) != null) {
@@ -202,9 +198,9 @@ final class HeldCratePreview {
             return;
         }
         if (boatPlan) {
-            // The public shuttle at its berth, so the player sees on which side it arrives. Never fatal for the preview.
+            // The skiff at its berth, so the player sees where it moors. Never fatal for the preview.
             int[] end = itemId.equals(QuayPlanPage.BOAT_FULL) ? Deployables.BOAT_STATION_PIER_END : new int[]{0, 0, 0};
-            blocks = withShuttle(blocks, itemId + "#" + p.rotation().getDegrees() + "#d" + deck + (wood != null && !wood.equals(BiomeWood.DEFAULT) ? "#" + wood.species() : ""),
+            blocks = withSkiff(blocks, itemId + "#" + p.rotation().getDegrees() + "#d" + deck + (wood != null && !wood.equals(BiomeWood.DEFAULT) ? "#" + wood.species() : ""),
                     p.rotation(), end);
         }
         BlockChange[] bc = blocks.blocksChange != null ? blocks.blocksChange : new BlockChange[0];
@@ -216,43 +212,6 @@ final class HeldCratePreview {
         st.origin = new Vector3i(p.origin());
         st.rotation = p.rotation();
         st.deck = deck;
-    }
-
-    /**
-     * Preview of the arrival point plan: a single ghost lantern on the cell above the aimed block (the cell PlaceArrivalInteraction
-     * sets), nothing without an aimed block. Resent only when the cell changes.
-     */
-    private static void updateArrival(Store<EntityStore> store, World world, PlayerRef pr, Ref<EntityStore> ref, UUID id, State st, long now) {
-        Vector3i target = TargetUtil.getTargetBlock(ref, REACH, store);
-        if (target == null) {
-            if (st != null) {
-                hide(pr);
-                STATES.remove(id);
-            }
-            return;
-        }
-        Vector3i cell = PlaceArrivalInteraction.cellAbove(target);
-        if (st == null) {
-            st = new State();
-            st.ref = ref;
-            STATES.put(id, st);
-        }
-        st.nextCheckMs = now + PERIOD_MS;
-        if (QuayPlanPage.BOAT_ARRIVAL.equals(st.itemId) && cell.equals(st.origin)) {
-            return;
-        }
-        int index = BlockType.getAssetMap().getIndex("Deco_Lantern");
-        if (index < 0) {
-            return;
-        }
-        BlockChange[] ghost = {new BlockChange(0, 0, 0, index, (byte) 0)};
-        pr.getPacketHandler().writeNoCache(new ShowTriggerVolumePastePrefabPreview(
-                new Vector3f(cell.x, cell.y, cell.z), ghost, new FluidChange[0], new ClipboardEntityChange[0], 0, 0));
-        st.itemId = QuayPlanPage.BOAT_ARRIVAL;
-        st.worldName = world.getName();
-        st.origin = cell;
-        st.rotation = Rotation.None;
-        st.deck = -1;
     }
 
     private static boolean crouching(Store<EntityStore> store, Ref<EntityStore> ref) {
@@ -327,18 +286,18 @@ final class HeldCratePreview {
     }
 
     /**
-     * The preview packet plus the blocks of the public shuttle at its berth. The shuttle origin relative to the preview origin is the
-     * pier end plus (0, -1, 3), all turned by the quay rotation (StationGeometry.berthOrigin from the origin), its own rotation is
-     * StationGeometry.berthRotation. Cached per item, rotation and wood. Returns the packet unchanged when the shuttle is unavailable.
+     * The preview packet plus the blocks of the skiff at its berth. The skiff origin relative to the preview origin is the pier end
+     * plus (0, -1, 3), all turned by the quay rotation (StationGeometry.berthOrigin from the origin), its own rotation is
+     * StationGeometry.berthRotation. Cached per item, rotation and wood. Returns the packet unchanged when the skiff is unavailable.
      */
-    static EditorBlocksChange withShuttle(EditorBlocksChange base, String key, Rotation quayRotation, int[] pierEnd) {
+    static EditorBlocksChange withSkiff(EditorBlocksChange base, String key, Rotation quayRotation, int[] pierEnd) {
         try {
             EditorBlocksChange cached = MERGED.get(key);
             if (cached != null) {
                 return cached;
             }
-            Deployables.Kind shuttle = Deployables.STEAMBOAT_PUBLIC;
-            EditorBlocksChange boat = encoded(shuttle.prefabPath, StationGeometry.berthRotation(quayRotation, false), null, null, false);
+            Deployables.Kind skiff = Deployables.STEAMBOAT_SKIFF;
+            EditorBlocksChange boat = encoded(skiff.prefabPath, StationGeometry.berthRotation(quayRotation, false), null, null, false);
             if (boat == null || boat.blocksChange == null) {
                 return base;
             }
@@ -348,7 +307,7 @@ final class HeldCratePreview {
             MERGED.put(key, merged);
             return merged;
         } catch (RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Preview: shuttle not added");
+            LOGGER.at(Level.WARNING).withCause(e).log("Preview: skiff not added");
             return base;
         }
     }

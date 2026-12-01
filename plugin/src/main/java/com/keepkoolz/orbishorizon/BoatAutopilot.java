@@ -1,37 +1,31 @@
 package com.keepkoolz.orbishorizon;
 
-import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import org.joml.Vector3d;
-import org.joml.Vector3i;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.UUID;
 import java.util.logging.Level;
 
 /**
- * Pilotless sailing of the maritime shuttle (AirshipFlight.shuttle) along waypoints: the paths of the local pilot on a sea corridor
- * (ShuttleNav), or a stored water route for the approach shuttle. The waypoints are
- * followed by the ship's rotation centre (AirshipManager.centerWorld), which a turn keeps fixed, not by its pivot. Called by
- * AirshipManager.tickOne on every tick of a shuttle flight. SAIL: turn on the spot toward the next waypoint (yaw controller of the
- * player-piloted ship, AirshipAutopilot.yawStep), then sail straight to it at the height locked on the waterline, next waypoint
- * once within 3 blocks. ARRIVE (last waypoint = berth centre): stop with the centre exactly on the berth centre, turn around it to
- * the berth heading (the pivot then lands on the berth pivot), then DOCKED and {@link ShuttleState.Listener#onArrived}. Blocked hull (no progress for 5 s): the local pilot searches again
- * from the current position; no path, or still no progress for 30 s: {@link ShuttleState.Listener#onRescue}. LEAVE:
- * sailed like SAIL, {@link ShuttleState.Listener#onRouteEnd} at the last waypoint or after 5 s without progress. The other phases
- * (HOLD, DROP, APPROACH, DOCKED) are held still. Nothing is ever burnt: the wheels, the thrust models and the engine sound follow the movement.
+ * Pilotless sailing of a boat (the steamboat voyage of the pilot NPC, ShipVoyage) along waypoints: the paths of the local pilot
+ * (ShuttleNav). The waypoints are followed by the ship's rotation centre (AirshipManager.centerWorld), which a turn keeps fixed, not by
+ * its pivot. Called by ShipVoyage.step on every tick of a voyage. SAIL: turn on the spot toward the next waypoint (yaw controller of
+ * the player-piloted ship, AirshipAutopilot.yawStep), then sail straight to it at the height locked on the waterline, next waypoint
+ * once within 3 blocks. ARRIVE (last waypoint reached): stop with the centre exactly on it, turn around it to the goal heading, then
+ * DOCKED and {@link ShuttleState.Listener#onArrived}. Blocked hull (no progress for 5 s): the local pilot searches again from the
+ * current position; no path, or still no progress for 30 s: {@link ShuttleState.Listener#onRescue}. Nothing is ever burnt: the wheels,
+ * the thrust models and the engine sound follow the movement.
  */
 final class BoatAutopilot {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
     private static final double MAX_DT = 0.25;
     /** An intermediate waypoint is reached within this distance (blocks). */
     static final double WAYPOINT_RADIUS = 3.0;
-    /** The berth centre is reached within this distance (the last move snaps on it). */
+    /** The last waypoint is reached within this distance (the last move snaps on it). */
     static final double BERTH_RADIUS = 0.05;
     /** The last blocks of the route are sailed slowly. */
     static final double SLOW_RANGE = 12.0;
@@ -47,16 +41,12 @@ final class BoatAutopilot {
     static final long REROUTE_AFTER_MS = 5_000L;
     /** Searches asked per stuck episode, at most. */
     static final int MAX_REROUTES = 2;
-    /** The sideways slide at a berth goes at this share of the sailing speed. */
+    /** The back-off slide goes at this share of the sailing speed. */
     static final double SLIDE_SPEED_FACTOR = 0.5;
-    /** The arrival manoeuvre is decided once the rest of the route is this long (blocks): the destination is then loaded. */
-    static final double ARRIVAL_DECIDE_RANGE = 80.0;
-    /** Sections around the destination berth are asked to load at most this often. */
-    static final long LOAD_RETRY_MS = 1_000L;
     /** Look-ahead: hull poses tested ahead along the leg (rotation centre distances, blocks), and how far ahead at most. */
     static final double[] LOOK_STEPS = {8, 16, 24};
     static final double LOOK_RANGE = 26.0;
-    /** The last waypoint is a berth or pre-berth point: poses this close to it are not tested (the berth manoeuvre owns that area). */
+    /** The last waypoint is the goal of the route: poses this close to it are not tested (the final manoeuvre owns that area). */
     static final double END_GUARD = 12.0;
     /** Sideways offsets (blocks) tried for a detour, each on both sides, nearest first. */
     static final double[] LATERALS = {3, 6, 9, 12};
@@ -66,7 +56,7 @@ final class BoatAutopilot {
     static final long SCAN_MS = 250L;
     /** Detour candidates judged per scan (each costs a few hull tests). */
     static final int TRIES_PER_SCAN = 2;
-    /** An obstacle nearer than this along the leg: the shuttle holds still while a detour is searched. */
+    /** An obstacle nearer than this along the leg: the boat holds still while a detour is searched. */
     static final double IMMINENT = 10.0;
     /** Longest back-off astern (blocks), most back-offs per turn, and how often a wedged hull is judged again. */
     static final int BACK_MAX = 3;
@@ -90,30 +80,9 @@ final class BoatAutopilot {
 
     // ------------------------------------------------------------------ pure helpers (tested in TransitTests)
 
-    /** The watchdog sleeps only on a tick where the shuttle is held still for unloaded sections: that wait has its own bound. */
+    /** The watchdog sleeps only on a tick where the boat is held still for unloaded sections: that wait has its own bound. */
     static boolean watchdogSuspended(boolean heldForData) {
         return heldForData;
-    }
-
-    /** True when the local pilot is frozen: the shuttle is within ARRIVAL_DECIDE_RANGE of the arrival berth centre (blocks). */
-    static boolean localNavFrozen(double distToBerth) {
-        return distToBerth <= ARRIVAL_DECIDE_RANGE;
-    }
-
-    /**
-     * Starts the navigation of a shuttle toward a station: a corridor on the sea chart and the local pilot that follows it, which give the
-     * waypoints from now on. Used at the departure and when the destination changes in flight. World thread. Never throws.
-     */
-    static void startNavigation(World world, AirshipFlight f, TransitNetwork.Station to) {
-        ShuttleNav.start(world, f, to);
-    }
-
-    /**
-     * Starts the navigation of the empty approach shuttle toward its own station: same corridor and local pilot, but no trip is
-     * recorded in the sea chart book (an approach is not a pair of stations). World thread. Never throws.
-     */
-    static void startApproach(World world, AirshipFlight f, TransitNetwork.Station to) {
-        ShuttleNav.start(world, f, to, false);
     }
 
     /** Heading (radians) that points the bow at the centre of a waypoint column {x, z} (bow = (-sin theta, -cos theta)). */
@@ -178,14 +147,6 @@ final class BoatAutopilot {
             return true;
         }
         return !turnBlocked(t, cx, cz, theta, targetHeading(cx, cz, next));
-    }
-
-    /**
-     * Whether the sideways arrival may turn at the pre-berth point: the turn on the spot from the approach heading to the berth heading
-     * is clear all along (sampled), not only the berth pose at its end.
-     */
-    static boolean sideArrivalClear(PoseTest t, double px, double pz, double approach, double berthTheta) {
-        return !turnBlocked(t, px, pz, approach, berthTheta);
     }
 
     /** Consecutive refused yaw steps, with the heading moved less than WEDGE_EPS over them, that make a wedge. */
@@ -266,7 +227,7 @@ final class BoatAutopilot {
      * Looks ahead along the leg to the waypoint wp (x, z column; next is the one after it, null when wp is the last). Tests the hull at
      * LOOK_STEPS along the leg with the leg's heading, at the end of the look range, and at the waypoint itself with the heading of the
      * next leg (the ship turns there). Returns {distance along the leg, centre x, centre z, heading} of the first blocked pose, or null.
-     * Near the last waypoint (a berth or pre-berth point, where the berth manoeuvre takes over) the poses closer than END_GUARD are left out.
+     * Near the last waypoint (the goal, where the final manoeuvre takes over) the poses closer than END_GUARD are left out.
      */
     static double[] blockedAhead(PoseTest t, double cx, double cz, int[] wp, int[] next) {
         double wx = wp[0] + 0.5;
@@ -341,51 +302,9 @@ final class BoatAutopilot {
         return new double[] {px, pz};
     }
 
-    /** Look {Model, skin} of the station master NPC of a station (helm mannequin of the shuttle), or null. Never throws. */
-    static Object[] masterLook(Store<EntityStore> store, World world, TransitNetwork.Station station) {
-        return readLook(store, world, station, true);
-    }
-
-    /** Look of the station master: read now, else the one remembered for this station (never another station's). Logs why when asked. */
-    private static Object[] readLook(Store<EntityStore> store, World world, TransitNetwork.Station station, boolean log) {
-        try {
-            UUID id = station != null ? station.masterUuid : null;
-            Object[] look = null;
-            String why = "station master without id";
-            if (id != null) {
-                Ref<EntityStore> ref = world.getEntityStore().getRefFromUUID(id);
-                look = AirshipCrew.lookOf(store, ref);
-                why = ref == null || !ref.isValid() ? "station master missing from the world (section inactive or not loaded)"
-                        : "station master without model or appearance";
-            }
-            if (look != null) {
-                LOOKS.put(station, look);
-                return look;
-            }
-            Object[] kept = station != null ? LOOKS.get(station) : null;
-            if (log) {
-                LOGGER.at(Level.WARNING).log("Shuttle: cannot read pilot appearance from the station master of %s (%s), %s",
-                        station != null ? station.name : "?", why, kept != null ? "stored appearance used" : "no stored appearance");
-            }
-            return kept;
-        } catch (RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Shuttle: unreadable station master appearance");
-            return null;
-        }
-    }
-
-    /** Last look read on each station master: a shuttle called while the master cannot be read still gets its pilot. */
-    private static final java.util.Map<TransitNetwork.Station, Object[]> LOOKS = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final long LOOK_RETRY_MS = 10_000L;
-
     // ------------------------------------------------------------------ every tick
 
-    /** One tick of a shuttle flight. Never throws. */
-    static void step(Store<EntityStore> store, World world, AirshipFlight f, double dt, long now) {
-        step(store, world, f, f.shuttle, dt, now);
-    }
-
-    /** One tick of a sailing flight driven by this state (the public shuttle's, or a steamboat voyage's). Never throws. */
+    /** One tick of a sailing flight driven by this state (a steamboat voyage's). Never throws. */
     static void step(Store<EntityStore> store, World world, AirshipFlight f, ShuttleState st, double dt, long now) {
         if (st == null || f.landing || f.finishing) {
             return;
@@ -401,29 +320,19 @@ final class BoatAutopilot {
                 st.windowTheta = f.theta;
                 markProgress(f, st, now);
             }
-            if ((st.from != null || st.to != null) && now >= st.lookRetryMs && (f.crewMan == null || f.crewMan.ref == null || !f.crewMan.ref.isValid())) {
-                st.lookRetryMs = now + LOOK_RETRY_MS; // the shuttle has no (valid) pilot mannequin: try again
-                if (f.crewMan != null) {
-                    LOGGER.at(Level.WARNING).log("Shuttle %s: pilot mannequin invalid (entity lost), recreating", f.id);
-                    AirshipCrew.removeMannequin(store, f.crewMan);
-                    f.crewMan = null;
-                }
-                am.attachShuttleMannequin(store, f, readLook(store, world, st.from != null ? st.from : st.to, false), now);
-            }
             if (f.finishing) {
                 return;
             }
-            st.heldForData = false; // set again by the navigation on a tick it holds the shuttle for data
+            st.heldForData = false; // set again by the navigation on a tick it holds the boat for data
             boolean held = st.nav != null && ShuttleNav.tick(store, world, am, f, st, now); // no path yet, sections loading
             if (f.finishing) {
                 return;
             }
-            boolean sailing = st.phase == ShuttleState.Phase.SAIL || st.phase == ShuttleState.Phase.ARRIVE
-                    || st.phase == ShuttleState.Phase.LEAVE;
+            boolean sailing = st.phase == ShuttleState.Phase.SAIL || st.phase == ShuttleState.Phase.ARRIVE;
             if (sailing && !held) {
                 sail(store, world, am, hull, f, st, d, now);
             } else {
-                f.yawRate = 0; // the other phases are driven by the boat station logic: the shuttle holds still
+                f.yawRate = 0; // docked: the boat holds still
                 f.yawAcc = 0;
             }
             if (f.finishing) {
@@ -431,15 +340,14 @@ final class BoatAutopilot {
             }
             window(am, f, st, now);
             am.updateThrust(store, f, now);
-            ShuttleState.Phase after = st.phase; // the arrival callback may have moved it on (DROP): no watchdog then
-            if (sailing && (after == ShuttleState.Phase.SAIL || after == ShuttleState.Phase.ARRIVE
-                    || after == ShuttleState.Phase.LEAVE)) {
+            ShuttleState.Phase after = st.phase; // the arrival callback may have docked it: no watchdog then
+            if (sailing && (after == ShuttleState.Phase.SAIL || after == ShuttleState.Phase.ARRIVE)) {
                 if (!watchdogSuspended(st.heldForData)) {
                     watchdog(store, world, f, st, now);
                 }
             }
         } catch (IOException | RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Shuttle: error in tick of %s", f.id);
+            LOGGER.at(Level.WARNING).withCause(e).log("Boat: error in tick of %s", f.id);
             Telemetry.error("transit", e, Telemetry.kindId(f.kind), st.phase.name());
         }
     }
@@ -448,14 +356,13 @@ final class BoatAutopilot {
                              ShuttleState st, double dt, long now) {
         List<int[]> wps = st.waypoints;
         if (wps.isEmpty()) {
-            LOGGER.at(Level.WARNING).log("Shuttle %s: no waypoint", f.id);
+            LOGGER.at(Level.WARNING).log("Boat %s: no waypoint", f.id);
             rescue(store, f, st);
             return;
         }
         Vector3d c = am.centerWorld(f.kind, f.pos, f.theta); // the route is followed by the rotation centre
         if (st.preparedFor != wps) {
-            prepare(world, am, hull, f, st, c);
-            wps = st.waypoints;
+            newList(st, wps);
         }
         if (st.slide != ShuttleState.Slide.NONE) {
             slide(store, world, am, hull, f, st, c, dt, now);
@@ -465,10 +372,6 @@ final class BoatAutopilot {
             f.yawRate = 0; // an early reroute is on its way: hold still rather than sail into the obstacle it avoids
             f.yawAcc = 0;
             return;
-        }
-        if (st.arrivalFor != st.waypoints) {
-            decideArrival(world, am, hull, f, st, c, now);
-            wps = st.waypoints;
         }
         int last = wps.size() - 1;
         PoseTest capture = null;
@@ -494,7 +397,7 @@ final class BoatAutopilot {
             st.shiftTry = 0;
             st.turning = true; // aim at the next waypoint before sailing on
         }
-        boolean openEnded = st.nav != null && !st.navFinal; // a local path: its end is not the berth
+        boolean openEnded = st.nav != null && !st.navFinal; // a local path: its end is not the goal
         if (openEnded && st.index >= last && reached(c.x, c.z, wps.get(last), WAYPOINT_RADIUS)) {
             f.yawRate = 0; // the end of the path: hold still until the local pilot gives the next one
             f.yawAcc = 0;
@@ -503,10 +406,6 @@ final class BoatAutopilot {
         if (st.index >= last && st.phase == ShuttleState.Phase.SAIL && !openEnded) {
             st.setPhase(ShuttleState.Phase.ARRIVE, now);
         }
-        if (st.phase == ShuttleState.Phase.LEAVE && st.index >= last && reached(c.x, c.z, wps.get(last), WAYPOINT_RADIUS)) {
-            routeEnd(store, f, st); // end of the leaving leg: the shuttle vanishes
-            return;
-        }
         int[] wp = wps.get(Math.min(st.index, last));
         double tx = wp[0] + 0.5;
         double tz = wp[1] + 0.5;
@@ -514,7 +413,7 @@ final class BoatAutopilot {
         double dz = tz - c.z;
         double dist = Math.hypot(dx, dz);
         if (st.phase == ShuttleState.Phase.ARRIVE && dist <= BERTH_RADIUS) {
-            berth(store, world, am, hull, f, st, dt, now);
+            berth(world, am, hull, f, st, dt, now);
             return;
         }
         double err = AirshipMath.wrapPi(targetHeading(c.x, c.z, wp) - f.theta);
@@ -592,7 +491,7 @@ final class BoatAutopilot {
             }
             st.backCheckMs = now + BACK_CHECK_MS;
             Vector3d c = am.centerWorld(f.kind, f.pos, f.theta);
-            double remaining = BoatQuay.remaining(st.waypoints, st.index, c.x, c.z);
+            double remaining = remaining(st.waypoints, st.index, c.x, c.z);
             if (!backOffAllowed(st.tripBackOffs, c.x, c.z, st.hasLastBack, st.lastBackX, st.lastBackZ, st.lastBackRemaining, remaining)) {
                 return; // too close to the previous back-off with no progress since: the old course (search, then rescue)
             }
@@ -603,7 +502,7 @@ final class BoatAutopilot {
             }
             double k = backOff(test, c.x, c.z, f.theta, target);
             if (k < 0) {
-                LOGGER.at(Level.WARNING).log("Shuttle %s: hull stuck at (%.1f, %.1f), no way to back up", f.id, c.x, c.z);
+                LOGGER.at(Level.WARNING).log("Boat %s: hull stuck at (%.1f, %.1f), no way to back up", f.id, c.x, c.z);
                 return;
             }
             st.backX = c.x + Math.sin(f.theta) * k;
@@ -620,7 +519,7 @@ final class BoatAutopilot {
             f.yawRate = 0;
             f.yawAcc = 0;
         } catch (RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Shuttle %s: backing up a stuck hull failed", f.id);
+            LOGGER.at(Level.WARNING).withCause(e).log("Boat %s: backing up a stuck hull failed", f.id);
             Telemetry.error("transit", e, Telemetry.kindId(f.kind), st.phase.name());
         }
     }
@@ -628,8 +527,8 @@ final class BoatAutopilot {
     /**
      * Scans the leg ahead (at most every SCAN_MS) and shifts sideways before contact: a detour point is inserted before the current
      * waypoint. Runs on every leg, the last one included (poses near the last point are left out, see END_GUARD), but not while turning,
-     * sliding or rerouting: the berth manoeuvre is never shifted. No free offset (or too many detours): an early reroute that avoids
-     * the cells in the way. Returns true when the shuttle must hold still this tick (checked on every tick). Never throws.
+     * sliding or rerouting. No free offset (or too many detours): an early reroute that avoids
+     * the cells in the way. Returns true when the boat must hold still this tick (checked on every tick). Never throws.
      */
     private static boolean lookAhead(World world, AirshipManager am, AirshipManager.Hull hull, AirshipFlight f, ShuttleState st,
                                      Vector3d c, long now) {
@@ -661,13 +560,7 @@ final class BoatAutopilot {
                     nl.add(Math.min(st.index, last), col);
                     st.waypoints = nl;
                     st.preparedFor = nl;
-                    if (st.arrivalFor == wps) {
-                        st.arrivalFor = nl;
-                    }
                     st.detourKeys.add(WaterRoute.columnKey(col[0], col[1]));
-                    if (st.fullRoute != null) {
-                        st.detoursSinceTrim++;
-                    }
                     st.shifts++;
                     st.shiftTry = 0;
                     st.turning = true;
@@ -683,7 +576,7 @@ final class BoatAutopilot {
             }
             return false;
         } catch (RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Shuttle %s: obstacle anticipation failed", f.id);
+            LOGGER.at(Level.WARNING).withCause(e).log("Boat %s: obstacle anticipation failed", f.id);
             return false;
         }
     }
@@ -691,8 +584,8 @@ final class BoatAutopilot {
     /** No detour is free: asks a new search that avoids the blocking cell, before any contact. */
     private static boolean earlyReroute(World world, AirshipManager am, AirshipManager.Hull hull, AirshipFlight f, ShuttleState st,
                                      double[] hit) {
-        if (st.reroutes >= MAX_REROUTES || (st.to == null && st.router == null)) {
-            st.shiftTry = 0; // enough tries: the shuttle goes on and the watchdog takes over on contact
+        if (st.reroutes >= MAX_REROUTES || st.router == null) {
+            st.shiftTry = 0; // enough tries: the boat goes on and the watchdog takes over on contact
             return false;
         }
         double y = Double.isNaN(f.lockedY) ? f.pos.y : f.lockedY;
@@ -709,245 +602,37 @@ final class BoatAutopilot {
         return true;
     }
 
-    /**
-     * Adapts a new waypoint list to the berths, once per list. Leaving a berth (the centre is on the berth centre): the route starts at
-     * the pre-berth point and the shuttle first slides out to it, heading fixed. Arriving (the route ends at the berth centre of the
-     * destination): the route ends at the pre-berth point, where the shuttle turns to the berth heading before sliding in. The
-     * pre-berth point must be open water for the hull at the berth heading, else the route is left as it is (turns at the berth).
-     */
-    private static void prepare(World world, AirshipManager am, AirshipManager.Hull hull, AirshipFlight f, ShuttleState st, Vector3d c) {
-        List<int[]> wps = st.waypoints;
-        st.preparedFor = wps;
-        st.slide = ShuttleState.Slide.NONE; // a new list starts a new manoeuvre
-        st.backOffs = 0; // per turn: the per-trip count (tripBackOffs) goes on across lists
-        st.backCheckMs = 0;
-        st.captureHoldMs = 0;
-        st.slideIn = false;
-        st.fullRoute = null;
-        st.berthFlip = null; // a new list is a new arrival: the berth heading is chosen again
-        if (wps.isEmpty()) {
-            return;
-        }
-        ShuttleState.Phase ph = st.phase;
-        TransitNetwork.Station dep = ph == ShuttleState.Phase.LEAVE ? st.to : st.from;
-        if (st.index == 0 && dep != null && (ph == ShuttleState.Phase.SAIL || ph == ShuttleState.Phase.LEAVE)) {
-            Vector3d b = BoatBerth.berthCentre(dep);
-            if (Math.hypot(c.x - b.x, c.z - b.z) < 1.0) {
-                Vector3i pre = BoatBerth.preBerthCell(dep);
-                if (openWater(world, am, hull, f, pre)) {
-                    List<int[]> out = BoatBerth.departRoute(wps, BoatBerth.berthCentreCell(dep), pre, BoatBerth.BERTH_STANDOFF);
-                    if (out.size() < 2) {
-                        return; // nothing to sail beyond the pre-berth point: no manoeuvre
-                    }
-                    st.waypoints = out;
-                    st.preparedFor = out;
-                    st.slide = ShuttleState.Slide.OUT;
-                    wps = out;
-                }
-            }
-        }
-    }
-
-    /**
-     * Decides the arrival end of the waypoint list, once per list, late: when the rest of the route is under ARRIVAL_DECIDE_RANGE and the
-     * sections around the pre-berth point are loaded (they are far away and unloaded at departure). The route is then trimmed to end at the
-     * pre-berth point and the shuttle slides in after turning there. Left as it is (turns at the berth, old behaviour) when the hull does not
-     * have the room at the pre-berth point, or when the route end is not the berth centre.
-     */
-    private static void decideArrival(World world, AirshipManager am, AirshipManager.Hull hull, AirshipFlight f, ShuttleState st,
-                                      Vector3d c, long now) {
-        List<int[]> wps = st.waypoints;
-        TransitNetwork.Station arr = st.to;
-        ShuttleState.Phase ph = st.phase;
-        if (st.nav != null && !st.navFinal) {
-            st.arrivalFor = wps; // a local path: only the list completed to the berth centre gets the arrival decision
-            return;
-        }
-        if (wps.isEmpty() || arr == null || st.sidewaysAbandoned || (ph != ShuttleState.Phase.SAIL && ph != ShuttleState.Phase.ARRIVE)) {
-            st.arrivalFor = wps;
-            return;
-        }
-        Vector3i berth = BoatBerth.berthCentreCell(arr);
-        int[] end = wps.get(wps.size() - 1);
-        if (end[0] != berth.x || end[1] != berth.z) {
-            st.arrivalFor = wps;
-            return;
-        }
-        if (BoatQuay.remaining(wps, st.index, c.x, c.z) > ARRIVAL_DECIDE_RANGE) {
-            return; // too far: decided later, once the destination is near (and loaded)
-        }
-        Vector3i pre = BoatBerth.preBerthCell(arr);
-        int minX = Math.min(berth.x, pre.x) - 20;
-        int maxX = Math.max(berth.x, pre.x) + 20;
-        int minZ = Math.min(berth.z, pre.z) - 20;
-        int maxZ = Math.max(berth.z, pre.z) + 20;
-        int y = (int) Math.floor(Double.isNaN(f.lockedY) ? f.pos.y : f.lockedY);
-        ChunkStore cs = world.getChunkStore();
-        if (!SectionBlocks.sectionsLoaded(cs, minX, y - 6, minZ, maxX, y + 12, maxZ)) {
-            if (now >= st.loadRetryMs) {
-                st.loadRetryMs = now + LOAD_RETRY_MS;
-                SectionBlocks.loadSections(cs, minX, y - 6, minZ, maxX, y + 12, maxZ); // checked again next tick
-            }
-            return;
-        }
-        st.arrivalFor = wps;
-        double dBerth = Math.hypot(c.x - (berth.x + 0.5), c.z - (berth.z + 0.5));
-        if (!(dBerth < BoatBerth.BERTH_STANDOFF)) {
-            List<int[]> out = BoatBerth.arriveRoute(wps, berth, pre, BoatBerth.BERTH_STANDOFF);
-            // The shuttle will reach the pre-berth point heading along its last leg: that heading picks the berth heading.
-            double approach = f.theta;
-            if (out.size() >= 2) {
-                int[] before = out.get(out.size() - 2);
-                approach = targetHeading(before[0] + 0.5, before[1] + 0.5, out.get(out.size() - 1));
-            }
-            PoseTest test = poseTest(world, am, hull, f);
-            boolean flip = chooseBerth(world, st, arr, approach);
-            boolean open = sideArrivalOpen(world, am, hull, f, pre, BoatBerth.berthTheta(arr, flip), approach, test);
-            if (!open && flip) {
-                st.berthFlip = false; // the opposite heading does not have the room at the pre-berth point: the usual one
-                flip = false;
-                open = sideArrivalOpen(world, am, hull, f, pre, BoatBerth.berthTheta(arr, false), approach, test);
-            }
-            if (open) {
-                st.fullRoute = wps;
-                st.waypoints = out;
-                st.arrivalFor = out;
-                st.preparedFor = out;
-                st.index = Math.min(st.index, out.size() - 1);
-                st.slideIn = true;
-                st.detoursSinceTrim = 0;
-            } else {
-                st.berthFlip = null; // not trimmed: the heading is chosen at the berth
-            }
-        }
-    }
-
-    /**
-     * Berth heading of this arrival, chosen once (the answer is kept in the state until a new route list): the one of the two headings
-     * closest to the heading the shuttle comes with, the opposite one only when the hull fits at the berth in that direction (same
-     * water and clearance test as the placement of the station, waterline 0, read in the live world).
-     */
-    private static boolean chooseBerth(World world, ShuttleState st, TransitNetwork.Station arr, double theta) {
-        Boolean decided = st.berthFlip;
-        if (decided != null) {
-            return decided;
-        }
-        boolean flip = BoatBerth.preferFlipped(theta, BoatBerth.berthTheta(arr)) && berthFits(world, arr, true);
-        st.berthFlip = flip;
-        return flip;
-    }
-
-    /** True when the shuttle hull at the berth of this station with this heading is on clear water (the placement test). Never throws. */
-    static boolean berthFits(World world, TransitNetwork.Station s, boolean flipped) {
-        try {
-            DeployPlacement.Fault fault = DeployPlacement.steamboatFault(Deployables.STEAMBOAT_PUBLIC.shape(), BoatBerth.berthOrigin(s),
-                    BoatBerth.berthRotation(s, flipped), DeployPlacement.worldState(world), 0);
-            return fault == null;
-        } catch (IOException | RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Sea station %s: check of docking the other way failed", s.name);
-            Telemetry.error("transit", e, Telemetry.kindId(Deployables.STEAMBOAT_PUBLIC), null);
-            return false;
-        }
-    }
-
-    /** The trimmed last leg is blocked: back to the untrimmed route (turn at the berth, old behaviour), once. */
-    private static boolean abandonSideways(AirshipFlight f, ShuttleState st, long now) {
-        if (!st.slideIn || st.fullRoute == null || st.slide != ShuttleState.Slide.NONE
-                || st.index < st.waypoints.size() - 1) {
-            return false; // only the last leg (to the pre-berth point) and the turn there fall back, never a stall far out
-        }
-        List<int[]> full = st.fullRoute;
-        List<int[]> trimmed = st.waypoints;
-        st.fullRoute = null;
-        st.sidewaysAbandoned = true; // once per trip: a later reroute is not trimmed again
-        st.slideIn = false;
-        st.waypoints = full;
-        st.preparedFor = full;
-        st.arrivalFor = full; // not trimmed again
-        st.index = Math.max(0, BoatBerth.firstDropped(full, trimmed, st.detoursSinceTrim));
-        st.detoursSinceTrim = 0;
-        st.turning = true;
-        markProgress(f, st, now);
-        return true;
-    }
-
-    /** True when the hull has the room at the pre-berth point: the berth pose is free and so is the whole turn from the approach heading. */
-    private static boolean sideArrivalOpen(World world, AirshipManager am, AirshipManager.Hull hull, AirshipFlight f, Vector3i pre,
-                                           double berthTheta, double approach, PoseTest test) {
-        return openWater(world, am, hull, f, pre, berthTheta) && sideArrivalClear(test, pre.x + 0.5, pre.z + 0.5, approach, berthTheta);
-    }
-
-    private static boolean openWater(World world, AirshipManager am, AirshipManager.Hull hull, AirshipFlight f, Vector3i preCell) {
-        return openWater(world, am, hull, f, preCell, f.theta);
-    }
-
-    /** True when the hull at this heading, with its rotation centre on the pre-berth column, touches nothing. */
-    private static boolean openWater(World world, AirshipManager am, AirshipManager.Hull hull, AirshipFlight f, Vector3i preCell,
-                                     double theta) {
-        double y = Double.isNaN(f.lockedY) ? f.pos.y : f.lockedY;
-        Vector3d pivot = am.pivotFromCenter(f.kind, new Vector3d(preCell.x + 0.5, y, preCell.z + 0.5), theta);
-        return AirshipManager.blocked(world, hull, pivot.x, pivot.y, pivot.z, theta, 0) == 0;
-    }
-
-    /**
-     * One tick of a slide of the centre, heading fixed: OUT toward the pre-berth point (then the shuttle aims at its first waypoint), IN
-     * toward the berth centre (then docked), BACK toward the point a few blocks astern that frees a wedged turn (then it turns again).
-     */
+    /** One tick of the back-off slide: the centre goes to the point a few blocks astern that frees a wedged turn, heading fixed, then it turns again. */
     private static void slide(Store<EntityStore> store, World world, AirshipManager am, AirshipManager.Hull hull, AirshipFlight f,
                               ShuttleState st, Vector3d c, double dt, long now) {
         f.yawRate = 0;
         f.yawAcc = 0;
-        ShuttleState.Slide kind = st.slide;
-        double tx;
-        double tz;
-        if (kind == ShuttleState.Slide.OUT) {
-            int[] pre = st.waypoints.get(0);
-            tx = pre[0] + 0.5;
-            tz = pre[1] + 0.5;
-        } else if (kind == ShuttleState.Slide.BACK) {
-            tx = st.backX;
-            tz = st.backZ;
-        } else {
-            Vector3d b = BoatBerth.berthCentre(st.to);
-            tx = b.x;
-            tz = b.z;
-        }
-        double dx = tx - c.x;
-        double dz = tz - c.z;
+        double dx = st.backX - c.x;
+        double dz = st.backZ - c.z;
         double dist = Math.hypot(dx, dz);
         if (dist <= BERTH_RADIUS) {
             st.slide = ShuttleState.Slide.NONE;
-            if (kind == ShuttleState.Slide.IN) {
-                st.slideIn = false;
-                dock(f, st, now);
-            } else {
-                st.turning = true; // aim at the first waypoint of the route (OUT), or turn again where the ship was wedged (BACK)
-            }
+            st.turning = true; // turn again where the ship was wedged
             return;
         }
         double speed = slideSpeed(dist, BalloonManager.defaultHorizontalSpeed(world, store));
-        double move = Math.min(speed * dt, dist);
-        if (kind == ShuttleState.Slide.BACK) {
-            move = hop(poseTest(world, am, hull, f), c.x, c.z, dx / dist, dz / dist, f.theta, move, dist);
-        }
+        double move = hop(poseTest(world, am, hull, f), c.x, c.z, dx / dist, dz / dist, f.theta, Math.min(speed * dt, dist), dist);
         double y = Double.isNaN(f.lockedY) ? f.pos.y : f.lockedY;
         Vector3d next = am.pivotFromCenter(f.kind, new Vector3d(c.x + dx / dist * move, y, c.z + dz / dist * move), f.theta);
         boolean refused = am.move(world, f, hull, next, f.theta, now);
-        if (kind == ShuttleState.Slide.BACK) {
-            // Backing off counts as progress only while the hull moves: refused steps end it, the watchdog goes on from there.
-            st.backRefused = refused ? st.backRefused + 1 : 0;
-            if (st.backRefused >= BACK_REFUSALS) {
-                st.slide = ShuttleState.Slide.NONE;
-                st.turning = true;
-                LOGGER.at(Level.WARNING).log("Shuttle %s: backing up refused by the hull, abandoned", f.id);
-            }
+        // Backing off counts as progress only while the hull moves: refused steps end it, the watchdog goes on from there.
+        st.backRefused = refused ? st.backRefused + 1 : 0;
+        if (st.backRefused >= BACK_REFUSALS) {
+            st.slide = ShuttleState.Slide.NONE;
+            st.turning = true;
+            LOGGER.at(Level.WARNING).log("Boat %s: backing up refused by the hull, abandoned", f.id);
         }
     }
 
-    /** Centre on the berth centre (or on the pre-berth point): turn around it to the berth heading, slide in if needed, then docked. */
-    private static void berth(Store<EntityStore> store, World world, AirshipManager am, AirshipManager.Hull hull, AirshipFlight f,
-                              ShuttleState st, double dt, long now) {
-        double goal = st.to != null ? BoatBerth.berthTheta(st.to, chooseBerth(world, st, st.to, f.theta)) : st.goalTheta;
+    /** Centre on the last waypoint: turn around it to the goal heading (none: keep it), then docked. */
+    private static void berth(World world, AirshipManager am, AirshipManager.Hull hull, AirshipFlight f, ShuttleState st, double dt,
+                              long now) {
+        double goal = st.goalTheta;
         double err = Double.isNaN(goal) ? 0 : AirshipMath.wrapPi(goal - f.theta);
         if (Math.abs(err) > 1e-4) {
             AirshipAutopilot.yawStep(world, am, hull, f, err, dt, now); // the centre stays where it is
@@ -955,10 +640,6 @@ final class BoatAutopilot {
         }
         f.yawRate = 0;
         f.yawAcc = 0;
-        if (st.slideIn) {
-            st.slide = ShuttleState.Slide.IN; // the next tick slides sideways to the berth centre
-            return;
-        }
         dock(f, st, now);
     }
 
@@ -966,7 +647,7 @@ final class BoatAutopilot {
         f.yawRate = 0;
         f.yawAcc = 0;
         if (st.nav != null) {
-            ShuttleNav.arrived(st); // the trip is kept, the pair is no longer incomplete
+            ShuttleNav.stop(st); // the navigation ends
         }
         st.setPhase(ShuttleState.Phase.DOCKED, now);
         ShuttleState.Listener l = st.listener;
@@ -974,10 +655,22 @@ final class BoatAutopilot {
             try {
                 l.onArrived(f);
             } catch (RuntimeException e) {
-                LOGGER.at(Level.WARNING).withCause(e).log("Shuttle: arrival handling failed");
+                LOGGER.at(Level.WARNING).withCause(e).log("Boat: arrival handling failed");
                 Telemetry.error("transit", e, Telemetry.kindId(f.kind), st.phase.name());
             }
         }
+    }
+
+    /**
+     * A new waypoint list starts a new manoeuvre: the back-off slide and the per-turn counters are reset (the per-trip count,
+     * tripBackOffs, goes on across lists).
+     */
+    private static void newList(ShuttleState st, List<int[]> wps) {
+        st.preparedFor = wps;
+        st.slide = ShuttleState.Slide.NONE;
+        st.backOffs = 0;
+        st.backCheckMs = 0;
+        st.captureHoldMs = 0;
     }
 
     /** Travel window: speed, moving and turn of the last 250 ms, for the thrust models and the wheels. Nothing is burnt. */
@@ -994,7 +687,7 @@ final class BoatAutopilot {
         st.windowTheta = f.theta;
         f.moving = f.travelSpeed > am.fuelMoveMin && st.slide == ShuttleState.Slide.NONE; // the wheels of a slide are set by PaddleWheels
         f.burning = f.moving;
-        f.reversing = false; // the shuttle always sails bow first
+        f.reversing = false; // the boat always sails bow first
     }
 
     static void markProgress(AirshipFlight f, ShuttleState st, long now) {
@@ -1017,72 +710,34 @@ final class BoatAutopilot {
             return;
         }
         long stuck = now - st.lastProgressMs;
-        if (stuck >= REROUTE_AFTER_MS / 2 && abandonSideways(f, st, now)) {
-            return;
-        }
-        if (st.phase == ShuttleState.Phase.LEAVE && stuck >= REROUTE_AFTER_MS) {
-            routeEnd(store, f, st); // nobody aboard: a blocked leaving shuttle just vanishes where it is
-            return;
-        }
         if (stuck >= RESCUE_AFTER_MS) {
-            LOGGER.at(Level.WARNING).log("Shuttle %s: no progress for %d s", f.id, stuck / 1000);
+            LOGGER.at(Level.WARNING).log("Boat %s: no progress for %d s", f.id, stuck / 1000);
             rescue(store, f, st);
             return;
         }
-        if (stuck >= REROUTE_AFTER_MS && !st.rerouting && st.reroutes < MAX_REROUTES
-                && (st.to != null || st.router != null)) {
+        if (stuck >= REROUTE_AFTER_MS && !st.rerouting && st.reroutes < MAX_REROUTES && st.router != null) {
             st.reroutes++;
             reroute(world, f, st, true);
         }
     }
 
-    /** New path for this state: the local pilot searches again, its router (voyage to a plain point) or a new corridor to the station it sails to. */
+    /** New path for this state: the local pilot searches again, else its router (voyage to a plain point). */
     static void reroute(World world, AirshipFlight f, ShuttleState st, boolean stuck) {
         if (st.nav != null) {
-            ShuttleNav.requestSearch(f, st, stuck); // a shuttle on the sea corridor: the local pilot searches again
-            return;
-        }
-        if (st.router == null && st.to == null) {
-            LOGGER.at(Level.WARNING).log("Shuttle %s: no new route possible, neither station nor router", f.id);
+            ShuttleNav.requestSearch(f, st, stuck); // the local pilot searches again
             return;
         }
         ShuttleState.Router r = st.router;
-        if (r != null) {
-            r.reroute(world, f, st, stuck);
-        } else {
-            int[] hitCell = st.lastHit;
-            if (stuck && hitCell != null) {
-                st.avoid.add(WaterRoute.columnKey(hitCell[0], hitCell[2]));
-            }
-            st.rerouting = true;
-            startNavigation(world, f, st.to);
+        if (r == null) {
+            LOGGER.at(Level.WARNING).log("Boat %s: no new route possible, no router", f.id);
+            return;
         }
+        r.reroute(world, f, st, stuck);
     }
 
     /**
-     * The corridor to the current destination does not exist: the next station still to try becomes the destination (a new
-     * corridor). False when none is left.
-     */
-    static boolean retarget(AirshipFlight f, ShuttleState st) {
-        while (!st.fallbacks.isEmpty()) {
-            TransitNetwork.Station next = st.fallbacks.remove(0);
-            if (TransitNetwork.get().byName(f.world.getName(), next.name) != next) {
-                continue; // removed meanwhile
-            }
-            ShuttleState.Listener l = st.listener;
-            if (l != null) {
-                l.onRetarget(f, next);
-            }
-            st.rerouting = true; // held until the first path of the new corridor
-            startNavigation(f.world, f, next);
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * Sets a new phase after the boat station logic held the shuttle (HOLD, DROP): it aims again at its waypoint and the watchdog
-     * starts from now (the time spent holding is not counted as being stuck).
+     * Sets a new phase after the boat was held (a back-off point reached): it aims again at its waypoint and the watchdog starts from
+     * now (the time spent holding is not counted as being stuck).
      */
     static void resume(AirshipFlight f, ShuttleState st, ShuttleState.Phase phase, long now) {
         st.setPhase(phase, now);
@@ -1090,84 +745,27 @@ final class BoatAutopilot {
         markProgress(f, st, now);
     }
 
-    /** End of a LEAVE leg: the listener ends the flight, else it is ended here. Once per flight. Never throws. */
-    private static void routeEnd(Store<EntityStore> store, AirshipFlight f, ShuttleState st) {
-        if (st.rescued) {
-            return;
-        }
-        st.rescued = true; // no rescue after the end of the route
-        ShuttleState.Listener l = st.listener;
-        try {
-            if (l != null) {
-                l.onRouteEnd(f);
-            }
-        } catch (RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Shuttle: end of route failed, flight removed");
-            Telemetry.error("transit", e, Telemetry.kindId(f.kind), st.phase.name());
-        }
-        AirshipManager am = AirshipManager.get();
-        if (am.isActive(f)) {
-            if (endAction(f.shuttle == st) == EndAction.END_SHUTTLE) {
-                am.endShuttle(store, f, "end of route");
-            } else if (!f.landing && !am.landImmediately(f)) {
-                // A landing the listener started is left to its retries; the voyage step keeps trying otherwise.
-            }
-        }
-    }
-
     /**
-     * The shuttle cannot go on: the listener's rescue (the boat station logic), else the flight is ended without blocks (riders
-     * released on the surface, entities removed). Once per flight. Never throws.
+     * The boat cannot go on: the listener's rescue, else the flight is put down where it is. Once per flight. Never throws.
      */
-    static void rescue(Store<EntityStore> store, AirshipFlight f) {
-        rescue(store, f, f.shuttle);
-    }
-
-    /** What ends a flight the listener left active: the public shuttle vanishes, a voyage lands where it is. */
-    enum EndAction { END_SHUTTLE, LAND_IN_PLACE }
-
-    static EndAction endAction(boolean publicShuttle) {
-        return publicShuttle ? EndAction.END_SHUTTLE : EndAction.LAND_IN_PLACE;
-    }
-
     static void rescue(Store<EntityStore> store, AirshipFlight f, ShuttleState st) {
-        end(store, f, st, false);
-    }
-
-    /**
-     * No corridor to the destination: when the shuttle did not leave its berth (departure true) the listener sets the passengers down at
-     * the departure pier, else it is the rescue. Once per flight. Never throws.
-     */
-    static void noCorridor(Store<EntityStore> store, AirshipFlight f, ShuttleState st, boolean departure) {
-        end(store, f, st, departure);
-    }
-
-    private static void end(Store<EntityStore> store, AirshipFlight f, ShuttleState st, boolean noCorridor) {
         if (st == null || st.rescued) {
             return;
         }
         st.rescued = true;
-        ShuttleNav.failed(st); // the trip is forgotten and the pair noted incomplete
         ShuttleState.Listener l = st.listener;
         try {
             if (l != null) {
-                if (noCorridor) {
-                    l.onNoCorridor(f);
-                } else {
-                    l.onRescue(f);
-                }
+                l.onRescue(f);
             }
         } catch (RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Shuttle: rescue failed, flight removed");
+            LOGGER.at(Level.WARNING).withCause(e).log("Boat: rescue failed");
             Telemetry.error("transit", e, Telemetry.kindId(f.kind), st.phase.name());
         }
         AirshipManager am = AirshipManager.get();
         if (am.isActive(f)) {
             // No listener, or it did not end the flight: the flight never stays registered after a rescue.
-            if (endAction(f.shuttle == st) == EndAction.END_SHUTTLE) {
-                LOGGER.at(Level.WARNING).log("Shuttle %s: rescue, flight removed", f.id);
-                am.endShuttle(store, f, "rescue");
-            } else if (f.voyage != null && f.voyage.backoff != null) {
+            if (f.voyage != null && f.voyage.backoff != null) {
                 // A voyage backing off: the listener sent it to its next back-off point (or it keeps trying where it is), no landing here.
                 LOGGER.at(Level.WARNING).log("Voyage %s: rescue during the fallback, no placement on the spot", f.id);
             } else if (!f.landing && !am.landImmediately(f)) {
@@ -1175,5 +773,26 @@ final class BoatAutopilot {
                 LOGGER.at(Level.WARNING).log("Voyage %s: rescue, placement on the spot not possible for now", f.id);
             }
         }
+    }
+
+    // ------------------------------------------------------------------ route helpers (pure, tested in TransitTests)
+
+    /** Length of a polyline of columns {x, z}. */
+    static double pathLength(List<int[]> pts) {
+        double l = 0;
+        for (int i = 1; i < pts.size(); i++) {
+            l += Math.hypot(pts.get(i)[0] - pts.get(i - 1)[0], pts.get(i)[1] - pts.get(i - 1)[1]);
+        }
+        return l;
+    }
+
+    /** Route length left from the point (x, z) through the centre of waypoint index, then along the waypoints to the last one. */
+    static double remaining(List<int[]> pts, int index, double x, double z) {
+        if (pts.isEmpty()) {
+            return 0;
+        }
+        int i = Math.min(Math.max(index, 0), pts.size() - 1);
+        double l = Math.hypot(pts.get(i)[0] + 0.5 - x, pts.get(i)[1] + 0.5 - z);
+        return l + pathLength(pts.subList(i, pts.size()));
     }
 }

@@ -80,7 +80,6 @@
         "airship.recall",
         "airship.pilot_hired",
         "transit.trip",
-        "transit.boatTrip",
         "cage.capture",
         "glider.jump",
         "camp.upgrade",
@@ -89,6 +88,13 @@
         "station.quayPlaced",
         "boat.skiff.deploy",
         "boat.skiff.pack",
+        "residents.spawn",
+        "residents.adopt",
+        "residents.remove",
+        "residents.duplicate",
+        "residents.animal.died",
+        "residents.animal.spawn",
+        "village.pilot_hired",
         "worldgen.station.air",
         "worldgen.station.boat",
         "worldgen.station.abandoned",
@@ -99,7 +105,15 @@
         "worldgen.boat.dredged",
         "worldgen.air.built.first",
         "worldgen.air.built.fallback",
-        "worldgen.air.exhausted"
+        "worldgen.air.exhausted",
+        "worldgen.village.built",
+        "worldgen.hamlet.built",
+        "worldgen.cabin.built",
+        "worldgen.witch.built",
+        "worldgen.village.abandoned",
+        "worldgen.village.building.dropped",
+        "worldgen.village.food.missing",
+        "worldgen.village.food.swapped"
       ],
       "details": {
         "deploy.balloon": {
@@ -242,13 +256,6 @@
             }
           }
         },
-        "transit.boatTrip": {
-          "allowedFields": {
-            "count": {
-              "type": "number"
-            }
-          }
-        },
         "cage.capture": {
           "allowedFields": {
             "count": {
@@ -299,6 +306,69 @@
           }
         },
         "boat.skiff.pack": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "boat.skiff.rent": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "residents.spawn": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "residents.adopt": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "residents.remove": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "residents.duplicate": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "residents.animal.died": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "residents.animal.spawn": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "village.pilot_hired": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "boat.skiff.expired": {
           "allowedFields": {
             "count": {
               "type": "number"
@@ -381,6 +451,62 @@
               "type": "number"
             }
           }
+        },
+        "worldgen.village.built": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "worldgen.hamlet.built": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "worldgen.cabin.built": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "worldgen.witch.built": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "worldgen.village.abandoned": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "worldgen.village.building.dropped": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "worldgen.village.food.missing": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        "worldgen.village.food.swapped": {
+          "allowedFields": {
+            "count": {
+              "type": "number"
+            }
+          }
         }
       }
     },
@@ -422,6 +548,13 @@
           }
         },
         "tick.airship": {
+          "allowedFields": {
+            "ticks": {
+              "type": "number"
+            }
+          }
+        },
+        "tick.residents": {
           "allowedFields": {
             "ticks": {
               "type": "number"

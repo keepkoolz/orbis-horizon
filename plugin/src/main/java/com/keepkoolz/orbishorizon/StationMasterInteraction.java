@@ -31,6 +31,14 @@ public class StationMasterInteraction extends SimpleInstantInteraction {
     public StationMasterInteraction() {
     }
 
+    /** Window a station master opens once its station is complete. */
+    enum MasterPage { DESTINATIONS, RENTAL }
+
+    /** Window of the master of a station kind: the skiff rental for a maritime station, the destinations otherwise. Pure. */
+    static MasterPage pageFor(String kind) {
+        return Deployables.BOAT_STATION_KIND.equals(kind) ? MasterPage.RENTAL : MasterPage.DESTINATIONS;
+    }
+
     @Override
     protected void firstRun(InteractionType type, InteractionContext context, CooldownHandler cooldownHandler) {
         Ref<EntityStore> player = context.getEntity();

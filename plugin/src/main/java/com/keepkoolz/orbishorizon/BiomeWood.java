@@ -152,24 +152,38 @@ final class BiomeWood {
 
     /** Most frequent tree species around (x, z), null when there is none, another generator is used, or on failure. Never throws. */
     static String speciesAt(World world, int x, int z) {
+        List<String[]> samples = zoneBiomesAt(world, x, z);
+        if (samples == null) {
+            return null;
+        }
+        List<String> species = new ArrayList<>(samples.size());
+        for (String[] zb : samples) {
+            species.add(zb == null ? null : speciesOf(zb[0], zb[1]));
+        }
+        return chooseSpecies(species);
+    }
+
+    /**
+     * The {zone, biome} names at the 25 sample points around (x, z), nearest first, read from the world generator. A point the
+     * generator cannot resolve gives a null entry. Null when another generator is used or on failure. Never throws.
+     */
+    static List<String[]> zoneBiomesAt(World world, int x, int z) {
         try {
             Object gen = world.getChunkStore().getGenerator();
             if (!(gen instanceof com.hypixel.hytale.server.worldgen.chunk.ChunkGenerator generator)) {
                 return null;
             }
             int seed = (int) world.getWorldConfig().getSeed();
-            List<String> samples = new ArrayList<>();
+            List<String[]> samples = new ArrayList<>();
             for (int[] o : samplePoints()) {
                 com.hypixel.hytale.server.worldgen.chunk.ZoneBiomeResult r = generator.getZoneBiomeResultAt(seed, x + o[0], z + o[1]);
                 if (r == null || r.getBiome() == null || r.getZoneResult() == null || r.getZoneResult().getZone() == null) {
                     samples.add(null);
                     continue;
                 }
-                String zone = r.getZoneResult().getZone().name();
-                String biome = r.getBiome().getName();
-                samples.add(speciesOf(zone, biome));
+                samples.add(new String[] {r.getZoneResult().getZone().name(), r.getBiome().getName()});
             }
-            return chooseSpecies(samples);
+            return samples;
         } catch (RuntimeException | LinkageError e) {
             return null;
         }

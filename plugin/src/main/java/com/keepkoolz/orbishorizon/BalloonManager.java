@@ -643,7 +643,7 @@ public final class BalloonManager {
         Vector3i origin = new Vector3i(e.x(), e.y(), e.z());
         Rotation rotation = e.rotation();
         BalloonRegistry.Entry entry = world.getName().equals(e.world()) ? BalloonRegistry.get(world, origin, rotation, kind.id) : null;
-        if (entry == null || entry.crew() == null || e.crew() == null || !entry.crew().uuid().equals(e.crew().uuid())
+        if (entry == null || entry.crew() == null || e.crew() == null || !java.util.Objects.equals(entry.crew().uuid(), e.crew().uuid())
                 || !captain.getUuid().equals(entry.owner()) || AirshipCrew.state(world, entry) != AirshipCrew.CrewState.AT_HELM) {
             return Texts.t("error.noBalloon");
         }
@@ -1921,6 +1921,18 @@ public final class BalloonManager {
         TransitFlight tf = new TransitFlight(station.name, destination,
                 board.isEmpty() ? TransitFlight.Phase.VANISH : TransitFlight.Phase.CLIMB, now);
         tf.cruiseY = TransitAutopilot.cruiseY(world, station, destination);
+        if (destination != null) {
+            // Read before the destination leaves the queue (the caller removes it once this returns).
+            List<Vector3i> via = TransitNetwork.get().viaOf(station, destination);
+            if (via != null) {
+                tf.follow(via);
+                TransitNetwork.Station first = tf.currentVia(world.getName());
+                if (first != null) {
+                    tf.cruiseY = TransitAutopilot.raisedCruise(tf.cruiseY,
+                            TransitAutopilot.cruiseY(dock.y, StationQueue.dockOrigin(first).y));
+                }
+            }
+        }
         tf.vanishY = dock.y + TransitConstants.DESPAWN_HEIGHT_ABOVE_DROP;
         TransitStart start = startTransit(store, world, s, dock, station.quayRotation, tf, new ArrayList<>(board), true);
         if (start.error() != null) {
@@ -2067,6 +2079,7 @@ public final class BalloonManager {
     void releaseTransitPassengers(Store<EntityStore> store, BalloonFlight flight, List<Vector3d> points) {
         int i = 0;
         for (BalloonFlight.Passenger p : new ArrayList<>(flight.passengers)) {
+            FuelHud.hide(p.uuid); // never throws
             try {
                 if (!p.ref.isValid()) {
                     flight.passengers.remove(p);
@@ -2116,6 +2129,7 @@ public final class BalloonManager {
      */
     void groundTransitPassengers(Store<EntityStore> store, BalloonFlight flight) {
         for (BalloonFlight.Passenger p : new ArrayList<>(flight.passengers)) {
+            FuelHud.hide(p.uuid); // never throws
             try {
                 flight.passengers.remove(p);
                 if (!p.ref.isValid()) {
@@ -2149,6 +2163,8 @@ public final class BalloonManager {
             TransitNetwork.Station target = TransitAutopilot.rerouteTarget(remaining, t.from, f.entityPos);
             t.claimed = false;
             t.comingFrom = null;
+            t.viaIndex = t.via.size(); // the stations still to fly over are abandoned
+            t.followsRoute = false;
             if (target == null) {
                 t.to = null;
                 t.groundLanding = true;
@@ -2821,6 +2837,9 @@ public final class BalloonManager {
     /** Dismounts a dead player without teleporting them: mount removed, seated pose undone, flight settings restored. Never throws. */
     private void releaseDeadPassenger(Store<EntityStore> store, BalloonFlight flight, BalloonFlight.Passenger p) {
         flight.passengers.remove(p);
+        if (flight.transit != null) {
+            FuelHud.hide(p.uuid);
+        }
         if (!p.ref.isValid()) {
             return;
         }
@@ -3252,7 +3271,8 @@ public final class BalloonManager {
         if (flight.transit != null) {
             // A transit balloon is never placed in blocks in mid-air: its passengers are put back on the DEPARTURE station
             // (never the destination: a stop or an early end must not skip the trip) and it is just removed. The resume file goes with it.
-            List<Vector3d> pts = transitReturnPoints(flight.world, flight.transit.from, flight.transit.to, flight.entityPos);
+            List<Vector3d> pts = transitReturnPoints(flight.world, flight.transit.from, flight.transit.to, flight.entityPos,
+                    flight.transit.via, flight.transit.viaIndex);
             if (shutdown) {
                 // The deferred teleports and the resume file (deleted by endTransit) cannot be relied on at a stop: each passenger is noted
                 // in stranded/ (applied when they next arrive in the world), at the destination drop point or on the ground below.
@@ -3509,7 +3529,7 @@ public final class BalloonManager {
         PilotMannequin.removeOrphan(world, store, rec.balloon());
         PassengerSeatView.removeOrphans(world, store, rec.balloon(), rec.passengers().stream().map(BalloonResume.Seated::uuid).toList());
         Vector3d here = new Vector3d(rec.origin().x + 0.5, rec.origin().y, rec.origin().z + 0.5);
-        List<Vector3d> points = transitReturnPoints(world, rec.transitFrom(), rec.transitTo(), here);
+        List<Vector3d> points = transitReturnPoints(world, rec.transitFrom(), rec.transitTo(), here, rec.transitVia(), rec.transitViaIndex());
         int i = 0;
         for (BalloonResume.Seated sp : rec.passengers()) {
             try {
@@ -3951,6 +3971,9 @@ public final class BalloonManager {
             if (!p.ref.isValid()) {
                 PassengerSeatView.remove(store, p);
                 flight.passengers.remove(p); // disconnected or dead
+                if (flight.transit != null) {
+                    FuelHud.hide(p.uuid);
+                }
                 continue;
             }
             applyPose(store, p, now);
@@ -3966,7 +3989,7 @@ public final class BalloonManager {
                 // camera anchor, mannequins and hidden body (PassengerSeatView), the camera is attached to the anchor.
                 PassengerSeatView.sync(store, p, new PassengerSeatView.Ctx(flight.balloonUuid, flight.balloonRef, flight.observerRef,
                         flight.dual, flight.pilotUuid, attachOffset(flight.kind, p.seatLocal), seatWorld, flight.seatViews,
-                        balloonView(flight), Float.NaN), now);
+                        balloonView(flight)), now);
                 PassengerCamera.safetyTeleport(store, p, seatWorld);
                 continue;
             }
@@ -4163,6 +4186,26 @@ public final class BalloonManager {
      * TransitAutopilot.returnStation. Null if there is no station at all (the caller puts them on the ground).
      */
     static List<Vector3d> transitReturnPoints(World world, String from, String to, Vector3d here) {
+        return transitReturnPoints(world, from, to, here, List.of(), 0);
+    }
+
+    /**
+     * Same, for a flight that was to fly over stations: the set-down station is the last one flown over still in the network
+     * (StationRoutes.resumeStation), else the departure, and the usual fallbacks apply from there.
+     */
+    static List<Vector3d> transitReturnPoints(World world, String from, String to, Vector3d here, List<Vector3i> via, int viaIndex) {
+        TransitNetwork net = TransitNetwork.get();
+        if (!via.isEmpty()) {
+            TransitNetwork.Station dep = net.byName(world.getName(), from);
+            Vector3i o = StationRoutes.resumeStation(via, viaIndex, dep != null ? dep.origin : null, c -> {
+                TransitNetwork.Station x = net.at(world.getName(), c);
+                return x != null && x.inNetwork();
+            });
+            TransitNetwork.Station set = o != null ? net.at(world.getName(), o) : null;
+            if (set != null) {
+                from = set.name;
+            }
+        }
         TransitNetwork.Station st = TransitAutopilot.returnStation(TransitNetwork.get().stations(world.getName(), Deployables.STATION_KIND), from, to, here);
         if (st == null) {
             return null;
@@ -4172,6 +4215,9 @@ public final class BalloonManager {
 
     private void dropPassenger(BalloonFlight f, BalloonFlight.Passenger p) {
         f.passengers.remove(p);
+        if (f.transit != null) {
+            FuelHud.hide(p.uuid);
+        }
         if (!p.ref.isValid()) {
             // An invalid ref still must not leave the voyage without a captain.
             captainLeft(f.world.getEntityStore().getStore(), f, p.uuid, null);
@@ -4435,6 +4481,9 @@ public final class BalloonManager {
         h.fuelShown.clear();
     }
 
+    /** Interval of the transit time window (the window goes stale after FuelHud.STALE_MS). */
+    private static final long TRANSIT_HUD_INTERVAL_MS = 1000;
+
     static String durationText(double seconds) {
         long left = Math.round(Math.ceil(seconds));
         return left >= 60 ? (left / 60) + " min " + (left % 60) + " s" : left + " s";
@@ -4632,6 +4681,9 @@ public final class BalloonManager {
                 BalloonResume.write(flight, flight.currentOrigin(), false); // passengers and destination only
             }
             TransitAutopilot.step(store, world, s, flight, now);
+            if (now >= flight.transit.hudNextMs && !flight.stopping) {
+                transitHud(store, world, flight, now);
+            }
             return;
         }
         if (now - flight.lastResumeMs >= RESUME_WRITE_INTERVAL_MS) {
@@ -4811,6 +4863,40 @@ public final class BalloonManager {
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Dry fuel window: update failed");
             Telemetry.error("balloon.flight", e, Telemetry.kindId(flight.kind), "dry");
+        }
+    }
+
+    /**
+     * Time window of the passengers of a transit flight, at most once a second per flight (the caller tests hudNextMs). Time left in CLIMB
+     * and CRUISE, the wait for the quay in HOLD, landing in DESCEND and DROP, nothing otherwise. The stations still to fly over are resolved
+     * once per index. Never throws.
+     */
+    private void transitHud(Store<EntityStore> store, World world, BalloonFlight flight, long now) {
+        TransitFlight t = flight.transit;
+        t.hudNextMs = now + TRANSIT_HUD_INTERVAL_MS;
+        try {
+            FuelHud.TransitState state = FuelHud.transitState(t.phase);
+            if (state == FuelHud.TransitState.NONE || t.to == null || flight.passengers.isEmpty()) {
+                return;
+            }
+            double seconds = 0;
+            if (state == FuelHud.TransitState.TIME) {
+                Vector3i dock = t.hudDock(world.getName());
+                if (dock == null) {
+                    return;
+                }
+                seconds = TransitAutopilot.remainingSeconds(flight.entityPos.x, flight.entityPos.y, flight.entityPos.z,
+                        t.remainingVia(world.getName()), dock.x + 0.5, dock.z + 0.5, dock.y, t.cruiseY, flight.cruiseSpeed,
+                        flight.descentSpeed);
+            }
+            for (BalloonFlight.Passenger p : flight.passengers) {
+                if (p.ref.isValid()) {
+                    FuelHud.showTransit(store, store.getComponent(p.ref, PlayerRef.getComponentType()), t.to, state, seconds);
+                }
+            }
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Transit time window: update failed");
+            Telemetry.error("fuel.hud", e, Telemetry.kindId(flight.kind), tphase(flight));
         }
     }
 

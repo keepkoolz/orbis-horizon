@@ -1,0 +1,35 @@
+{
+  "weights": {
+    "village": 5,
+    "hamlet": 4,
+    "cabin": 4,
+    "witch": 4,
+    "skeleton_outpost": 3,
+    "mage_tower": 3,
+    "trork_castle": 3,
+    "outlander_camp": 3,
+    "outlander_temple": 2,
+    "temple": 2
+  },
+  "families": [
+    { "key": "Monuments.Encounter.Zone1.Tier2.Outpost", "kind": "skeleton_outpost" },
+    { "key": "Monuments.Encounter.Zone1.Tier3.Outpost_Boss", "kind": "skeleton_outpost" },
+    { "key": "Monuments.Encounter.Zone1.Tier3.Outpost_NoBoss", "kind": "skeleton_outpost" },
+    { "key": "Monuments.Encounter.Zone2.Tier2.Outpost", "kind": "skeleton_outpost" },
+    { "key": "Monuments.Encounter.Zone2.Tier2.Military_Outpost", "kind": "skeleton_outpost" },
+    { "key": "Monuments.Encounter.Zone2.Tier3.Outpost", "kind": "skeleton_outpost" },
+    { "key": "Monuments.Encounter.Zone3.Tier1.Outpost", "kind": "skeleton_outpost" },
+    { "key": "Monuments.Encounter.Zone3.Tier2.Frozen.Outpost", "kind": "skeleton_outpost" },
+    { "key": "Monuments.Encounter.Zone3.Tier3.Outpost_Boss", "kind": "skeleton_outpost" },
+    { "key": "Monuments.Encounter.Zone3.Tier3.Outpost_NoBoss", "kind": "skeleton_outpost" },
+    { "key": "Monuments.Encounter.Zone4.Tier4.Outpost", "kind": "skeleton_outpost" },
+    { "key": "Monuments.Encounter.Zone4.Tier6.Outpost", "kind": "skeleton_outpost" },
+    { "key": "Monuments.Unique.Mage_Towers", "kind": "mage_tower" },
+    { "key": "Npc.Trork.Tier_3.Encampment.Castle", "kind": "trork_castle" },
+    { "key": "Npc.Outlander.Camps.Tier2", "kind": "outlander_camp" },
+    { "key": "Npc.Outlander.Camps.Tier3", "kind": "outlander_camp" },
+    { "key": "Npc.Outlander.Camps.Tier3_Mountain", "kind": "outlander_camp" },
+    { "key": "Dungeon.Outlander_Temple.Stage1.Base", "kind": "outlander_temple" },
+    { "key": "Monuments.Unique.Temple.Portal", "kind": "temple" }
+  ]
+}

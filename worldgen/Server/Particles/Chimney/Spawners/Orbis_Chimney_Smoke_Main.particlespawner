@@ -2,16 +2,16 @@
   "RenderMode": "BlendLinear",
   "EmitOffset": {
     "X": {
-      "Min": 0,
-      "Max": 0.2
+      "Min": -0.25,
+      "Max": 0.25
     },
     "Y": {
       "Min": 0,
       "Max": 0.2
     },
     "Z": {
-      "Min": 0,
-      "Max": 0.2
+      "Min": -0.25,
+      "Max": 0.25
     }
   },
   "ParticleRotationInfluence": "Billboard",
@@ -20,14 +20,14 @@
   "ParticleRotateWithSpawner": false,
   "TrailSpawnerPositionMultiplier": 1,
   "TrailSpawnerRotationMultiplier": 1,
-  "MaxConcurrentParticles": 150,
+  "MaxConcurrentParticles": 100,
   "ParticleLifeSpan": {
-    "Min": 5.0,
-    "Max": 6.0
+    "Min": 5.8,
+    "Max": 6.8
   },
   "SpawnRate": {
-    "Min": 12,
-    "Max": 20
+    "Min": 8,
+    "Max": 13
   },
   "TotalParticles": {
     "Min": -1,
@@ -39,12 +39,12 @@
       "Max": 1.4
     },
     "Yaw": {
-      "Min": -25,
-      "Max": 25
+      "Min": -180,
+      "Max": 180
     },
     "Pitch": {
-      "Min": 80,
-      "Max": 100
+      "Min": 85,
+      "Max": 95
     }
   },
   "Attractors": [
@@ -61,8 +61,8 @@
       },
       "Radius": 0,
       "RadialAcceleration": 0,
-      "RadialTangentAcceleration": 0.54,
-      "RadialImpulse": -0.006,
+      "RadialTangentAcceleration": 0,
+      "RadialImpulse": 0,
       "LinearAcceleration": {
         "X": 0,
         "Y": 0,
@@ -85,7 +85,7 @@
           "Max": 0
         },
         "Opacity": 0,
-        "Color": "#d8d8d8",
+        "Color": "#fafafa",
         "Scale": {
           "X": {
             "Min": 1,
@@ -112,18 +112,18 @@
         }
       },
       "50": {
-        "Opacity": 1
+        "Opacity": 0.55
       },
       "100": {
         "Opacity": 0,
         "Scale": {
           "X": {
-            "Min": 2.0,
-            "Max": 2.6
+            "Min": 3.2,
+            "Max": 3.8
           },
           "Y": {
-            "Min": 2.0,
-            "Max": 2.6
+            "Min": 3.2,
+            "Max": 3.8
           }
         },
         "Rotation": {
@@ -136,11 +136,11 @@
             "Max": 0
           },
           "Z": {
-            "Min": 180,
-            "Max": 180
+            "Min": 20,
+            "Max": 40
           }
         },
-        "Color": "#9a9a9a"
+        "Color": "#e2e2e2"
       }
     },
     "InitialAnimationFrame": {
@@ -160,16 +160,16 @@
       },
       "Scale": {
         "X": {
-          "Min": 0.25,
-          "Max": 0.4
+          "Min": 0.5,
+          "Max": 0.7
         },
         "Y": {
-          "Min": 0.25,
-          "Max": 0.4
+          "Min": 0.5,
+          "Max": 0.7
         }
       },
       "Opacity": 1,
-      "Color": "#d8d8d8",
+      "Color": "#fafafa",
       "FrameIndex": {
         "Min": 0,
         "Max": 0

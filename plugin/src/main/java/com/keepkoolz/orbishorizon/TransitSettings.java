@@ -25,8 +25,10 @@ final class TransitSettings {
     private static volatile Set<String> disabledRecipes = new HashSet<>();
     static final int DEFAULT_CONTRACT_ESSENCES = 1000;
     static final int DEFAULT_CONTRACT_CONCENTRATED = 10;
+    static final int DEFAULT_TRANSIT_MAX_MINUTES = 10;
     private static volatile int contractEssences = DEFAULT_CONTRACT_ESSENCES;
     private static volatile int contractConcentrated = DEFAULT_CONTRACT_CONCENTRATED;
+    private static volatile int transitMaxMinutes = DEFAULT_TRANSIT_MAX_MINUTES;
     private static volatile boolean packBackView = true;
     private static volatile boolean furnitureDiscovery = true;
     private static volatile boolean markerSharing = true;
@@ -35,10 +37,22 @@ final class TransitSettings {
     private static volatile BsonValue rawWorldgenOldTerrain;
     private static volatile boolean fareEnabled = true;
     private static volatile boolean generatedStationsEditable = false;
+    private static volatile boolean generatedVillagesEditable = false;
     private static volatile ConsoleLogs.Threshold consoleLogLevel = ConsoleLogs.Threshold.WARNING;
+    /** Set by the generation extension while taverns offer a pilot. Kept in memory only: never read from or written to the file. */
+    private static volatile boolean pilotHiringInTaverns = false;
     private static volatile Path file;
 
     private TransitSettings() {
+    }
+
+    /** Whether the taverns of generated villages offer a pilot to hire. False until the extension says otherwise. */
+    static boolean pilotHiringInTaverns() {
+        return pilotHiringInTaverns;
+    }
+
+    static void setPilotHiringInTaverns(boolean on) {
+        pilotHiringInTaverns = on;
     }
 
     /** Life essences a station contract costs when paid with essences. Default: 1000. */
@@ -62,6 +76,18 @@ final class TransitSettings {
     static synchronized void setContractConcentrated(int n) {
         if (n < 1) return;
         contractConcentrated = n;
+        save();
+    }
+
+    /** Longest balloon trip, in minutes, a station master offers. Default: 10. */
+    static int transitMaxMinutes() {
+        return transitMaxMinutes;
+    }
+
+    /** Sets the longest trip offered. A value outside 1 to 120 is refused. */
+    static synchronized void setTransitMaxMinutes(int n) {
+        if (n < 1 || n > 120) return;
+        transitMaxMinutes = n;
         save();
     }
 
@@ -104,6 +130,11 @@ final class TransitSettings {
         return generatedStationsEditable;
     }
 
+    /** Whether the buildings of generated villages, hamlets and cabins may be edited like player builds. Default: off. */
+    static boolean generatedVillagesEditable() {
+        return generatedVillagesEditable;
+    }
+
     /** Minimal level of the mod's logs shown in the server console. Default: INFO. */
     static ConsoleLogs.Threshold consoleLogLevel() {
         return consoleLogLevel;
@@ -115,6 +146,7 @@ final class TransitSettings {
         disabledRecipes = new HashSet<>();
         contractEssences = DEFAULT_CONTRACT_ESSENCES;
         contractConcentrated = DEFAULT_CONTRACT_CONCENTRATED;
+        transitMaxMinutes = DEFAULT_TRANSIT_MAX_MINUTES;
         packBackView = true;
         furnitureDiscovery = true;
         rawWorldgenEnabled = null;
@@ -122,6 +154,7 @@ final class TransitSettings {
         markerSharing = true;
         fareEnabled = true;
         generatedStationsEditable = false;
+        generatedVillagesEditable = false;
         consoleLogLevel = ConsoleLogs.Threshold.WARNING;
         if (!Files.isRegularFile(file)) return;
         try {
@@ -135,6 +168,10 @@ final class TransitSettings {
             }
             contractEssences = positiveInt(doc, "contractEssences", DEFAULT_CONTRACT_ESSENCES);
             contractConcentrated = positiveInt(doc, "contractConcentrated", DEFAULT_CONTRACT_CONCENTRATED);
+            if (doc.containsKey("transitMaxMinutes") && doc.get("transitMaxMinutes").isNumber()) {
+                int m = doc.get("transitMaxMinutes").asNumber().intValue();
+                transitMaxMinutes = m >= 1 && m <= 120 ? m : DEFAULT_TRANSIT_MAX_MINUTES;
+            }
             packBackView = !doc.containsKey("packBackView") || doc.getBoolean("packBackView").getValue();
             furnitureDiscovery = !doc.containsKey("furnitureDiscovery") || doc.getBoolean("furnitureDiscovery").getValue();
             rawWorldgenEnabled = doc.get("worldgenEnabled");
@@ -143,6 +180,8 @@ final class TransitSettings {
             fareEnabled = !doc.containsKey("fareEnabled") || doc.getBoolean("fareEnabled").getValue();
             generatedStationsEditable = doc.containsKey("generatedStationsEditable") && doc.get("generatedStationsEditable").isBoolean()
                     && doc.getBoolean("generatedStationsEditable").getValue();
+            generatedVillagesEditable = doc.containsKey("generatedVillagesEditable") && doc.get("generatedVillagesEditable").isBoolean()
+                    && doc.getBoolean("generatedVillagesEditable").getValue();
             consoleLogLevel = doc.containsKey("consoleLogLevel") && doc.get("consoleLogLevel").isString()
                     ? ConsoleLogs.Threshold.parse(doc.getString("consoleLogLevel").getValue()) : ConsoleLogs.Threshold.WARNING;
         } catch (IOException | RuntimeException e) {
@@ -150,6 +189,7 @@ final class TransitSettings {
             disabledRecipes = new HashSet<>();
             contractEssences = DEFAULT_CONTRACT_ESSENCES;
             contractConcentrated = DEFAULT_CONTRACT_CONCENTRATED;
+            transitMaxMinutes = DEFAULT_TRANSIT_MAX_MINUTES;
             rawWorldgenEnabled = null;
             rawWorldgenOldTerrain = null;
             try {
@@ -185,6 +225,11 @@ final class TransitSettings {
         save();
     }
 
+    static synchronized void setGeneratedVillagesEditable(boolean on) {
+        generatedVillagesEditable = on;
+        save();
+    }
+
     /** Sets the level, saves it and applies it to the loggers of the mod (see ConsoleLogs). */
     static void setConsoleLogLevel(ConsoleLogs.Threshold level) {
         synchronized (TransitSettings.class) {
@@ -213,6 +258,7 @@ final class TransitSettings {
             doc.put("disabledRecipes", off);
             doc.put("contractEssences", new BsonInt32(contractEssences));
             doc.put("contractConcentrated", new BsonInt32(contractConcentrated));
+            doc.put("transitMaxMinutes", new BsonInt32(transitMaxMinutes));
             doc.put("packBackView", new BsonBoolean(packBackView));
             doc.put("furnitureDiscovery", new BsonBoolean(furnitureDiscovery));
             BsonValue legacyEnabled = rawWorldgenEnabled;
@@ -222,6 +268,7 @@ final class TransitSettings {
             if (legacyOldTerrain != null) doc.put("worldgenOldTerrain", legacyOldTerrain);
             doc.put("fareEnabled", new BsonBoolean(fareEnabled));
             doc.put("generatedStationsEditable", new BsonBoolean(generatedStationsEditable));
+            doc.put("generatedVillagesEditable", new BsonBoolean(generatedVillagesEditable));
             doc.put("consoleLogLevel", new BsonString(consoleLogLevel.name()));
             Files.createDirectories(f.getParent());
             Path tmp = f.resolveSibling(f.getFileName() + ".tmp");

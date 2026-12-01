@@ -115,6 +115,12 @@ final class StationQueue {
      */
     static EnqueueResult enqueue(World world, TransitNetwork.Station s, String destination, PlayerRef chooser,
                                  Store<EntityStore> store, Ref<EntityStore> ref) {
+        return enqueue(world, s, destination, chooser, store, ref, null);
+    }
+
+    /** Same, with the origins of the stations to fly over on the way (null for an ordinary entry). */
+    static EnqueueResult enqueue(World world, TransitNetwork.Station s, String destination, PlayerRef chooser,
+                                 Store<EntityStore> store, Ref<EntityStore> ref, List<Vector3i> via) {
         TransitNetwork net = TransitNetwork.get();
         TransitNetwork.Station target = net.byNameWithQuay(world.getName(), destination);
         if (!Deployables.STATION_KIND.equals(s.kind) || (target != null && !target.kind.equals(s.kind))) {
@@ -124,10 +130,12 @@ final class StationQueue {
             if (chooser != null) chooser.sendMessage(Texts.t("transit.network.removed").param("name", TransitNetwork.normalize(destination)));
             return EnqueueResult.UNKNOWN;
         }
-        EnqueueResult r = TransitFare.addPaid(s, target.name, chooser, store, ref);
+        EnqueueResult r = TransitFare.addPaid(s, target.name, chooser, store, ref, via);
         int position = positionOf(s, target.name);
         switch (r) {
-            case ADDED -> broadcast(world, s, Texts.t("transit.queue.added").param("name", target.name).param("position", position));
+            case ADDED -> broadcast(world, s, !StationRoutes.hasVia(via)
+                    ? Texts.t("transit.queue.added").param("name", target.name).param("position", position)
+                    : Texts.t("transit.queue.addedVia").param("dest", target.name).param("n", via.size()));
             case ALREADY_QUEUED -> {
                 if (chooser != null) chooser.sendMessage(Texts.t("transit.queue.already").param("position", position));
             }

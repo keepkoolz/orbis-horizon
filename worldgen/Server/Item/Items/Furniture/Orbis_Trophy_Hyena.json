@@ -1,0 +1,74 @@
+{
+  "TranslationProperties": {
+    "Name": "server.orbis_horizon.items.orbis_trophy_hyena.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Orbis_Trophy_Hyena.png",
+  "Categories": [
+    "Furniture.Signs"
+  ],
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Trophies/Orbis_Trophy_Hyena.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Trophies/Orbis_Trophy_Hyena.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModelScale": 1,
+    "HitboxType": "Painting",
+    "VariantRotation": "NESW",
+    "Gathering": {
+      "Soft": {
+        "IsWeaponBreakable": false
+      }
+    },
+    "BlockParticleSetId": "Wood",
+    "BlockSoundSetId": "Wood",
+    "PhysicalMaterialId": "Wood",
+    "Support": {
+      "North": [
+        {
+          "FaceType": "Full"
+        }
+      ]
+    },
+    "ParticleColor": "#684127",
+    "TextureComputedColor": "#5B3A26"
+  },
+  "PlayerAnimationsId": "Block",
+  "IconProperties": {
+    "Scale": 0.37,
+    "Translation": [
+      22.3,
+      -28.7
+    ],
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ]
+  },
+  "ItemSoundSetId": "ISS_Blocks_Wood",
+  "Tags": {
+    "Type": [
+      "Furniture"
+    ],
+    "Family": [
+      "Trophy"
+    ],
+    "Kind": [
+      "Head"
+    ],
+    "Environment": [
+      "Env_Zone2_Plateaus",
+      "Env_Zone2_Savanna",
+      "Env_Zone2_Scrub"
+    ],
+    "Zone": [
+      "Zone2"
+    ]
+  }
+}

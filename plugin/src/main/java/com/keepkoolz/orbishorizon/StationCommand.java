@@ -109,11 +109,6 @@ public final class StationCommand extends AbstractCommandCollection {
                     : TransitNetwork.get().nearest(world.getName(), pos, TransitConstants.REMOVE_RADIUS);
             ctx.sendMessage(Message.raw(s == null ? "No station within " + (int) TransitConstants.REMOVE_RADIUS + " blocks."
                     : describe(s, true)));
-            if (s != null && Deployables.BOAT_STATION_KIND.equals(s.kind)) {
-                for (Message m : BoatBerth.describe(s)) {
-                    ctx.sendMessage(m);
-                }
-            }
         }
     }
 
@@ -218,7 +213,10 @@ public final class StationCommand extends AbstractCommandCollection {
             // A whole-prefab station whose structure may be edited loses only its quay core, the rest is ordinary blocks.
             boolean coreOnly = s.fullPrefab && s.quay != null && StationClearance.editable(s);
             if (s.fullPrefab) {
-                kind = StationSpec.of(s.kind).structure();
+                BalloonRegistry.Entry village = BalloonRegistry.stationEntryAt(world, s.origin, s.rotation);
+                // A village station has its own prefab: its registry entry names the type.
+                kind = village != null && Deployables.isVillageStationKind(village.kind()) ? Deployables.get(village.kind())
+                        : StationSpec.of(s.kind).structure();
                 origin = s.origin;
                 rotation = s.rotation;
             } else if (s.quay != null && s.quayRotation != null) {
@@ -294,7 +292,7 @@ public final class StationCommand extends AbstractCommandCollection {
                     ctx.sendMessage(r.error());
                     return;
                 }
-                Integer soil = StationSpec.of(s.kind).soilLayerY();
+                Integer soil = Deployables.isVillageStationKind(kind.id) ? null : StationSpec.of(s.kind).soilLayerY();
                 try {
                     if (s.fullPrefab && !coreOnly && soil != null) {
                         fillGroundHoles(world, shape, s.origin, s.rotation, soil);
@@ -303,7 +301,7 @@ public final class StationCommand extends AbstractCommandCollection {
                     // the ground holes stay as they are
                 }
             }
-            // 2. Master NPC, network entry, quay, flights and shuttles heading here, other queues.
+            // 2. Master NPC, network entry, quay, other queues.
             StationRemoval.fromNetwork(world, s);
             for (java.util.Map.Entry<Ref<EntityStore>, org.joml.Vector3d> e : stranded.entrySet()) {
                 if (e.getKey().isValid()) BalloonManager.putOnGround(store, world, e.getKey(), e.getValue());

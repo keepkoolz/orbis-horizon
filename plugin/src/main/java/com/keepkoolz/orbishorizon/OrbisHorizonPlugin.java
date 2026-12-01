@@ -28,7 +28,7 @@ public class OrbisHorizonPlugin extends JavaPlugin {
     @Override
     protected void setup() {
         // The public API first: extensions register during their own setup, after this plugin's.
-        OrbisHorizonApi.install(new OrbisHorizonApi.Services(new ApiStations(), new ApiStationKinds(), new ApiWorldAccess(),
+        OrbisHorizonApi.install(new OrbisHorizonApi.Services(new ApiStations(), new ApiBuildings(), new ApiResidents(), new ApiRumours(), new ApiStationKinds(), new ApiWorldAccess(),
                 new ApiTerrain(), new ApiTelemetry(), getDataDirectory(), e -> Extensions.onRegistered(e, Extensions::startedWorlds)));
         // Interaction type usable in item JSONs: "Type": "HotairBalloon_Deploy"
         getCodecRegistry(Interaction.CODEC)
@@ -42,9 +42,9 @@ public class OrbisHorizonPlugin extends JavaPlugin {
         getCodecRegistry(Interaction.CODEC)
                 .register(PlaceQuayInteraction.TYPE_ID, PlaceQuayInteraction.class, PlaceQuayInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC)
-                .register(PlaceArrivalInteraction.TYPE_ID, PlaceArrivalInteraction.class, PlaceArrivalInteraction.CODEC);
-        getCodecRegistry(Interaction.CODEC)
                 .register(StationMasterInteraction.TYPE_ID, StationMasterInteraction.class, StationMasterInteraction.CODEC);
+        getCodecRegistry(Interaction.CODEC)
+                .register(VillageResidentInteraction.TYPE_ID, VillageResidentInteraction.class, VillageResidentInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC)
                 .register(DeployCampInteraction.TYPE_ID, DeployCampInteraction.class, DeployCampInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC)
@@ -64,6 +64,10 @@ public class OrbisHorizonPlugin extends JavaPlugin {
         // levers of the transport balloon (cage up and down, cage side open and closed).
         getCodecRegistry(Interaction.CODEC)
                 .register(CageLeverInteraction.TYPE_ID, CageLeverInteraction.class, CageLeverInteraction.CODEC);
+        getCodecRegistry(Interaction.CODEC)
+                .register(HouseSaleInteraction.TYPE_ID, HouseSaleInteraction.class, HouseSaleInteraction.CODEC);
+        getCodecRegistry(Interaction.CODEC)
+                .register(OwnerSignInteraction.TYPE_ID, OwnerSignInteraction.class, OwnerSignInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC)
                 .register(CageGateInteraction.TYPE_ID, CageGateInteraction.class, CageGateInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC)
@@ -110,16 +114,23 @@ public class OrbisHorizonPlugin extends JavaPlugin {
         VehicleNames.init(getDataDirectory());
         DiscoveryStore.init(getDataDirectory());
         // Transit: station network (stations.json).
-        TransitNetwork.get().load(getDataDirectory());
+        // Refunds file first: the load of the network gives back the tickets of the old sea queues through it.
         TransitFare.loadRefunds(getDataDirectory());
+        TransitNetwork.get().load(getDataDirectory());
+        LegacyBoatTransit.deleteChartFiles(getDataDirectory());
         deleteStoredRoutes(getDataDirectory());
-        SeaCharts.start(getDataDirectory());
+        SkiffRentals.start(getDataDirectory());
         TransitSettings.load(getDataDirectory());
         ConsoleLogs.init(getLogger());
         ConsoleLogs.apply(TransitSettings.consoleLogLevel());
         PassengerProtection.load(getDataDirectory());
         CampRespawn.load(getDataDirectory());
         KnownStations.init(getDataDirectory());
+        VillageLocks.init(getDataDirectory());
+        OwnerSigns.init(getDataDirectory());
+        ResidentsRegistry.init(getDataDirectory());
+        RumourService.get().init(getDataDirectory());
+        VillageShopStore.init(getDataDirectory());
         try {
             getEntityStoreRegistry().registerSystem(new BalloonLockSystems.Break());
             getEntityStoreRegistry().registerSystem(new BalloonLockSystems.Damage());
@@ -237,6 +248,11 @@ public class OrbisHorizonPlugin extends JavaPlugin {
                 getLogger().at(Level.WARNING).withCause(e).log("Station map markers not registered");
             }
             try {
+                RumourMarkerProvider.register(event.getWorld());
+            } catch (RuntimeException e) {
+                getLogger().at(Level.WARNING).withCause(e).log("Rumour map markers not registered");
+            }
+            try {
                 OwnedMarkerProvider.register(event.getWorld());
             } catch (RuntimeException e) {
                 getLogger().at(Level.WARNING).withCause(e).log("Vehicle map markers not registered");
@@ -248,13 +264,13 @@ public class OrbisHorizonPlugin extends JavaPlugin {
             }
         });
         getEventRegistry().registerGlobal(StartWorldEvent.class, event -> {
+            VillageLocks.prepareWorld(event.getWorld().getName(), event.getWorld().getWorldConfig().getUuid());
             BalloonManager.get().recoverWorld(event.getWorld());
             Extensions.worldStart(event.getWorld());
-            SeaCharts.onWorldStart(event.getWorld());
             CageAnimals.recoverWorld(event.getWorld());
             StationMaster.recoverWorld(event.getWorld());
             StationQueue.recoverWorld(event.getWorld());
-            BoatQuay.recoverWorld(event.getWorld());
+            LegacyBoatTransit.recoverWorld(event.getWorld());
             try {
                 AirshipCrew.recoverWorld(event.getWorld());
             } catch (RuntimeException e) {
@@ -264,7 +280,11 @@ public class OrbisHorizonPlugin extends JavaPlugin {
             BalloonRecall.recoverWorld(event.getWorld());
         });
         // A world being removed (another mod may cancel the removal: the extension tolerates a stop without a removal).
-        getEventRegistry().registerGlobal(RemoveWorldEvent.class, event -> Extensions.worldStop(event.getWorld()));
+        getEventRegistry().registerGlobal(RemoveWorldEvent.class, event -> {
+            VillageLocks.dropWorld(event.getWorld().getName());
+            VillageResidents.dropWorld(event.getWorld().getName());
+            Extensions.worldStop(event.getWorld());
+        });
     }
 
     @Override
@@ -304,6 +324,11 @@ public class OrbisHorizonPlugin extends JavaPlugin {
                 getLogger().at(Level.WARNING).withCause(e).log("Station map markers not registered for %s", world.getName());
             }
             try {
+                RumourMarkerProvider.register(world);
+            } catch (RuntimeException e) {
+                getLogger().at(Level.WARNING).withCause(e).log("Rumour map markers not registered for %s", world.getName());
+            }
+            try {
                 OwnedMarkerProvider.register(world);
             } catch (RuntimeException e) {
                 getLogger().at(Level.WARNING).withCause(e).log("Vehicle map markers not registered for %s", world.getName());
@@ -314,7 +339,6 @@ public class OrbisHorizonPlugin extends JavaPlugin {
                 getLogger().at(Level.WARNING).withCause(e).log("Respawn point map markers not registered for %s", world.getName());
             }
             Extensions.worldStart(world);
-            SeaCharts.onWorldStart(world);
             // One failing resume must never stop the plugin: StartWorldEvent calls them again when the world is ready.
             try {
                 BalloonManager.get().recoverWorld(world);
@@ -338,10 +362,10 @@ public class OrbisHorizonPlugin extends JavaPlugin {
             }
             try {
                 StationQueue.recoverWorld(world);
-                BoatQuay.recoverWorld(world);
             } catch (RuntimeException e) {
                 getLogger().at(Level.WARNING).withCause(e).log("Resume of the docks of %s deferred to world start", world.getName());
             }
+            LegacyBoatTransit.recoverWorld(world);
             try {
                 AirshipManager.get().recoverWorld(world);
             } catch (RuntimeException e) {
@@ -364,8 +388,13 @@ public class OrbisHorizonPlugin extends JavaPlugin {
         BalloonManager.get().landAll();
         AirshipManager.get().landAll();
         BalloonRegistry.stopWriter();
+        VillageLocks.flush();
+        OwnerSigns.flush();
+        ResidentsRegistry.flush();
+        RumourService.get().flush();
+        VillageShopStore.flush();
         DiscoveryStore.flush();
-        SeaCharts.stop();
+        SkiffRentals.stop();
         BenchTabs.unregister();
         Telemetry.stop();
     }

@@ -93,7 +93,12 @@ final class StationZone {
 
     /** Same test for a deployment of the given structure type; null when the type is not concerned. */
     static String blockingStation(World world, String kindId, StructureShape s, Vector3i origin, Rotation rotation) {
-        if (!concerned(kindId)) {
+        return blockingStation(world, kindId, false, s, origin, rotation);
+    }
+
+    /** Same test; a rented skiff is exempt, so it may stop near its own station, berth included. */
+    static String blockingStation(World world, String kindId, boolean rentedSkiff, StructureShape s, Vector3i origin, Rotation rotation) {
+        if (!concerned(kindId, rentedSkiff)) {
             return null;
         }
         List<Zone> zones = new ArrayList<>();
@@ -104,6 +109,11 @@ final class StationZone {
             zones.add(zoneOf(st));
         }
         return blockingStation(zones, s, origin, rotation);
+    }
+
+    /** True when the zone rule applies to this structure type: a rented skiff is never concerned. */
+    static boolean concerned(String kindId, boolean rentedSkiff) {
+        return !(rentedSkiff && Deployables.STEAMBOAT_SKIFF_KIND.equals(kindId)) && concerned(kindId);
     }
 
     private static boolean concerned(String kindId) {

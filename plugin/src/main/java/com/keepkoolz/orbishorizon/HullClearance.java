@@ -7,6 +7,4 @@ package com.keepkoolz.orbishorizon;
 record HullClearance(int leg, int turn) {
     /** The steam ship (the clearances the water routes were tuned for). */
     static final HullClearance SHIP = new HullClearance(WaterRoute.CLEARANCE, WaterRoute.TURN_CLEARANCE);
-    /** The maritime shuttle: x -2..2, z -5..6, a corner radius of about 7. */
-    static final HullClearance SHUTTLE = new HullClearance(4, 9);
 }

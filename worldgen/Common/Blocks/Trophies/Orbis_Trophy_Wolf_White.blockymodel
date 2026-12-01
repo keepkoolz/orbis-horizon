@@ -1,0 +1,1965 @@
+{
+  "lod": "auto",
+  "nodes": [
+    {
+      "id": "1",
+      "name": "Plaque",
+      "children": [
+        {
+          "id": "2",
+          "name": "Node",
+          "children": [],
+          "position": {
+            "x": -0.65,
+            "y": 0.0,
+            "z": 0
+          },
+          "orientation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "shape": {
+            "type": "box",
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "stretch": {
+              "x": 1.3,
+              "y": 1.3,
+              "z": 0.475
+            },
+            "settings": {
+              "size": {
+                "x": 23,
+                "y": 24,
+                "z": 6
+              }
+            },
+            "visible": true,
+            "doubleSided": false,
+            "shadingMode": "standard",
+            "unwrapMode": "custom",
+            "textureLayout": {
+              "front": {
+                "offset": {
+                  "x": 266,
+                  "y": 6
+                },
+                "mirror": {
+                  "x": false,
+                  "y": false
+                },
+                "angle": 0
+              },
+              "back": {
+                "offset": {
+                  "x": 289,
+                  "y": 6
+                },
+                "mirror": {
+                  "x": true,
+                  "y": false
+                },
+                "angle": 0
+              },
+              "right": {
+                "offset": {
+                  "x": 256,
+                  "y": 6
+                },
+                "mirror": {
+                  "x": false,
+                  "y": false
+                },
+                "angle": 0
+              },
+              "bottom": {
+                "offset": {
+                  "x": 292,
+                  "y": 0
+                },
+                "mirror": {
+                  "x": false,
+                  "y": false
+                },
+                "angle": 0
+              },
+              "left": {
+                "offset": {
+                  "x": 256,
+                  "y": 6
+                },
+                "mirror": {
+                  "x": false,
+                  "y": false
+                },
+                "angle": 0
+              },
+              "top": {
+                "offset": {
+                  "x": 260,
+                  "y": 0
+                },
+                "mirror": {
+                  "x": false,
+                  "y": false
+                },
+                "angle": 0
+              }
+            }
+          }
+        }
+      ],
+      "position": {
+        "x": -16,
+        "y": 32.185121727377016,
+        "z": -14.5
+      },
+      "orientation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "shape": {
+        "type": "box",
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "stretch": {
+          "x": 1.2349999999999999,
+          "y": 1.3,
+          "z": 0.5
+        },
+        "settings": {
+          "size": {
+            "x": 32,
+            "y": 14,
+            "z": 6
+          }
+        },
+        "visible": true,
+        "doubleSided": false,
+        "shadingMode": "standard",
+        "unwrapMode": "custom",
+        "textureLayout": {
+          "front": {
+            "offset": {
+              "x": 262,
+              "y": 11
+            },
+            "mirror": {
+              "x": false,
+              "y": false
+            },
+            "angle": 0
+          },
+          "back": {
+            "offset": {
+              "x": 294,
+              "y": 11
+            },
+            "mirror": {
+              "x": true,
+              "y": false
+            },
+            "angle": 0
+          },
+          "right": {
+            "offset": {
+              "x": 256,
+              "y": 11
+            },
+            "mirror": {
+              "x": false,
+              "y": false
+            },
+            "angle": 0
+          },
+          "bottom": {
+            "offset": {
+              "x": 288,
+              "y": 0
+            },
+            "mirror": {
+              "x": false,
+              "y": false
+            },
+            "angle": 0
+          },
+          "left": {
+            "offset": {
+              "x": 256,
+              "y": 11
+            },
+            "mirror": {
+              "x": false,
+              "y": false
+            },
+            "angle": 0
+          },
+          "top": {
+            "offset": {
+              "x": 256,
+              "y": 0
+            },
+            "mirror": {
+              "x": false,
+              "y": false
+            },
+            "angle": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "3",
+      "name": "Neck-Base",
+      "orientation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "position": {
+        "x": -16.0,
+        "y": 32.2592,
+        "z": -10.0123
+      },
+      "shape": {
+        "type": "box",
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "stretch": {
+          "x": 0.3825,
+          "y": 0.470702,
+          "z": 0.189889
+        },
+        "settings": {
+          "size": {
+            "x": 50,
+            "y": 34,
+            "z": 42
+          }
+        },
+        "textureLayout": {
+          "top": {
+            "offset": {
+              "x": 8,
+              "y": 92
+            },
+            "mirror": {
+              "x": false,
+              "y": false
+            },
+            "angle": 0
+          },
+          "bottom": {
+            "offset": {
+              "x": 96,
+              "y": 133
+            },
+            "mirror": {
+              "x": false,
+              "y": true
+            },
+            "angle": 0
+          },
+          "front": {
+            "offset": {
+              "x": 96,
+              "y": 91
+            },
+            "mirror": {
+              "x": false,
+              "y": false
+            },
+            "angle": 0
+          },
+          "back": {
+            "offset": {
+              "x": 8,
+              "y": 92
+            },
+            "mirror": {
+              "x": false,
+              "y": true
+            },
+            "angle": 0
+          },
+          "left": {
+            "offset": {
+              "x": 58,
+              "y": 92
+            },
+            "mirror": {
+              "x": true,
+              "y": false
+            },
+            "angle": 270
+          },
+          "right": {
+            "offset": {
+              "x": 58,
+              "y": 134
+            },
+            "mirror": {
+              "x": false,
+              "y": false
+            },
+            "angle": 270
+          }
+        },
+        "unwrapMode": "custom",
+        "visible": true,
+        "doubleSided": false,
+        "shadingMode": "standard"
+      },
+      "children": []
+    },
+    {
+      "id": "4",
+      "name": "Mount",
+      "position": {
+        "x": -16,
+        "y": 32.1851,
+        "z": -12.3754
+      },
+      "orientation": {
+        "w": 0.984808,
+        "x": 0.173648,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "shape": {
+        "type": "none",
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "stretch": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "settings": {},
+        "textureLayout": {},
+        "unwrapMode": "custom",
+        "visible": true,
+        "doubleSided": false,
+        "shadingMode": "standard"
+      },
+      "children": [
+        {
+          "id": "5",
+          "name": "Neck",
+          "position": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "orientation": {
+            "x": 0.608761,
+            "y": 0,
+            "z": 0,
+            "w": 0.793353
+          },
+          "shape": {
+            "offset": {
+              "x": 0.0,
+              "y": 6.375000000000001,
+              "z": 0.0
+            },
+            "stretch": {
+              "x": 0.42500000000000004,
+              "y": 0.42500000000000004,
+              "z": 0.42500000000000004
+            },
+            "textureLayout": {
+              "top": {
+                "offset": {
+                  "x": 8,
+                  "y": 92
+                },
+                "mirror": {
+                  "x": false,
+                  "y": false
+                },
+                "angle": 0
+              },
+              "bottom": {
+                "offset": {
+                  "x": 96,
+                  "y": 133
+                },
+                "mirror": {
+                  "x": false,
+                  "y": true
+                },
+                "angle": 0
+              },
+              "front": {
+                "offset": {
+                  "x": 96,
+                  "y": 91
+                },
+                "mirror": {
+                  "x": false,
+                  "y": false
+                },
+                "angle": 0
+              },
+              "back": {
+                "offset": {
+                  "x": 8,
+                  "y": 92
+                },
+                "mirror": {
+                  "x": false,
+                  "y": true
+                },
+                "angle": 0
+              },
+              "left": {
+                "offset": {
+                  "x": 58,
+                  "y": 92
+                },
+                "mirror": {
+                  "x": true,
+                  "y": false
+                },
+                "angle": 270
+              },
+              "right": {
+                "offset": {
+                  "x": 58,
+                  "y": 134
+                },
+                "mirror": {
+                  "x": false,
+                  "y": false
+                },
+                "angle": 270
+              }
+            },
+            "type": "box",
+            "settings": {
+              "size": {
+                "x": 50,
+                "y": 34,
+                "z": 42
+              }
+            },
+            "unwrapMode": "custom",
+            "visible": true,
+            "doubleSided": false,
+            "shadingMode": "flat"
+          },
+          "children": [
+            {
+              "id": "6",
+              "name": "Neck-Hair-Bot",
+              "children": [],
+              "position": {
+                "x": 0.0,
+                "y": -2.1249983000000006,
+                "z": 8.9249915
+              },
+              "orientation": {
+                "x": 0,
+                "y": 0.707107,
+                "z": 0,
+                "w": 0.707107
+              },
+              "shape": {
+                "type": "quad",
+                "offset": {
+                  "x": -2.9750000000000005,
+                  "y": 0.0,
+                  "z": 0.0
+                },
+                "stretch": {
+                  "x": 0.42500000000000004,
+                  "y": 0.42500000000000004,
+                  "z": 0.42500000000000004
+                },
+                "settings": {
+                  "size": {
+                    "x": 16,
+                    "y": 30
+                  },
+                  "normal": "+Z"
+                },
+                "visible": true,
+                "doubleSided": true,
+                "shadingMode": "flat",
+                "unwrapMode": "custom",
+                "textureLayout": {
+                  "front": {
+                    "offset": {
+                      "x": 80,
+                      "y": 151
+                    },
+                    "mirror": {
+                      "x": true,
+                      "y": false
+                    },
+                    "angle": 90
+                  }
+                }
+              }
+            },
+            {
+              "id": "7",
+              "name": "Head",
+              "position": {
+                "x": 0.0,
+                "y": 7.862500000000001,
+                "z": 0.92225
+              },
+              "orientation": {
+                "x": -0.5,
+                "y": 0,
+                "z": 0,
+                "w": 0.866025
+              },
+              "shape": {
+                "offset": {
+                  "x": 0.0,
+                  "y": 1.7000000000000002,
+                  "z": 1.2750000000000001
+                },
+                "stretch": {
+                  "x": 0.42500000000000004,
+                  "y": 0.40035000000000004,
+                  "z": 0.564724275
+                },
+                "textureLayout": {
+                  "top": {
+                    "offset": {
+                      "x": 11,
+                      "y": 0
+                    },
+                    "mirror": {
+                      "x": false,
+                      "y": false
+                    },
+                    "angle": 0
+                  },
+                  "bottom": {
+                    "offset": {
+                      "x": 81,
+                      "y": 135
+                    },
+                    "mirror": {
+                      "x": false,
+                      "y": false
+                    },
+                    "angle": 0
+                  },
+                  "front": {
+                    "offset": {
+                      "x": 11,
+                      "y": 25
+                    },
+                    "mirror": {
+                      "x": false,
+                      "y": false
+                    },
+                    "angle": 0
+                  },
+                  "back": {
+                    "offset": {
+                      "x": 71,
+                      "y": 25
+                    },
+                    "mirror": {
+                      "x": false,
+                      "y": false
+                    },
+                    "angle": 0
+                  },
+                  "left": {
+                    "offset": {
+                      "x": 71,
+                      "y": 25
+                    },
+                    "mirror": {
+                      "x": true,
+                      "y": false
+                    },
+                    "angle": 0
+                  },
+                  "right": {
+                    "offset": {
+                      "x": 46,
+                      "y": 25
+                    },
+                    "mirror": {
+                      "x": false,
+                      "y": false
+                    },
+                    "angle": 0
+                  }
+                },
+                "type": "box",
+                "settings": {
+                  "size": {
+                    "x": 35,
+                    "y": 32,
+                    "z": 25
+                  }
+                },
+                "unwrapMode": "custom",
+                "visible": true,
+                "doubleSided": false,
+                "shadingMode": "flat"
+              },
+              "children": [
+                {
+                  "id": "8",
+                  "name": "R-Eye",
+                  "position": {
+                    "x": -4.1225000000000005,
+                    "y": 1.9095887500000002,
+                    "z": 6.691414625000001
+                  },
+                  "orientation": {
+                    "w": 1,
+                    "x": 0,
+                    "y": 0,
+                    "z": 0
+                  },
+                  "shape": {
+                    "offset": {
+                      "x": 0.0,
+                      "y": 0.0,
+                      "z": 0.0
+                    },
+                    "stretch": {
+                      "x": 0.42500000000000004,
+                      "y": 0.42500000000000004,
+                      "z": 0.42500000000000004
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 69,
+                          "y": 14
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "type": "quad",
+                    "settings": {
+                      "size": {
+                        "x": 14,
+                        "y": 10
+                      },
+                      "normal": "+Z"
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": false,
+                    "shadingMode": "flat"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "9",
+                  "name": "L-Eye",
+                  "children": [],
+                  "position": {
+                    "x": 4.1225000000000005,
+                    "y": 1.8238450000000004,
+                    "z": 6.677524775000001
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1
+                  },
+                  "shape": {
+                    "offset": {
+                      "x": 0.0,
+                      "y": 0.0,
+                      "z": 0.0
+                    },
+                    "stretch": {
+                      "x": -0.42500000000000004,
+                      "y": 0.42500000000000004,
+                      "z": 0.42500000000000004
+                    },
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 69,
+                          "y": 14
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "type": "quad",
+                    "settings": {
+                      "size": {
+                        "x": 14,
+                        "y": 10
+                      },
+                      "normal": "+Z"
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": false,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "10",
+                  "name": "Snout",
+                  "position": {
+                    "x": 0.0,
+                    "y": -3.5275000000000007,
+                    "z": 6.205
+                  },
+                  "orientation": {
+                    "x": 0.104528,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.994522
+                  },
+                  "shape": {
+                    "offset": {
+                      "x": 0.0,
+                      "y": 0.8500000000000001,
+                      "z": 3.4000000000000004
+                    },
+                    "stretch": {
+                      "x": 0.35261485000000004,
+                      "y": 0.42500000000000004,
+                      "z": 0.42500000000000004
+                    },
+                    "textureLayout": {
+                      "top": {
+                        "offset": {
+                          "x": 60,
+                          "y": 57
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "bottom": {
+                        "offset": {
+                          "x": 82,
+                          "y": 79
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": true
+                        },
+                        "angle": 0
+                      },
+                      "front": {
+                        "offset": {
+                          "x": 60,
+                          "y": 79
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "back": {
+                        "offset": {
+                          "x": 60,
+                          "y": 79
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "left": {
+                        "offset": {
+                          "x": 104,
+                          "y": 79
+                        },
+                        "mirror": {
+                          "x": true,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "right": {
+                        "offset": {
+                          "x": 82,
+                          "y": 79
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "type": "box",
+                    "settings": {
+                      "size": {
+                        "x": 22,
+                        "y": 11,
+                        "z": 22
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": false,
+                    "shadingMode": "flat"
+                  },
+                  "children": [
+                    {
+                      "id": "11",
+                      "name": "Teeth-Top",
+                      "children": [],
+                      "position": {
+                        "x": 0.0,
+                        "y": -1.7000000000000002,
+                        "z": 0.6375000000000001
+                      },
+                      "orientation": {
+                        "x": 0.043619,
+                        "y": 0,
+                        "z": 0,
+                        "w": 0.999048
+                      },
+                      "shape": {
+                        "type": "box",
+                        "offset": {
+                          "x": 0.0,
+                          "y": -1.2750000000000001,
+                          "z": 0.0
+                        },
+                        "stretch": {
+                          "x": 0.38250000000000006,
+                          "y": 0.4675000000000001,
+                          "z": 0.42500000000000004
+                        },
+                        "settings": {
+                          "size": {
+                            "x": 19,
+                            "y": 5,
+                            "z": 16
+                          }
+                        },
+                        "visible": true,
+                        "doubleSided": false,
+                        "shadingMode": "flat",
+                        "unwrapMode": "custom",
+                        "textureLayout": {
+                          "front": {
+                            "offset": {
+                              "x": 48,
+                              "y": 6
+                            },
+                            "mirror": {
+                              "x": false,
+                              "y": false
+                            },
+                            "angle": 0
+                          },
+                          "right": {
+                            "offset": {
+                              "x": 48,
+                              "y": 1
+                            },
+                            "mirror": {
+                              "x": false,
+                              "y": false
+                            },
+                            "angle": 0
+                          },
+                          "left": {
+                            "offset": {
+                              "x": 64,
+                              "y": 1
+                            },
+                            "mirror": {
+                              "x": true,
+                              "y": false
+                            },
+                            "angle": 0
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "12",
+                  "name": "L-Ear",
+                  "children": [
+                    {
+                      "id": "13",
+                      "name": "L-Ear2",
+                      "children": [],
+                      "position": {
+                        "x": 0.0,
+                        "y": 3.1875000000000004,
+                        "z": 1.2750000000000001
+                      },
+                      "orientation": {
+                        "x": 0.130526,
+                        "y": 0,
+                        "z": 0,
+                        "w": 0.991445
+                      },
+                      "shape": {
+                        "offset": {
+                          "x": 0.0,
+                          "y": 2.9750000000000005,
+                          "z": 0.0
+                        },
+                        "stretch": {
+                          "x": 0.42500000000000004,
+                          "y": 0.42500000000000004,
+                          "z": 0.04250000000000001
+                        },
+                        "textureLayout": {
+                          "front": {
+                            "offset": {
+                              "x": 107,
+                              "y": 28
+                            },
+                            "mirror": {
+                              "x": false,
+                              "y": false
+                            },
+                            "angle": 0
+                          },
+                          "back": {
+                            "offset": {
+                              "x": 143,
+                              "y": 28
+                            },
+                            "mirror": {
+                              "x": true,
+                              "y": false
+                            },
+                            "angle": 0
+                          }
+                        },
+                        "type": "box",
+                        "settings": {
+                          "size": {
+                            "x": 15,
+                            "y": 14,
+                            "z": 1
+                          }
+                        },
+                        "unwrapMode": "custom",
+                        "visible": true,
+                        "doubleSided": false,
+                        "shadingMode": "flat"
+                      }
+                    }
+                  ],
+                  "position": {
+                    "x": 5.525,
+                    "y": 3.825,
+                    "z": -2.125
+                  },
+                  "orientation": {
+                    "x": 0.117786,
+                    "y": 0.088677,
+                    "z": -0.163711,
+                    "w": 0.975429
+                  },
+                  "shape": {
+                    "offset": {
+                      "x": 0.0,
+                      "y": 2.5500000000000003,
+                      "z": 0.0
+                    },
+                    "stretch": {
+                      "x": 0.42500000000000004,
+                      "y": 0.42500000000000004,
+                      "z": 0.42500000000000004
+                    },
+                    "textureLayout": {
+                      "top": {
+                        "offset": {
+                          "x": 128,
+                          "y": 43
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "front": {
+                        "offset": {
+                          "x": 107,
+                          "y": 42
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "back": {
+                        "offset": {
+                          "x": 128,
+                          "y": 42
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "left": {
+                        "offset": {
+                          "x": 122,
+                          "y": 42
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "right": {
+                        "offset": {
+                          "x": 122,
+                          "y": 42
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "type": "box",
+                    "settings": {
+                      "size": {
+                        "x": 15,
+                        "y": 15,
+                        "z": 6
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": false,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "14",
+                  "name": "L-Hairs",
+                  "children": [],
+                  "position": {
+                    "x": 7.437500000000001,
+                    "y": -0.8500000000000001,
+                    "z": 7.012500000000001
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": 0.258819,
+                    "z": 0,
+                    "w": 0.965926
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 2.125,
+                      "y": -1.27499745,
+                      "z": -4.25e-07
+                    },
+                    "stretch": {
+                      "x": 0.42500000000000004,
+                      "y": 0.42500000000000004,
+                      "z": 0.42500000000000004
+                    },
+                    "settings": {
+                      "size": {
+                        "x": 10,
+                        "y": 24
+                      },
+                      "normal": "+Z"
+                    },
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat",
+                    "unwrapMode": "custom",
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 11,
+                          "y": 34
+                        },
+                        "mirror": {
+                          "x": true,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "15",
+                  "name": "R-Hairs",
+                  "children": [],
+                  "position": {
+                    "x": -7.437500000000001,
+                    "y": -0.8500000000000001,
+                    "z": 7.012500000000001
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": -0.258819,
+                    "z": 0,
+                    "w": 0.965926
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": -2.125,
+                      "y": -1.27499745,
+                      "z": -4.25e-07
+                    },
+                    "stretch": {
+                      "x": -0.42500000000000004,
+                      "y": 0.42500000000000004,
+                      "z": 0.42500000000000004
+                    },
+                    "settings": {
+                      "size": {
+                        "x": 10,
+                        "y": 24
+                      },
+                      "normal": "+Z"
+                    },
+                    "visible": true,
+                    "doubleSided": true,
+                    "shadingMode": "flat",
+                    "unwrapMode": "custom",
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 11,
+                          "y": 34
+                        },
+                        "mirror": {
+                          "x": true,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "16",
+                  "name": "R-Eyelid",
+                  "children": [],
+                  "position": {
+                    "x": -4.0375000000000005,
+                    "y": 2.9750000000000005,
+                    "z": 7.012500000000001
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0.0,
+                      "y": 0.0,
+                      "z": 0.0
+                    },
+                    "stretch": {
+                      "x": 0.42500000000000004,
+                      "y": 0.04250000000000001,
+                      "z": 0.42500000000000004
+                    },
+                    "settings": {
+                      "size": {
+                        "x": 12,
+                        "y": 8
+                      },
+                      "normal": "+Z"
+                    },
+                    "visible": true,
+                    "doubleSided": false,
+                    "shadingMode": "flat",
+                    "unwrapMode": "custom",
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 70,
+                          "y": 5
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "17",
+                  "name": "L-Eyelid",
+                  "children": [],
+                  "position": {
+                    "x": 4.0375000000000005,
+                    "y": 2.9750000000000005,
+                    "z": 7.012500000000001
+                  },
+                  "orientation": {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "w": 1
+                  },
+                  "shape": {
+                    "type": "quad",
+                    "offset": {
+                      "x": 0.0,
+                      "y": 0.0,
+                      "z": 0.0
+                    },
+                    "stretch": {
+                      "x": -0.42500000000000004,
+                      "y": 0.04250000000000001,
+                      "z": 0.42500000000000004
+                    },
+                    "settings": {
+                      "size": {
+                        "x": 12,
+                        "y": 8
+                      },
+                      "normal": "+Z"
+                    },
+                    "visible": true,
+                    "doubleSided": false,
+                    "shadingMode": "flat",
+                    "unwrapMode": "custom",
+                    "textureLayout": {
+                      "front": {
+                        "offset": {
+                          "x": 70,
+                          "y": 5
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "18",
+                  "name": "R-Ear",
+                  "children": [
+                    {
+                      "id": "19",
+                      "name": "R-Ear2",
+                      "children": [],
+                      "position": {
+                        "x": 0.0,
+                        "y": 3.1875000000000004,
+                        "z": 1.2750000000000001
+                      },
+                      "orientation": {
+                        "x": 0.130526,
+                        "y": 0,
+                        "z": 0,
+                        "w": 0.991445
+                      },
+                      "shape": {
+                        "offset": {
+                          "x": 0.0,
+                          "y": 2.9750000000000005,
+                          "z": 0.0
+                        },
+                        "stretch": {
+                          "x": -0.42500000000000004,
+                          "y": 0.42500000000000004,
+                          "z": 0.04250000000000001
+                        },
+                        "textureLayout": {
+                          "front": {
+                            "offset": {
+                              "x": 107,
+                              "y": 28
+                            },
+                            "mirror": {
+                              "x": false,
+                              "y": false
+                            },
+                            "angle": 0
+                          },
+                          "back": {
+                            "offset": {
+                              "x": 143,
+                              "y": 28
+                            },
+                            "mirror": {
+                              "x": true,
+                              "y": false
+                            },
+                            "angle": 0
+                          }
+                        },
+                        "type": "box",
+                        "settings": {
+                          "size": {
+                            "x": 15,
+                            "y": 14,
+                            "z": 1
+                          }
+                        },
+                        "unwrapMode": "custom",
+                        "visible": true,
+                        "doubleSided": false,
+                        "shadingMode": "flat"
+                      }
+                    }
+                  ],
+                  "position": {
+                    "x": -5.525,
+                    "y": 3.825,
+                    "z": -2.125
+                  },
+                  "orientation": {
+                    "x": 0.117786,
+                    "y": -0.088677,
+                    "z": 0.163711,
+                    "w": 0.975429
+                  },
+                  "shape": {
+                    "offset": {
+                      "x": 0.0,
+                      "y": 2.5500000000000003,
+                      "z": 0.0
+                    },
+                    "stretch": {
+                      "x": -0.42500000000000004,
+                      "y": 0.42500000000000004,
+                      "z": 0.42500000000000004
+                    },
+                    "textureLayout": {
+                      "top": {
+                        "offset": {
+                          "x": 128,
+                          "y": 43
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "front": {
+                        "offset": {
+                          "x": 107,
+                          "y": 42
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "back": {
+                        "offset": {
+                          "x": 128,
+                          "y": 42
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "left": {
+                        "offset": {
+                          "x": 122,
+                          "y": 42
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "right": {
+                        "offset": {
+                          "x": 122,
+                          "y": 42
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "type": "box",
+                    "settings": {
+                      "size": {
+                        "x": 15,
+                        "y": 15,
+                        "z": 6
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": false,
+                    "shadingMode": "flat"
+                  }
+                },
+                {
+                  "id": "20",
+                  "name": "Jaw",
+                  "position": {
+                    "x": 0.0,
+                    "y": -5.78,
+                    "z": 2.4650000000000003
+                  },
+                  "orientation": {
+                    "x": 0.358368,
+                    "y": 0,
+                    "z": 0,
+                    "w": 0.93358
+                  },
+                  "shape": {
+                    "offset": {
+                      "x": 0.0,
+                      "y": 0.0,
+                      "z": 5.1000000000000005
+                    },
+                    "stretch": {
+                      "x": 0.38250000000000006,
+                      "y": 0.42500000000000004,
+                      "z": 0.42500000000000004
+                    },
+                    "textureLayout": {
+                      "top": {
+                        "offset": {
+                          "x": 104,
+                          "y": 58
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "bottom": {
+                        "offset": {
+                          "x": 122,
+                          "y": 58
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "front": {
+                        "offset": {
+                          "x": 104,
+                          "y": 82
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "back": {
+                        "offset": {
+                          "x": 122,
+                          "y": 58
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "left": {
+                        "offset": {
+                          "x": 146,
+                          "y": 82
+                        },
+                        "mirror": {
+                          "x": true,
+                          "y": false
+                        },
+                        "angle": 0
+                      },
+                      "right": {
+                        "offset": {
+                          "x": 122,
+                          "y": 82
+                        },
+                        "mirror": {
+                          "x": false,
+                          "y": false
+                        },
+                        "angle": 0
+                      }
+                    },
+                    "type": "box",
+                    "settings": {
+                      "size": {
+                        "x": 18,
+                        "y": 8,
+                        "z": 24
+                      }
+                    },
+                    "unwrapMode": "custom",
+                    "visible": true,
+                    "doubleSided": false,
+                    "shadingMode": "flat"
+                  },
+                  "children": [
+                    {
+                      "id": "21",
+                      "name": "Teeth-Bot",
+                      "children": [],
+                      "position": {
+                        "x": 0.0,
+                        "y": 2.125,
+                        "z": 1.2750000000000001
+                      },
+                      "orientation": {
+                        "x": -0.043619,
+                        "y": 0,
+                        "z": 0,
+                        "w": 0.999048
+                      },
+                      "shape": {
+                        "type": "box",
+                        "offset": {
+                          "x": 0.0,
+                          "y": 0.0,
+                          "z": 0.0
+                        },
+                        "stretch": {
+                          "x": 0.2975,
+                          "y": 0.42500000000000004,
+                          "z": 0.42500000000000004
+                        },
+                        "settings": {
+                          "size": {
+                            "x": 19,
+                            "y": 5,
+                            "z": 16
+                          }
+                        },
+                        "visible": true,
+                        "doubleSided": false,
+                        "shadingMode": "flat",
+                        "unwrapMode": "custom",
+                        "textureLayout": {
+                          "front": {
+                            "offset": {
+                              "x": 48,
+                              "y": 11
+                            },
+                            "mirror": {
+                              "x": false,
+                              "y": true
+                            },
+                            "angle": 0
+                          },
+                          "right": {
+                            "offset": {
+                              "x": 48,
+                              "y": 6
+                            },
+                            "mirror": {
+                              "x": false,
+                              "y": true
+                            },
+                            "angle": 0
+                          },
+                          "left": {
+                            "offset": {
+                              "x": 64,
+                              "y": 6
+                            },
+                            "mirror": {
+                              "x": true,
+                              "y": true
+                            },
+                            "angle": 0
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "22",
+              "name": "Neck-Hair-Top",
+              "children": [],
+              "position": {
+                "x": 0.0,
+                "y": 7.2249762,
+                "z": -8.925030175
+              },
+              "orientation": {
+                "x": -0.819152,
+                "y": 0,
+                "z": 0,
+                "w": 0.573576
+              },
+              "shape": {
+                "type": "quad",
+                "offset": {
+                  "x": 0.0,
+                  "y": 4.8875,
+                  "z": 0.0
+                },
+                "stretch": {
+                  "x": 0.42500000000000004,
+                  "y": 0.42500000000000004,
+                  "z": 0.42500000000000004
+                },
+                "settings": {
+                  "size": {
+                    "x": 50,
+                    "y": 23
+                  },
+                  "normal": "+Z"
+                },
+                "visible": true,
+                "doubleSided": true,
+                "shadingMode": "flat",
+                "unwrapMode": "custom",
+                "textureLayout": {
+                  "front": {
+                    "offset": {
+                      "x": 0,
+                      "y": 135
+                    },
+                    "mirror": {
+                      "x": false,
+                      "y": false
+                    },
+                    "angle": 0
+                  }
+                }
+              }
+            },
+            {
+              "id": "23",
+              "name": "Neck-Hair-R",
+              "children": [],
+              "position": {
+                "x": -10.625000000000002,
+                "y": 7.2250000000000005,
+                "z": 0.0
+              },
+              "orientation": {
+                "x": -0.67438,
+                "y": -0.212631,
+                "z": 0.212631,
+                "w": 0.67438
+              },
+              "shape": {
+                "type": "quad",
+                "offset": {
+                  "x": -1.7000000000000002,
+                  "y": 0.0,
+                  "z": 0.0
+                },
+                "stretch": {
+                  "x": 0.42500000000000004,
+                  "y": 0.42500000000000004,
+                  "z": 0.42500000000000004
+                },
+                "settings": {
+                  "size": {
+                    "x": 8,
+                    "y": 42
+                  },
+                  "normal": "+Z"
+                },
+                "visible": true,
+                "doubleSided": true,
+                "shadingMode": "flat",
+                "unwrapMode": "custom",
+                "textureLayout": {
+                  "front": {
+                    "offset": {
+                      "x": 0,
+                      "y": 92
+                    },
+                    "mirror": {
+                      "x": false,
+                      "y": false
+                    },
+                    "angle": 0
+                  }
+                }
+              }
+            },
+            {
+              "id": "24",
+              "name": "Neck-Hair-L",
+              "children": [],
+              "position": {
+                "x": 10.625000000000002,
+                "y": 7.2250000000000005,
+                "z": 0.0
+              },
+              "orientation": {
+                "x": -0.67438,
+                "y": 0.212631,
+                "z": -0.212631,
+                "w": 0.67438
+              },
+              "shape": {
+                "type": "quad",
+                "offset": {
+                  "x": 1.7000000000000002,
+                  "y": 0.0,
+                  "z": 0.0
+                },
+                "stretch": {
+                  "x": -0.42500000000000004,
+                  "y": 0.42500000000000004,
+                  "z": 0.42500000000000004
+                },
+                "settings": {
+                  "size": {
+                    "x": 8,
+                    "y": 42
+                  },
+                  "normal": "+Z"
+                },
+                "visible": true,
+                "doubleSided": true,
+                "shadingMode": "flat",
+                "unwrapMode": "custom",
+                "textureLayout": {
+                  "front": {
+                    "offset": {
+                      "x": 0,
+                      "y": 92
+                    },
+                    "mirror": {
+                      "x": false,
+                      "y": false
+                    },
+                    "angle": 0
+                  }
+                }
+              }
+            },
+            {
+              "id": "25",
+              "name": "Hair-Neck-Top2",
+              "children": [],
+              "position": {
+                "x": -4.25e-07,
+                "y": 0.4250017,
+                "z": -8.075008500000001
+              },
+              "orientation": {
+                "x": 0,
+                "y": 0.707107,
+                "z": 0,
+                "w": 0.707107
+              },
+              "shape": {
+                "type": "quad",
+                "offset": {
+                  "x": 3.825,
+                  "y": 0.0,
+                  "z": 0.0
+                },
+                "stretch": {
+                  "x": 0.42500000000000004,
+                  "y": 0.42500000000000004,
+                  "z": 0.42500000000000004
+                },
+                "settings": {
+                  "size": {
+                    "x": 16,
+                    "y": 30
+                  },
+                  "normal": "+Z"
+                },
+                "visible": true,
+                "doubleSided": true,
+                "shadingMode": "flat",
+                "unwrapMode": "custom",
+                "textureLayout": {
+                  "front": {
+                    "offset": {
+                      "x": 80,
+                      "y": 135
+                    },
+                    "mirror": {
+                      "x": false,
+                      "y": false
+                    },
+                    "angle": 90
+                  }
+                }
+              }
+            },
+            {
+              "id": "26",
+              "name": "Neck-Hair-Top",
+              "children": [],
+              "position": {
+                "x": 0.0,
+                "y": -6.757500000000001,
+                "z": -8.797500000000001
+              },
+              "orientation": {
+                "x": 0.951057,
+                "y": 0,
+                "z": 0,
+                "w": -0.309017
+              },
+              "shape": {
+                "type": "quad",
+                "offset": {
+                  "x": 0.0,
+                  "y": 4.8875,
+                  "z": 0.0
+                },
+                "stretch": {
+                  "x": 0.42500000000000004,
+                  "y": 0.42500000000000004,
+                  "z": 0.42500000000000004
+                },
+                "settings": {
+                  "size": {
+                    "x": 50,
+                    "y": 23
+                  },
+                  "normal": "+Z"
+                },
+                "visible": true,
+                "doubleSided": true,
+                "shadingMode": "flat",
+                "unwrapMode": "custom",
+                "textureLayout": {
+                  "front": {
+                    "offset": {
+                      "x": 50,
+                      "y": 135
+                    },
+                    "mirror": {
+                      "x": true,
+                      "y": false
+                    },
+                    "angle": 0
+                  }
+                }
+              }
+            },
+            {
+              "id": "27",
+              "name": "Neck-Hair-Top",
+              "children": [],
+              "position": {
+                "x": 0.0,
+                "y": 0.1275,
+                "z": 8.925
+              },
+              "orientation": {
+                "x": -0.410719,
+                "y": 0,
+                "z": 0,
+                "w": 0.911762
+              },
+              "shape": {
+                "type": "quad",
+                "offset": {
+                  "x": 0.0,
+                  "y": -4.8875,
+                  "z": 0.0
+                },
+                "stretch": {
+                  "x": 0.42500000000000004,
+                  "y": -0.42500000000000004,
+                  "z": 0.42500000000000004
+                },
+                "settings": {
+                  "size": {
+                    "x": 50,
+                    "y": 23
+                  },
+                  "normal": "+Z"
+                },
+                "visible": true,
+                "doubleSided": true,
+                "shadingMode": "flat",
+                "unwrapMode": "custom",
+                "textureLayout": {
+                  "front": {
+                    "offset": {
+                      "x": 0,
+                      "y": 135
+                    },
+                    "mirror": {
+                      "x": false,
+                      "y": false
+                    },
+                    "angle": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

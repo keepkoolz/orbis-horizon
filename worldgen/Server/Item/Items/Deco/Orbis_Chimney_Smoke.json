@@ -6,8 +6,6 @@
   "Categories": [
     "Blocks.Deco"
   ],
-  "SubCategory": "VFX Spawners",
-  "Quality": "Developer",
   "PlayerAnimationsId": "Block",
   "Interactions": {
     "Primary": "Block_Primary",

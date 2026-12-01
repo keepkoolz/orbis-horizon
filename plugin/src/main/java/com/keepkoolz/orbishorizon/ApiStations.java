@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.prefab.selection.buffer.PrefabBufferUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.keepkoolz.orbishorizon.api.Refusal;
+import com.keepkoolz.orbishorizon.api.StationCategory;
 import com.keepkoolz.orbishorizon.api.StationInfo;
 import com.keepkoolz.orbishorizon.api.Stations;
 import org.joml.Vector3d;
@@ -181,6 +182,65 @@ final class ApiStations implements Stations {
     }
 
     @Override
+    public boolean registerVillageStation(World world, String prefabPath, Vector3i origin, Rotation rotation, String name, int[] masterPos,
+                                       float[] masterLook, int[] quayPos, StationCategory category) {
+        try {
+            Deployables.Kind kind = Deployables.villageStation(prefabPath);
+            TransitNetwork.Station there = TransitNetwork.get().at(world.getName(), origin);
+            if (there != null) {
+                if (!isSameVillageStation(there, BalloonRegistry.stationEntryAt(world, origin, rotation), kind.id)) {
+                    LOGGER.at(Level.WARNING).log("Village station '%s' not registered at (%d, %d, %d): another station is already there",
+                            prefabPath, origin.x, origin.y, origin.z);
+                    return false;
+                }
+                TransitNetwork.get().setCategory(there, category);
+                return true;
+            }
+            // Unreadable prefab or without a Rock_Basalt block: refused before anything is written.
+            kind.shape();
+            StationGeometry.Converted geometry = StationGeometry.convert(masterPos, masterLook, quayPos, origin, rotation);
+            // Registry first, like a paste of the mod: the blocks are locked before the station exists in the network.
+            BalloonRegistry.add(world, origin, rotation, kind.id, Ownership.of(null, null));
+            StationPlacement.recordPlaceLook(world, origin, rotation, kind.id);
+            StationPlacement.completeRegistration(world, origin, rotation, null, name, null, Deployables.STATION_KIND, geometry);
+            TransitNetwork.get().setCategory(TransitNetwork.get().at(world.getName(), origin), category);
+            return true;
+        } catch (IOException | RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Village station '%s' not registered at (%d, %d, %d)", prefabPath, origin.x, origin.y, origin.z);
+            Telemetry.error("deploy", e, prefabPath, "register");
+            return false;
+        }
+    }
+
+    /** True when the network station is backed by this registry entry, which is of the village kind: a repeated registration. */
+    static boolean isSameVillageStation(TransitNetwork.Station s, BalloonRegistry.Entry entry, String kindId) {
+        return entry != null && kindId.equals(entry.kind()) && entry.rotation() == s.rotation
+                && entry.x() == s.origin.x && entry.y() == s.origin.y && entry.z() == s.origin.z;
+    }
+
+    @Override
+    public boolean setCategory(String world, int x, int z, StationCategory category) {
+        try {
+            return TransitNetwork.get().setCategory(TransitNetwork.get().atColumn(world, x, z), category);
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Station category not set at (%d, %d)", x, z);
+            Telemetry.error("transit", e, null, "category");
+            return false;
+        }
+    }
+
+    @Override
+    public StationCategory category(String world, int x, int z) {
+        TransitNetwork.Station s = TransitNetwork.get().atColumn(world, x, z);
+        return s == null ? null : s.category();
+    }
+
+    @Override
+    public void releaseVillageStation(World world, String prefabPath, Vector3i origin, Rotation rotation) {
+        BalloonRegistry.remove(world, origin, rotation, Deployables.villageStation(prefabPath).id);
+    }
+
+    @Override
     public void release(World world, String kind, Vector3i origin, Rotation rotation) {
         BalloonRegistry.remove(world, origin, rotation, StationSpec.of(kind).structure().id);
     }
@@ -195,7 +255,12 @@ final class ApiStations implements Stations {
         StationInfo info = info(s);
         StationRemoval.fromNetwork(world, s);
         if (s.fullPrefab) {
-            release(world, s.kind, s.origin, s.rotation);
+            BalloonRegistry.Entry village = BalloonRegistry.stationEntryAt(world, s.origin, s.rotation);
+            if (village != null && Deployables.isVillageStationKind(village.kind())) {
+                BalloonRegistry.remove(village);
+            } else {
+                release(world, s.kind, s.origin, s.rotation);
+            }
         } else if (s.quay != null && s.quayRotation != null) {
             // A player station is registered by its pad or pier (a pending one by nothing).
             BalloonRegistry.remove(world, s.quay, s.quayRotation, StationCommand.quayKind(s).id);

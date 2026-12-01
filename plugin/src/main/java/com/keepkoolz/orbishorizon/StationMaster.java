@@ -10,6 +10,7 @@ import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.nameplate.Nameplate;
 import com.hypixel.hytale.server.core.modules.entity.component.DisplayNameComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.Interactable;
 import com.hypixel.hytale.server.core.modules.entity.component.Invulnerable;
@@ -46,7 +47,7 @@ import java.util.logging.Level;
  * again at each world load). The hint is ours, not the game's "Trade".
  *
  * Reservation: one player at a time may talk to a master. It is released after 8 blocks, 60 s, death or disconnection.
- * onTalk is the single entry point: it opens the destination window (DestinationPage), which keeps the reservation until it ends.
+ * onTalk is the single entry point: it opens the destination window (DestinationPage), or the skiff rental window (SkiffRentalPage) of a maritime station, which keeps the reservation until it ends.
  */
 final class StationMaster {
 
@@ -156,18 +157,48 @@ final class StationMaster {
      */
     static final String MASTER_CAP = "WorkoutCap.Blue";
 
+    /** Seed of the look and the first name of the master of a station: its world and origin, the same across restarts. Pure. */
+    static long masterSeed(String world, Vector3i origin) {
+        return java.util.Objects.hash(world, origin.x, origin.y, origin.z);
+    }
+
+    /** Gender of the master of a station, drawn from its seed. Pure. */
+    static PilotLook.Gender masterGender(String world, Vector3i origin) {
+        return PilotLook.gender(masterSeed(world, origin));
+    }
+
+    /** First name of the master of a station, from the list of its gender. Pure. */
+    static String masterFirstName(String world, Vector3i origin) {
+        long seed = masterSeed(world, origin);
+        return PilotLook.firstName(seed, PilotLook.gender(seed));
+    }
+
+    /** Display name of the master: first name, role and station. */
+    private static Message masterName(TransitNetwork.Station s) {
+        return Texts.t(StationSpec.of(s.kind).masterNameKey()).param("name", masterFirstName(s.world, s.origin)).param("station", s.name);
+    }
+
+    /** Puts the first name on the plate above the head and the display name with the role and the station. */
+    private static void putName(Store<EntityStore> store, Ref<EntityStore> ref, TransitNetwork.Station s) {
+        Nameplate plate = store.ensureAndGetComponent(ref, Nameplate.getComponentType());
+        plate.setText(masterFirstName(s.world, s.origin)); // the game's plate takes a plain string: the first name
+        store.putComponent(ref, DisplayNameComponent.getComponentType(), new DisplayNameComponent(masterName(s)));
+    }
+
     private static void ensureSkin(Store<EntityStore> store, Ref<EntityStore> ref, TransitNetwork.Station s) {
         try {
             com.hypixel.hytale.server.core.modules.entity.player.PlayerSkinComponent have =
                     store.getComponent(ref, com.hypixel.hytale.server.core.modules.entity.player.PlayerSkinComponent.getComponentType());
+            PilotLook.Gender gender = masterGender(s.world, s.origin);
             if (have != null && have.getPlayerSkin() != null && MASTER_CAP.equals(have.getPlayerSkin().headAccessory)
-                    && !bearded(have.getPlayerSkin())) {
+                    && !bearded(have.getPlayerSkin()) && PilotLook.looksLike(have.getPlayerSkin(), gender)) {
                 return;
             }
-            long seed = java.util.Objects.hash(s.world, s.origin.x, s.origin.y, s.origin.z);
+            long seed = masterSeed(s.world, s.origin);
             com.hypixel.hytale.protocol.PlayerSkin skin =
                     com.hypixel.hytale.server.core.cosmetics.CosmeticsModule.get().generateRandomSkin(new java.util.Random(seed));
             if (skin != null) {
+                PilotLook.applyGender(skin, seed, true, gender); // face and haircut of the gender of his first name
                 skin.headAccessory = MASTER_CAP;
                 shave(skin);
                 com.hypixel.hytale.server.core.modules.entity.player.PlayerSkinComponent c =
@@ -207,8 +238,7 @@ final class StationMaster {
         }
         interactions.setInteractionId(InteractionType.Use, ROOT_INTERACTION_ID);
         interactions.setInteractionHint(HINT);
-        store.putComponent(ref, DisplayNameComponent.getComponentType(),
-                new DisplayNameComponent(Texts.t(StationSpec.of(s.kind).masterNameKey()).param("station", s.name)));
+        putName(store, ref, s);
     }
 
     /** Puts the current name of a station on its master's name plate (the station was renamed). Never throws. On the world thread. */
@@ -216,8 +246,7 @@ final class StationMaster {
         try {
             Ref<EntityStore> ref = refOf(world, s);
             if (ref != null) {
-                store.putComponent(ref, DisplayNameComponent.getComponentType(),
-                        new DisplayNameComponent(Texts.t(StationSpec.of(s.kind).masterNameKey()).param("station", s.name)));
+                putName(store, ref, s);
             }
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Name plate of the station master of '%s' not updated", s.name);
@@ -600,7 +629,7 @@ final class StationMaster {
     // ------------------------------------------------------------------ talking
 
     /**
-     * A player talks to the master (Use on the NPC). Single entry point: the destination window, or the quay plan window for the owner of a station without a quay.
+     * A player talks to the master (Use on the NPC). Single entry point: the destination window, the skiff rental window of a maritime station, or the quay plan window for the owner of a station without a quay.
      * Busy master: transit.master.busy. On the world thread.
      */
     static void onTalk(Store<EntityStore> store, Ref<EntityStore> playerRef, TransitNetwork.Station s) {
@@ -617,14 +646,16 @@ final class StationMaster {
             player.sendMessage(Texts.t("transit.master.busy"));
             return;
         }
-        // The window keeps the reservation until it ends (DestinationPage and QuayPlanPage release it on any close).
+        // The window keeps the reservation until it ends (DestinationPage, SkiffRentalPage and QuayPlanPage release it on any close).
         try {
             Player p = store.getComponent(playerRef, Player.getComponentType());
             if (p == null) {
                 release(s, player.getUuid());
                 return;
             }
-            p.getPageManager().openCustomPage(playerRef, store, pending ? new QuayPlanPage(player, s) : new DestinationPage(player, s));
+            p.getPageManager().openCustomPage(playerRef, store, pending ? new QuayPlanPage(player, s)
+                    : StationMasterInteraction.pageFor(s.kind) == StationMasterInteraction.MasterPage.RENTAL
+                    ? new SkiffRentalPage(player, s) : new DestinationPage(player, s));
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Cannot open the destination window for '%s'", s.name);
             Telemetry.error("transit", e, null, null);

@@ -1,0 +1,4 @@
+Group #Stamp {
+  Anchor: (Width: 48, Height: 48);
+  Background: (TexturePath: "Journal/MapWaves.png");
+}

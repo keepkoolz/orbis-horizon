@@ -13,22 +13,18 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.logging.Level;
 
 /**
  * Steamboat voyages with the NPC pilot: destinations (stops and reached boat stations), the corridor planned before the departure (the
- * path of the water log, else a {@link ChartRoute} on the sea chart) and the sailing itself: {@link ShuttleNav} runs the {@link LocalNav}
- * pilot along the corridor and {@link BoatAutopilot} follows its paths with the voyage's {@link ShuttleState}. The sea chart book is
- * only read. The landing, the retries and the incidents are those of the airship voyage (VoyageState, AirshipAutopilot.stop).
+ * path of the water log) and the sailing itself: {@link ShuttleNav} runs the {@link LocalNav} pilot along the corridor and
+ * {@link BoatAutopilot} follows its paths with the voyage's {@link ShuttleState}. The landing, the retries and the incidents are those
+ * of the airship voyage (VoyageState, AirshipAutopilot.stop).
  */
 final class ShipVoyage {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
-    /** A plan without an answer after this is given up (crew.voyage.noChart). */
-    static final long PLAN_TIMEOUT_MS = 60_000L;
     /** Blocks sailed between two points of the track of a voyage. The track is not capped: one point per 48 blocks of a voyage that is bounded by its destination and its watchdogs. */
     static final double TRACK_STEP = 48.0;
     /** Log cells (2 blocks each) between two points of a corridor taken from the water log: 48 blocks. */
@@ -145,92 +141,24 @@ final class ShipVoyage {
         return out;
     }
 
-    /** The corridor points, ending on the goal column itself (a chart corridor ends on a chart cell centre). Pure. */
-    static List<int[]> endingAt(List<int[]> points, int gx, int gz) {
-        List<int[]> out = new ArrayList<>(points);
-        int[] last = out.isEmpty() ? null : out.get(out.size() - 1);
-        if (last == null || last[0] != gx || last[1] != gz) {
-            out.add(new int[] {gx, gz});
-        }
-        return out;
-    }
-
     /**
-     * Corridor from a column to a goal column, traced in one go: the path of the log (avoiding these log cells) first, else a route on
-     * the sea chart of the world, read through the book. Null when there is none. Never writes the book.
+     * Corridor from a column to a goal column on the path of the water log (avoiding these log cells). Null when the log has no path.
      */
-    static List<int[]> corridorNow(String world, WaterLog log, Set<Long> avoidCells, int fromX, int fromZ, int goalX, int goalZ) {
-        if (log != null) {
-            List<int[]> path = log.path(fromX, fromZ, goalX, goalZ, avoidCells);
-            if (!path.isEmpty()) {
-                return corridorFromLog(path);
-            }
-        }
-        SeaChart chart = SeaCharts.chart(world);
-        if (chart == null) {
+    static List<int[]> corridorNow(WaterLog log, Set<Long> avoidCells, int fromX, int fromZ, int goalX, int goalZ) {
+        if (log == null) {
             return null;
         }
-        return ShuttleNav.traceNow(chart, ShuttleNav.view(SeaCharts.book(), world), fromX, fromZ, goalX, goalZ);
-    }
-
-    /** Same with the chart and the view given: the log path first, else a chart route. */
-    static List<int[]> corridorNow(SeaChart chart, ChartRoute.View view, WaterLog log, Set<Long> avoidCells, int fromX, int fromZ,
-                                   int goalX, int goalZ) {
-        if (log != null) {
-            List<int[]> path = log.path(fromX, fromZ, goalX, goalZ, avoidCells);
-            if (!path.isEmpty()) {
-                return corridorFromLog(path);
-            }
-        }
-        return chart == null ? null : ShuttleNav.traceNow(chart, view, fromX, fromZ, goalX, goalZ);
+        List<int[]> path = log.path(fromX, fromZ, goalX, goalZ, avoidCells);
+        return path.isEmpty() ? null : corridorFromLog(path);
     }
 
     // ------------------------------------------------------------------ planning (world thread)
 
-    /** A corridor being planned for a parked boat before its departure. */
-    private static final class Plan {
-        final String world;
-        final String key;
-        final PlayerRef captain;
-        final BalloonRegistry.Entry entry;
-        final VoyagePlanner.Destination dest;
-        final Runnable onAccepted;
-        final long startMs;
-        final int goalX;
-        final int goalZ;
-        /** Corridor search on the sea chart, stepped over the next ticks (null when the log gave the corridor). */
-        ChartRoute search;
-        /** The corridor (null: none yet, empty: none at all). */
-        List<int[]> answer;
+    /** The corridor of a planned voyage, or the refusal that says why there is none. */
+    record Planned(List<int[]> corridor, Message refusal) {}
 
-        Plan(String world, String key, PlayerRef captain, BalloonRegistry.Entry entry, VoyagePlanner.Destination dest, Runnable onAccepted,
-             long startMs, int goalX, int goalZ) {
-            this.world = world;
-            this.key = key;
-            this.captain = captain;
-            this.entry = entry;
-            this.dest = dest;
-            this.onAccepted = onAccepted;
-            this.startMs = startMs;
-            this.goalX = goalX;
-            this.goalZ = goalZ;
-        }
-    }
-
-    private record Ready(VoyagePlanner.Destination dest, List<int[]> waypoints) {}
-
-    /** At most one plan per boat (key: world and origin of its entry); a new order replaces the older one. */
-    private static final Map<String, Plan> PLANS = new ConcurrentHashMap<>();
-    /** Plan handed to startVoyage while it runs (keys are per world, each world ticks on its own thread). */
-    private static final Map<String, Ready> READY = new ConcurrentHashMap<>();
-
-    private static String keyOf(String world, BalloonRegistry.Entry e) {
-        return world + ":" + e.x() + "," + e.y() + "," + e.z();
-    }
-
-    /** Starts planning the corridor (the log path now, else a chart search over the next ticks) and tells the captain "crew.voyage.charting"; the plan calls back on the world thread. Returns the refusal, or null when the planning started. */
-    static Message plan(Store<EntityStore> store, World world, PlayerRef captain, BalloonRegistry.Entry e, VoyagePlanner.Destination d,
-                        Runnable onAccepted) {
+    /** Corridor of a boat to a destination, taken from its water log, or the pilot's "crew.voyage.noRoute" when the log has no path. World thread. */
+    static Planned plan(World world, BalloonRegistry.Entry e, VoyagePlanner.Destination d) {
         CrewRecord crew = e != null ? e.crew() : null;
         try {
             Deployables.Kind kind = Deployables.get(e.kind());
@@ -246,107 +174,16 @@ final class ShipVoyage {
             }
             double[] goal = goalOf(w, d, station, station != null ? pierAndZone(station) : null);
             if (goal == null) {
-                return Texts.pilot("crew.voyage.noChart", crew);
+                return new Planned(null, Texts.pilot("crew.voyage.noRoute", crew));
             }
-            int gx = (int) Math.floor(goal[0]);
-            int gz = (int) Math.floor(goal[1]);
-            int sx = (int) Math.floor(c.x);
-            int sz = (int) Math.floor(c.z);
-            String key = keyOf(world.getName(), e);
-            Plan p = new Plan(world.getName(), key, captain, e, d, onAccepted, System.currentTimeMillis(), gx, gz);
-            List<int[]> logPath = w.path(sx, sz, gx, gz, Set.of());
-            if (!logPath.isEmpty()) {
-                p.answer = corridorFromLog(logPath);
-            } else {
-                SeaChart chart = SeaCharts.chart(world.getName());
-                if (chart == null) {
-                    return Texts.pilot("crew.voyage.noChart", crew);
-                }
-                p.search = new ChartRoute(chart, ShuttleNav.view(SeaCharts.book(), world.getName()), sx, sz, gx, gz);
-            }
-            PLANS.put(key, p);
-            captain.sendMessage(Texts.pilot("crew.voyage.charting", crew));
-            return null;
+            List<int[]> corridor = corridorNow(w, Set.of(), (int) Math.floor(c.x), (int) Math.floor(c.z), (int) Math.floor(goal[0]),
+                    (int) Math.floor(goal[1]));
+            return corridor != null ? new Planned(corridor, null) : new Planned(null, Texts.pilot("crew.voyage.noRoute", crew));
         } catch (RuntimeException ex) {
             LOGGER.at(Level.WARNING).withCause(ex).log("Boat voyage: cannot compute corridor");
             Telemetry.error("boat.corridor", ex, e != null ? e.kind() : null, "plan");
-            return Texts.pilot("crew.voyage.noChart", crew);
+            return new Planned(null, Texts.pilot("crew.voyage.noRoute", crew));
         }
-    }
-
-    /** One tick of the plans of this world (one chart search steps per tick, ShuttleNav.CORRIDOR_NODES_PER_TICK nodes), called by BalloonFlightSystem. */
-    static void tick(World world) {
-        try {
-            String wn = world.getName();
-            long now = System.currentTimeMillis();
-            boolean stepped = false;
-            for (Plan p : List.copyOf(PLANS.values())) {
-                if (!p.world.equals(wn)) {
-                    continue;
-                }
-                try {
-                    if (now - p.startMs > PLAN_TIMEOUT_MS) {
-                        PLANS.remove(p.key, p);
-                        LOGGER.at(Level.WARNING).log("Boat voyage to %s: computation abandoned after %d s", p.dest.name(), PLAN_TIMEOUT_MS / 1000);
-                        p.captain.sendMessage(Texts.pilot("crew.voyage.noChart", p.entry.crew()));
-                        continue;
-                    }
-                    if (p.answer == null && p.search != null && !stepped) {
-                        stepped = true;
-                        switch (p.search.step(ShuttleNav.CORRIDOR_NODES_PER_TICK)) {
-                            case FOUND -> p.answer = endingAt(p.search.points(), p.goalX, p.goalZ);
-                            case NONE -> p.answer = List.of();
-                            default -> {
-                            }
-                        }
-                    }
-                    List<int[]> answer = p.answer;
-                    if (answer != null) {
-                        PLANS.remove(p.key, p);
-                        if (answer.isEmpty()) {
-                            LOGGER.at(Level.WARNING).log("Boat voyage to %s: no corridor on the chart", p.dest.name());
-                            p.captain.sendMessage(Texts.pilot("crew.voyage.noChart", p.entry.crew()));
-                        } else {
-                            depart(world, p, answer);
-                        }
-                    }
-                } catch (RuntimeException ex) {
-                    PLANS.remove(p.key, p);
-                    LOGGER.at(Level.WARNING).withCause(ex).log("Boat voyage: plan abandoned");
-                    Telemetry.error("boat.corridor", ex, p.entry.kind(), "plan");
-                }
-            }
-        } catch (RuntimeException ex) {
-            LOGGER.at(Level.WARNING).withCause(ex).log("Boat voyages: tick failed");
-            Telemetry.error("boat.corridor", ex, Deployables.STEAMBOAT_KIND, "plan");
-        }
-    }
-
-    /** The plan is ready: startVoyage runs again with it (all its refusals checked again), then the plan is dropped either way. */
-    private static void depart(World world, Plan p, List<int[]> waypoints) {
-        READY.put(p.key, new Ready(p.dest, waypoints));
-        try {
-            Message m = AirshipManager.get().startVoyage(world.getEntityStore().getStore(), world, p.captain, p.entry, p.dest, p.onAccepted);
-            if (m != null && m != AirshipManager.DEFERRED) {
-                p.captain.sendMessage(m);
-            }
-        } finally {
-            READY.remove(p.key);
-        }
-    }
-
-    /** Plan ready for this entry (consumed by AirshipManager.startVoyage), null if none. */
-    static List<int[]> takePlan(World world, BalloonRegistry.Entry e, VoyagePlanner.Destination d) {
-        if (e == null || d == null) {
-            return null;
-        }
-        String key = keyOf(world.getName(), e);
-        Ready r = READY.get(key);
-        if (r == null || r.dest().kind() != d.kind() || !r.dest().name().equals(d.name())) {
-            return null;
-        }
-        READY.remove(key);
-        return r.waypoints();
     }
 
     // ------------------------------------------------------------------ sailing
@@ -358,7 +195,7 @@ final class ShipVoyage {
     static ShuttleState sailing(AirshipFlight f, List<int[]> corridor, double goalTheta) {
         Vector3d c = AirshipManager.get().centerWorld(f.kind, f.pos, f.theta);
         List<int[]> stub = List.of(new int[] {(int) Math.floor(c.x), (int) Math.floor(c.z)});
-        ShuttleState st = new ShuttleState(null, null, stub, ShuttleState.Phase.SAIL, System.currentTimeMillis());
+        ShuttleState st = new ShuttleState(stub, ShuttleState.Phase.SAIL, System.currentTimeMillis());
         int[] goal = corridor.get(corridor.size() - 1);
         startNav(f, st, goal[0], goal[1], corridor);
         st.track = new ArrayList<>(List.of(new int[] {stub.get(0)[0], stub.get(0)[1]})); // starts at the departure column
@@ -392,11 +229,6 @@ final class ShipVoyage {
                     return;
                 }
                 AirshipAutopilot.stop(fl, "crew.voyage.blocked");
-            }
-
-            @Override
-            public void onRouteEnd(AirshipFlight fl) {
-                // No LEAVE phase on a voyage.
             }
         };
         return st;
@@ -481,7 +313,6 @@ final class ShipVoyage {
             st.index = 0;
             st.goalTheta = home ? v.homeTheta : Double.NaN;
             st.preparedFor = null;
-            st.arrivalFor = null;
             st.detourKeys.clear();
             st.shifts = 0;
             st.shiftTry = 0;
@@ -519,11 +350,10 @@ final class ShipVoyage {
 
     /**
      * Starts the local pilot of a boat toward a goal column along a corridor: the hull clearances of the steamboat, the corridor traced
-     * again from the log or the sea chart when the pilot needs it, and no write in the sea chart book. The boat holds still until the
+     * again from the log when the pilot needs it. The boat holds still until the
      * first path. World thread.
      */
     static void startNav(AirshipFlight f, ShuttleState st, int goalX, int goalZ, List<int[]> corridor) {
-        String world = f.world.getName();
         st.navGoal = new int[] {goalX, goalZ};
         st.navReady = false;
         st.navFinal = false;
@@ -532,17 +362,12 @@ final class ShipVoyage {
             @Override
             public List<int[]> retrace(int fromX, int fromZ) {
                 try {
-                    return corridorNow(world, f.water, cellsNear(st.avoid), fromX, fromZ, goalX, goalZ);
+                    return corridorNow(f.water, cellsNear(st.avoid), fromX, fromZ, goalX, goalZ);
                 } catch (RuntimeException e) {
                     LOGGER.at(Level.WARNING).withCause(e).log("Boat voyage %s: new corridor tracing failed", f.id);
                     Telemetry.error("boat.localnav", e, Telemetry.kindId(f.kind), "retrace");
                     return null;
                 }
-            }
-
-            @Override
-            public void close(int x, int z) {
-                // The boat of a player never writes the sea chart book.
             }
         }, HullClearance.SHIP, goalX, goalZ);
         st.nav.setCorridor(corridor);
@@ -550,7 +375,7 @@ final class ShipVoyage {
 
     /**
      * Router of a boat voyage, reached only while it backs off (a voyage with a pilot is handled by BoatAutopilot.reroute): the boat
-     * sails a fixed point, so a blocked one gets a pilot toward the current back-off point (log or chart corridor, else a straight one).
+     * sails a fixed point, so a blocked one gets a pilot toward the current back-off point (log corridor, else a straight one).
      * World thread.
      */
     static void reroute(World world, AirshipFlight f, ShuttleState st, boolean stuck) {
@@ -566,7 +391,7 @@ final class ShipVoyage {
             Vector3d c = AirshipManager.get().centerWorld(f.kind, f.pos, f.theta);
             int fx = (int) Math.floor(c.x);
             int fz = (int) Math.floor(c.z);
-            List<int[]> corridor = corridorNow(world.getName(), f.water, cellsNear(st.avoid), fx, fz, back[0], back[1]);
+            List<int[]> corridor = corridorNow(f.water, cellsNear(st.avoid), fx, fz, back[0], back[1]);
             if (corridor == null) {
                 corridor = List.of(new int[] {fx, fz}, new int[] {back[0], back[1]});
             }

@@ -1,0 +1,13 @@
+Button #Button {
+  Padding: (Full: 6);
+  LayoutMode: Left;
+  Style: (
+    Hovered: (
+      Background: #000000(0.2),
+    )
+  );
+  Label #Name { Style: (RenderBold: true); }
+  Label #Cat { Style: (TextColor: #ffffff(0.45), FontSize: 12); FlexWeight: 1; Anchor: (Left: 8); }
+  Label #Dist { Style: (TextColor: #ffffff(0.45), RenderItalics: true); Anchor: (Right: 12); }
+  Label #Action { Style: (TextColor: #94a7bb, RenderBold: true); }
+}

@@ -2,6 +2,7 @@ package com.keepkoolz.orbishorizon;
 
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
+import com.keepkoolz.orbishorizon.api.StationCategory;
 import org.bson.BsonArray;
 import org.bson.BsonBoolean;
 import org.bson.BsonDocument;
@@ -49,10 +50,13 @@ final class TransitNetwork {
         final List<String> queue;
         /** Ticket paid for each queued destination, key = lower-case normalised destination name. Guarded by the network lock. */
         final Map<String, TransitFare.Payment> payments = new HashMap<>();
+        /**
+         * Origins of the stations to fly over for a destination queued with "follow my route", key = same as payments. A present
+         * entry, even an empty one, marks such a flight. Guarded by the network lock.
+         */
+        final Map<String, List<Vector3i>> vias = new HashMap<>();
         /** Deployables.STATION_KIND (balloon station) or Deployables.BOAT_STATION_KIND. */
         final String kind;
-        /** Ocean number of the berth in the sea chart of the world, 0 while unknown or when the berth is not on water. Volatile: set by the chart thread's result on the world thread. */
-        volatile int oceanId;
         /** Identity of the entry at the head of the queue: a new value each time the head entry leaves. In memory only. Guarded by the network lock. */
         long headId = HEAD_IDS.incrementAndGet();
 
@@ -63,8 +67,6 @@ final class TransitNetwork {
         /** Quay anchor (null without a quay). */
         volatile Vector3i quay;
         volatile Rotation quayRotation;
-        /** Cell where passengers arrive on a maritime station (null = not set). */
-        volatile Vector3i arrival;
         /** True when the owner may edit the station's structure. */
         volatile boolean editable;
         /** True when origin and rotation designate a whole prefab of the registry (generated and converted stations). */
@@ -74,6 +76,13 @@ final class TransitNetwork {
          * and discovery until the name is validated or the window expires. In memory only, false after a restart.
          */
         volatile boolean naming;
+        /** Category set by the extension that built the station; null when none was stored (see category()). */
+        volatile StationCategory category;
+
+        /** The category shown in the destination list: the stored one, else PLAYER with an owner and STATION without. */
+        StationCategory category() {
+            return categoryOf(category, owner != null);
+        }
 
         /** True when the station is part of the network: it has a quay and its name window is not open. */
         boolean inNetwork() {
@@ -108,6 +117,19 @@ final class TransitNetwork {
             this.queue = queue;
             this.kind = kind;
         }
+    }
+
+    /** The stored category, else PLAYER for a station with an owner and STATION for one without. Pure, pinned by TransitTests. */
+    static StationCategory categoryOf(StationCategory stored, boolean hasOwner) {
+        return stored != null ? stored : hasOwner ? StationCategory.PLAYER : StationCategory.STATION;
+    }
+
+    /** Sets the category of a station and saves when it changed. False when the station is null or already had it. */
+    synchronized boolean setCategory(Station s, StationCategory category) {
+        if (s == null || s.category == category) return false;
+        s.category = category;
+        save();
+        return true;
     }
 
     private final List<Station> stations = new CopyOnWriteArrayList<>();
@@ -276,12 +298,6 @@ final class TransitNetwork {
         save();
     }
 
-    /** Sets the arrival cell of a station (copied) and saves. */
-    synchronized void setArrival(Station s, Vector3i cell) {
-        s.arrival = new Vector3i(cell.x, cell.y, cell.z);
-        save();
-    }
-
     /** True once stations.json was unreadable at a load (the file left as .bad). Never reset during the session. */
     volatile boolean loadFailed;
     /** True while the file read is a version 1 file that was not yet rewritten: the first save copies it to .v1.bak. */
@@ -343,11 +359,16 @@ final class TransitNetwork {
                     }
                     stations.add(new Station(name, world, origin, rotation, masterUuid, owner, queue, kind));
                 }
-                if (v2 && d.containsKey("master") && d.get("master").isDocument()
-                        && d.containsKey("arrival") && d.get("arrival").isDocument()) {
-                    stations.get(stations.size() - 1).arrival = readCell(d.getDocument("arrival"));
-                }
                 loadPayments(stations.get(stations.size() - 1), d);
+                stations.get(stations.size() - 1).category = readCategory(d);
+                loadVias(stations.get(stations.size() - 1), d);
+            }
+            List<Map.Entry<String, TransitFare.Payment>> legacy = takeBoatQueues(stations);
+            if (!legacy.isEmpty()) {
+                for (Map.Entry<String, TransitFare.Payment> e : legacy) {
+                    TransitFare.refund(e.getValue(), e.getKey());
+                }
+                save();
             }
         } catch (IOException | RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("stations.json unreadable, network empty");
@@ -358,6 +379,43 @@ final class TransitNetwork {
             } catch (IOException e2) {
                 LOGGER.at(Level.WARNING).withCause(e2).log("Cannot rename stations.json to .bad");
             }
+        }
+    }
+
+    /**
+     * Empties the queue and the payments of the sea stations, which no longer have a shuttle, and returns the payments to give
+     * back. A second call returns nothing. Pure.
+     */
+    static List<TransitFare.Payment> dropBoatQueues(List<Station> stations) {
+        List<TransitFare.Payment> out = new ArrayList<>();
+        for (Map.Entry<String, TransitFare.Payment> e : takeBoatQueues(stations)) {
+            out.add(e.getValue());
+        }
+        return out;
+    }
+
+    /** Same as dropBoatQueues, each payment with the destination it was paid for (the key of the table). */
+    private static List<Map.Entry<String, TransitFare.Payment>> takeBoatQueues(List<Station> stations) {
+        List<Map.Entry<String, TransitFare.Payment>> out = new ArrayList<>();
+        for (Station s : stations) {
+            if (!Deployables.BOAT_STATION_KIND.equals(s.kind)) continue;
+            for (Map.Entry<String, TransitFare.Payment> e : s.payments.entrySet()) {
+                out.add(Map.entry(e.getKey(), e.getValue()));
+            }
+            s.payments.clear();
+            s.vias.clear();
+            s.queue.clear();
+        }
+        return out;
+    }
+
+    /** The optional "category" of an entry; an absent or unknown value reads as null. */
+    static StationCategory readCategory(BsonDocument d) {
+        if (!d.containsKey("category") || !d.get("category").isString()) return null;
+        try {
+            return StationCategory.valueOf(d.getString("category").getValue());
+        } catch (IllegalArgumentException e) {
+            return null;
         }
     }
 
@@ -383,6 +441,35 @@ final class TransitNetwork {
         }
     }
 
+    /** Reads the optional "vias" array; a malformed entry or one whose destination left the queue is ignored. */
+    private static void loadVias(Station s, BsonDocument d) {
+        if (!d.containsKey("vias")) return;
+        for (var v : d.getArray("vias")) {
+            try {
+                BsonDocument p = v.asDocument();
+                String key = payKey(p.getString("dest").getValue());
+                boolean queued = false;
+                for (String q : s.queue) if (payKey(q).equals(key)) { queued = true; break; }
+                if (!queued) continue;
+                List<Vector3i> cells = new ArrayList<>();
+                for (var c : p.getArray("via")) {
+                    BsonArray xyz = c.asArray();
+                    if (xyz.size() != 3) throw new IllegalArgumentException("invalid via cell");
+                    cells.add(new Vector3i(xyz.get(0).asInt32().getValue(), xyz.get(1).asInt32().getValue(), xyz.get(2).asInt32().getValue()));
+                }
+                s.vias.put(key, cells);
+            } catch (RuntimeException e) {
+                LOGGER.at(Level.WARNING).withCause(e).log("Unreadable via entry in stations.json, ignored");
+            }
+        }
+    }
+
+    /** Stations to fly over for this queued destination, or null for an ordinary entry. */
+    synchronized List<Vector3i> viaOf(Station s, String destination) {
+        List<Vector3i> v = s.vias.get(payKey(destination));
+        return v == null ? null : new ArrayList<>(v);
+    }
+
     /** Queue mutations go through these synchronized methods so save() sees a consistent list. Every change is saved. */
     synchronized boolean queueAdd(Station s, String destination) {
         if (s.queue.size() >= TransitConstants.MAX_QUEUE) return false;
@@ -398,9 +485,15 @@ final class TransitNetwork {
 
     /** Same, and records the ticket paid for the destination when it was added. */
     synchronized StationQueue.EnqueueResult queueEnqueue(Station s, String destination, TransitFare.Payment payment) {
+        return queueEnqueue(s, destination, payment, null);
+    }
+
+    /** Same, and records the stations to fly over (null for an ordinary entry, an empty list still marks a route flight). */
+    synchronized StationQueue.EnqueueResult queueEnqueue(Station s, String destination, TransitFare.Payment payment, List<Vector3i> via) {
         StationQueue.EnqueueResult r = StationQueue.addTo(s.queue, s.name, destination);
         if (r == StationQueue.EnqueueResult.ADDED) {
             if (payment != null) s.payments.put(payKey(destination), payment);
+            if (via != null) s.vias.put(payKey(destination), new ArrayList<>(via));
             save();
         }
         return r;
@@ -410,7 +503,10 @@ final class TransitNetwork {
         if (s.queue.isEmpty()) return null;
         String head = s.queue.remove(0);
         s.headId = HEAD_IDS.incrementAndGet();
-        if (!queueHas(s, head)) s.payments.remove(payKey(head));
+        if (!queueHas(s, head)) {
+            s.payments.remove(payKey(head));
+            s.vias.remove(payKey(head));
+        }
         save();
         return head;
     }
@@ -427,6 +523,7 @@ final class TransitNetwork {
                 s.queue.remove(i);
                 if (i == 0) s.headId = HEAD_IDS.incrementAndGet();
                 TransitFare.Payment p = s.payments.remove(payKey(destination));
+                s.vias.remove(payKey(destination));
                 save();
                 return p;
             }
@@ -441,6 +538,7 @@ final class TransitNetwork {
         if (s.queue.removeIf(n -> n.equalsIgnoreCase(destination))) {
             if (headLeaves) s.headId = HEAD_IDS.incrementAndGet();
             TransitFare.Payment p = s.payments.remove(payKey(destination));
+            s.vias.remove(payKey(destination));
             if (p != null) out.add(p);
             save();
         }
@@ -451,6 +549,7 @@ final class TransitNetwork {
     synchronized Map<String, TransitFare.Payment> takeAllPayments(Station s) {
         Map<String, TransitFare.Payment> out = new HashMap<>(s.payments);
         s.payments.clear();
+        s.vias.clear();
         if (!out.isEmpty()) save();
         return out;
     }
@@ -482,12 +581,12 @@ final class TransitNetwork {
                 d.put("master", cellDoc(s.master));
                 d.put("masterYaw", new BsonDouble(s.masterYaw));
                 if (s.quay != null) d.put("quay", cellDoc(s.quay));
-                if (s.arrival != null) d.put("arrival", cellDoc(s.arrival));
                 if (s.quayRotation != null) d.put("quayRotation", new BsonString(s.quayRotation.name()));
                 d.put("editable", new BsonBoolean(s.editable));
                 d.put("fullPrefab", new BsonBoolean(s.fullPrefab));
                 if (s.owner != null) d.put("owner", new BsonString(s.owner.toString()));
                 d.put("kind", new BsonString(s.kind));
+                if (s.category != null) d.put("category", new BsonString(s.category.name()));
                 BsonArray q = new BsonArray();
                 for (String n : s.queue) q.add(new BsonString(n));
                 d.put("queue", q);
@@ -502,6 +601,20 @@ final class TransitNetwork {
                         pa.add(p);
                     }
                     d.put("payments", pa);
+                }
+                if (!s.vias.isEmpty()) {
+                    BsonArray va = new BsonArray();
+                    for (var e : s.vias.entrySet()) {
+                        BsonDocument p = new BsonDocument();
+                        p.put("dest", new BsonString(e.getKey()));
+                        BsonArray cells = new BsonArray();
+                        for (Vector3i c : e.getValue()) {
+                            cells.add(new BsonArray(List.of(new BsonInt32(c.x), new BsonInt32(c.y), new BsonInt32(c.z))));
+                        }
+                        p.put("via", cells);
+                        va.add(p);
+                    }
+                    d.put("vias", va);
                 }
                 arr.add(d);
             }

@@ -1,0 +1,9 @@
+$C = "../Common.ui";
+
+// Button "Ask for the news" under the trades of a tavern or an inn. Its text is set from Java.
+Group {
+  Anchor: (Height: 48);
+  Padding: (Top: 6, Bottom: 4, Horizontal: 10);
+
+  $C.@TextButton #NewsButton { Text: ""; Anchor: (Height: 38); }
+}

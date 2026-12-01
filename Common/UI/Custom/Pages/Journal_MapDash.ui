@@ -1,0 +1,4 @@
+Group #Dash {
+  Anchor: (Width: 3, Height: 3);
+  Background: #3b2a1a(0.6);
+}

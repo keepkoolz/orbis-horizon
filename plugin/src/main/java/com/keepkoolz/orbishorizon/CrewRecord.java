@@ -6,7 +6,7 @@ import org.bson.BsonInt64;
 import org.bson.BsonString;
 
 /**
- * The NPC pilot of an airship: the NPC entity uuid, the seed of its skin and where it stands.
+ * The NPC pilot of an airship: the NPC entity uuid (null until the NPC is created), the seed of its skin and where it stands.
  * Stored with the registry entry, the flight and the airship resume file under the key "crew".
  */
 record CrewRecord(UUID uuid, long seed, Post post) {
@@ -33,15 +33,17 @@ record CrewRecord(UUID uuid, long seed, Post post) {
 
     BsonDocument toBson() {
         BsonDocument d = new BsonDocument();
-        d.put("uuid", new BsonString(uuid.toString()));
+        if (uuid != null) {
+            d.put("uuid", new BsonString(uuid.toString()));
+        }
         d.put("seed", new BsonInt64(seed));
         d.put("post", new BsonString(post.key));
         return d;
     }
 
-    /** Reads a record, null if the uuid is absent or the post unknown. */
+    /** Reads a record, null if the post is absent or unknown. A missing uuid is a pilot whose NPC is not created yet. */
     static CrewRecord fromBson(BsonDocument d) {
-        if (d == null || !d.containsKey("uuid") || !d.containsKey("post")) {
+        if (d == null || !d.containsKey("post")) {
             return null;
         }
         try {
@@ -50,7 +52,8 @@ record CrewRecord(UUID uuid, long seed, Post post) {
                 return null;
             }
             long seed = d.containsKey("seed") ? d.getNumber("seed").longValue() : 0L;
-            return new CrewRecord(UUID.fromString(d.getString("uuid").getValue()), seed, post);
+            UUID id = d.containsKey("uuid") ? UUID.fromString(d.getString("uuid").getValue()) : null;
+            return new CrewRecord(id, seed, post);
         } catch (RuntimeException e) {
             return null;
         }

@@ -20,6 +20,9 @@
   },
   "PlayerAnimationsId": "Spellbook",
   "MaxStack": 1,
+  "Utility": {
+    "Compatible": true
+  },
   "ItemLevel": 1,
   "Quality": "Uncommon",
   "Categories": [

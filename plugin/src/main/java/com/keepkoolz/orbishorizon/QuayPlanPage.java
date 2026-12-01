@@ -29,7 +29,6 @@ final class QuayPlanPage extends InteractiveCustomUIPage<QuayPlanPage.Data> {
     static final String BALLOON_FULL = "Hotair_Balloon_Station_Plan_Full";
     static final String BOAT_PIER = "Hotair_Balloon_Boat_Station_Plan_Pier";
     static final String BOAT_FULL = "Hotair_Balloon_Boat_Station_Plan_Full";
-    static final String BOAT_ARRIVAL = "Hotair_Balloon_Boat_Station_Plan_Arrival";
 
     static final class Data {
         static final BuilderCodec<Data> CODEC = BuilderCodec.builder(Data.class, Data::new)

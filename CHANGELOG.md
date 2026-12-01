@@ -1,5 +1,111 @@
 # Changelog
 
+## v2.4.0
+
+The world fills with people. Orbis Horizon Worldgen, the optional add-on you download from the same page as the mod, raises villages, hamlets, trapper cabins and witch houses as you explore, with residents to meet, shops to browse and rumours to chase. Orbis Horizon itself gains a station map, routes to follow, and skiffs for hire.
+
+### Villages and hamlets (Orbis Horizon Worldgen)
+
+- On new land, villages and hamlets rise on the plains, in savannas, deserts and frozen lands, and in forest clearings. Each has a name, houses, often a well or a fountain, and a tavern or an inn. Many have a bakery and a farm.
+- Roofs, walls and crops follow the climate of the place.
+- A village has its own balloon station or is served by one nearby. Some villages grow beside the portals of the Forgotten Temple. Hamlets are smaller and have no station.
+- The buildings are protected: their blocks cannot be removed or placed, except in a house you have bought.
+- Land you explored before installing the add-on keeps its old shape.
+
+### Taverns and inns (Orbis Horizon Worldgen)
+
+- A barkeeper stands at the counter, waiters walk their round, regulars sit at the tables and the bar, and guests wait in the rooms of the inn. Barkeepers, waiters and other residents have a first name, and no two people in a village share one.
+- The barkeeper sells meals and nine drinks, from cold water and cider to mulled wine, grog and mosshorn milk, which turns you into a mosshorn for a minute. Each drink has its own effect.
+- Paintings of stags, wolves, balloons and lighthouses, hunting trophies from stags to fish, armchairs, settles, little tables and barrels lying on their side give each room its own mood. They sit in the creative inventory, and builders can hang them at home.
+- Smoke rises from the chimneys.
+
+### Pilots at the tavern (Orbis Horizon Worldgen)
+
+- A pilot in an aviator's outfit sits at the bar of some taverns and inns, one day in three. Talk to them, pick a landed large balloon, airship or steamboat of yours, and pay the price of a pilot contract to have them walk to your vehicle and take the helm.
+- Where villages stand, station masters send you to the tavern when you ask for a pilot. Contracts you already carry still work.
+
+### Shops (Orbis Horizon Worldgen)
+
+- The baker sells bread and pies.
+- The farmer sells wheat, carrots, potatoes, lettuce, their seeds, eggs, cheese, wool scraps, flour and hay, plus the crops of the local climate: corn and pumpkins in temperate lands, chillies, tomatoes, cotton and onions in deserts and savannas, turnips, cauliflowers, aubergines and pumpkins in the cold. Chickens, cows and sheep live at the farm, with a chick, a calf and a lamb. An animal that dies comes back a game day later.
+- Every shop is paid in life essence, and its stock is restocked every morning.
+
+### Houses for sale (Orbis Horizon Worldgen)
+
+- About one house in three in a village or hamlet has a for sale sign near its door. Every village and hamlet has at least one, and keeps at least one that is not for sale once it has two.
+- Use the sign to open the offer. A small house costs 200 life essences and a medium one 500. Concentrated life essences pay the hundreds first, and life essences pay the rest. A house you buy is open to every player, who can change it or knock it down.
+- The other houses belong to villagers, who spend the day at the tavern, the inn or the bakery, come home in the evening and sleep in their bed. A sign by the door shows the villager's name. Talk to them to buy the house at twice the price of an empty one. They leave the village for good once you pay.
+- After a purchase, an owner sign with your name replaces the for sale sign. Only you can break it, and you can place it anywhere.
+
+### Trappers and witches (Orbis Horizon Worldgen)
+
+- A trapper lives in every cabin deep in the forests. The trapper walks a slow round of the house, wears a hat and a fur-lined jacket, and sells raw hides (light, medium and heavy) for life essence.
+- Now and then, a lone witch's house stands in the swamps of the Emerald Wilds. The witch walks between the cauldron and the shelves and sells healing and stamina potions, an antidote, a frog potion, a lesser energy potion and empty bottles. Each morning the witch also lays out a fresh pick of ingredients, seeds and curiosities, for life essence and a pinch of void essence for her strongest brews.
+- Cabins and witch houses are protected like village buildings.
+
+### Safe villages (Orbis Horizon Worldgen)
+
+- Hostile creatures such as trorks, goblins, the undead, predators, outlanders and scaraks do not spawn in and around villages, hamlets, trapper cabins and witch houses. Animals that mean no harm still roam there.
+- The monster spawners of nearby game structures that would reach a settlement are removed.
+
+### Tavern rumours
+
+- Taverns come with Orbis Horizon Worldgen, and the explorer's journal that keeps the rumours belongs to Orbis Horizon, so you need both.
+- Every day, ask the barkeeper of a tavern or an inn for the news. The barkeeper tells you which regular has heard of a place and where they sit, and from then on a first name shows above their head for the day. When nobody has anything new for you, the barkeeper says so, and another tavern may know more.
+- Talk to the regular with empty hands for a vague hint in the chat, a direction and how far away the place is. Hand them a mug and the place goes on your map. If it was their favourite drink, one time in four, you get the exact spot. Otherwise their hand hesitates, and you search the surroundings of their cross.
+- Rumours tell of villages, hamlets, trapper cabins and witch houses, and of places where danger and treasure wait: skeleton outposts, mage towers, Trork castles, Outlander camps, Outlander temple entrances and portal temples, between 300 and 2,000 blocks away. A place you have already found, by a rumour or simply walking by, is never told to you again.
+- You carry three rumours at most, and a tavern tells you one a day. Reach the place and a title confirms the rumour. The journal keeps it in its Rumours page.
+- A quill beside each entry strikes out a rumour you carry or erases a memory, after a confirmation written in ink. An erased memory leaves the journal but the place stays known.
+- Pick a rumour on the map to share it with the other players of the world or to forget it. A rumour you share is skipped for players who already know the place.
+
+### The explorer's journal
+
+- The first page opens on a foreword, with a quill and inkwell drawn in ink.
+- The index has three parts: Travels, Tavern news and the Furniture album.
+- Hold the journal in your main hand and a torch in your off hand at the same time.
+
+### The station map
+
+- A page of the journal draws every balloon station you know on parchment, with a faint ink sketch of mountains, forests, dunes, cacti, volcanoes or waves behind it, depending on the land around. A wind rose sits at the bottom left, and the station you stand in is circled.
+- Pick a station to see the stations it links to by dotted lines, then pick a second one to get a route, with the stops to ask each station master for and the flight time of each leg.
+- The journal keeps one route per world. Tick the stops as you make them. If a station disappears or a leg becomes too long, the journal says so and a button works out the route again from where you stopped.
+
+### Follow my route
+
+- When your kept route has stops left from the station you stand in, its station master shows a Follow my route button. One ticket, at the usual price, takes you along the whole remaining route.
+- The balloon flies over each station on the way without landing, and climbs when a station ahead is higher. It lands only at the last one. The stops you flew are ticked in your journal when you arrive.
+- If a station has vanished or a leg has become too long, the button gives way to a message that sends you to the journal.
+- After a server stop in mid-flight, passengers are set down at the last station the balloon flew over.
+
+### At the station master's
+
+- Station and harbour masters have a first name, shown above their head.
+- A station master only offers stations within a set flight time, 10 minutes by default. When every known station is farther, the window points you to the station map. Each destination carries a small tag: village, portal, port, station or player station.
+
+### Skiffs for hire
+
+- The station master of a boat station rents out a skiff. Open the window, choose Rent a skiff, and a skiff waits at the berth at the end of the pier, ready to sail. The rental costs the price of a ticket, and nothing when tickets are switched off.
+- You rent one skiff at a time. If the berth is busy, try again in a moment.
+- The skiff goes back to the harbour 30 seconds after the last passenger steps off, and the contents of its chest stay where it floated. Take your things with you. A rented skiff cannot be packed into a crate.
+- The pier keeps its berth free of blocks, and near a beach the sea floor in front of the pier is dug into a natural basin.
+
+### The steamboat pilot
+
+- Your pilot sails you to the stops you noted and the boat stations you reached, by the way you went. When your log holds no way to a place, the pilot says they know no route there and the boat stays put.
+
+### For administrators
+
+- Generated villages are protected. `/orbishorizon village list`, `unlock`, `lock` and `owner` open a village to every player, close it again, or give a building to a player.
+- The Public transit section of `/orbishorizon config` holds Editable generated villages, which opens the buildings without an owner everywhere, and the longest balloon trip a station master offers, from 1 to 120 minutes.
+- The World section holds a Generated villages switch, on by default. Villages need the generation of stations to be on, and stay off terrain explored before the add-on unless the old terrain setting is on. With villages off, pilots are hired at station masters again.
+- `/orbishorizon station planned [village|hamlet|cabin|witch|balloon|boat]` takes administrators to the nearest settlement or station still waiting for its land, and `/orbishorizon station forcevillage [village|hamlet|cabin|witch]` raises one where they stand. A cabin or a witch house can go in any biome.
+
+### Before you update
+
+- Replace both files, Orbis Horizon and Orbis Horizon Worldgen, with those of this version. Each one only works with the other of the same version.
+- Boat stations of an older world have no shuttle boat. Tickets paid in their queues are refunded when the world loads, and any shuttle still moored at a pier is removed.
+- Villages appear on land generated after the update.
+
 ## v2.3.2
 
 ### Stations found in the wild

@@ -1,0 +1,8782 @@
+{
+  "version": 8,
+  "blockIdVersion": 11,
+  "anchorX": 0,
+  "anchorY": 0,
+  "anchorZ": 0,
+  "blocks": [
+    {
+      "x": 2,
+      "y": -1,
+      "z": 3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "z": 3,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 2,
+      "y": -1,
+      "z": 2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "z": 2,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 2,
+      "y": -1,
+      "z": 1,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "z": 1,
+      "name": "*Wood_Redwood_Roof_Hollow_State_Definitions_Corner_Left",
+      "rotation": 3
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 1,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 2,
+      "y": -1,
+      "z": 0,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 0,
+      "name": "Orbis_Village_Anchor",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "z": 0,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 0,
+      "name": "Furniture_Kweebec_Lantern_Ceiling",
+      "rotation": 2
+    },
+    {
+      "x": 2,
+      "y": 7,
+      "z": 0,
+      "name": "Wood_Redwood_Roof_Flat"
+    },
+    {
+      "x": 2,
+      "y": -1,
+      "z": -1,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "z": -1,
+      "name": "*Wood_Redwood_Roof_Hollow_State_Definitions_Corner_Right",
+      "rotation": 3
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": -1,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 2
+    },
+    {
+      "x": 2,
+      "y": -1,
+      "z": -2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "z": -2,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 2
+    },
+    {
+      "x": 2,
+      "y": -1,
+      "z": -3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "z": -3,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": -1,
+      "z": 3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 3,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 3,
+      "y": -1,
+      "z": 2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 2,
+      "name": "Wood_Redwood_Roof"
+    },
+    {
+      "x": 3,
+      "y": -1,
+      "z": 1,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 1,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 3
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 1,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 7
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": 1,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 7
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": 1,
+      "name": "*Wood_Redwood_Stairs_State_Definitions_Inverted_Corner_Left",
+      "rotation": 9
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 1,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 6
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 1,
+      "name": "Wood_Redwood_Roof"
+    },
+    {
+      "x": 3,
+      "y": -1,
+      "z": 0,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 0,
+      "name": "*Furniture_Lumberjack_Door_State_Definitions_CloseDoorIn",
+      "rotation": 3
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 0,
+      "name": "*Furniture_Lumberjack_Door_State_Definitions_CloseDoorIn",
+      "rotation": 3,
+      "filler": 1024
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": 0,
+      "name": "Furniture_Crude_Window",
+      "rotation": 1
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": 0,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 9
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 0,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 6
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 7,
+      "z": 0,
+      "name": "Wood_Redwood_Roof_Flat"
+    },
+    {
+      "x": 3,
+      "y": -1,
+      "z": -1,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": -1,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 3
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": -1,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 7
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": -1,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 7
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": -1,
+      "name": "*Wood_Redwood_Stairs_State_Definitions_Inverted_Corner_Right",
+      "rotation": 9
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": -1,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 6
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": -1,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": -1,
+      "z": -2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": -2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": -2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": -2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": -2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": -2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": -2,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": -1,
+      "z": -3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": -3,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 2
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": -4,
+      "name": "Bench_Lumbermill",
+      "rotation": 1,
+      "filler": 32
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": -5,
+      "name": "Bench_Lumbermill",
+      "rotation": 1
+    },
+    {
+      "x": 4,
+      "y": -1,
+      "z": 3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 3,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 4,
+      "y": -1,
+      "z": 2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 2,
+      "name": "Wood_Redwood_Stairs"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 2,
+      "name": "Wood_Redwood_Roof"
+    },
+    {
+      "x": 4,
+      "y": -1,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 1,
+      "name": "Furniture_Lumberjack_Wardrobe",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": 1,
+      "name": "Furniture_Lumberjack_Wardrobe",
+      "rotation": 2,
+      "filler": 1024
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 1,
+      "name": "Ingredient_Hay",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 1,
+      "name": "Wood_Redwood_Roof"
+    },
+    {
+      "x": 4,
+      "y": -1,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "z": 0,
+      "name": "Cloth_Roof_Leather_Flap",
+      "rotation": 1
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 0,
+      "name": "Ingredient_Hay",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 0,
+      "name": "Ingredient_Hay",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": 7,
+      "z": 0,
+      "name": "Wood_Redwood_Roof_Flat"
+    },
+    {
+      "x": 4,
+      "y": -1,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": -1,
+      "name": "Ingredient_Hay",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": -1,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": -1,
+      "z": -2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": -2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 6
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": -2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 6
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "z": -2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 6
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "z": -2,
+      "name": "*Wood_Redwood_Stairs_State_Definitions_Inverted_Corner_Left",
+      "rotation": 8
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": -2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": -2,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": -1,
+      "z": -3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": -3,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": -1,
+      "z": 3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 3,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 5,
+      "y": -1,
+      "z": 2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 2,
+      "name": "Wood_Redwood_Stairs"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 2,
+      "name": "*Wood_Redwood_Stairs_State_Definitions_Inverted_Corner_Right",
+      "rotation": 10
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 2,
+      "name": "Wood_Redwood_Roof"
+    },
+    {
+      "x": 5,
+      "y": -1,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 1,
+      "name": "Furniture_Lumberjack_Wardrobe",
+      "rotation": 2,
+      "filler": 1
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 1,
+      "name": "Furniture_Lumberjack_Wardrobe",
+      "rotation": 2,
+      "filler": 1025
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 1,
+      "name": "Ingredient_Hay",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 1,
+      "name": "Wood_Redwood_Roof"
+    },
+    {
+      "x": 5,
+      "y": -1,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 0,
+      "name": "Ingredient_Hay",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 7,
+      "z": 0,
+      "name": "Wood_Redwood_Roof_Flat"
+    },
+    {
+      "x": 5,
+      "y": -1,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": -1,
+      "name": "Cloth_Roof_Leather_Flap"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": -1,
+      "name": "Ingredient_Hay",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": -1,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": -1,
+      "z": -2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": -2,
+      "name": "Wood_Redwood_Decorative",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": -2,
+      "name": "Furniture_Crude_Window",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": -2,
+      "name": "Furniture_Crude_Window",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": -2,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 8
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": -2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": -2,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": -1,
+      "z": -3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": -3,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": -4,
+      "name": "Plant_Grass_Sharp_Short",
+      "rotation": 2
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": -6,
+      "name": "Bench_Tannery",
+      "rotation": 1,
+      "filler": 32
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": -6,
+      "name": "Bench_Tannery",
+      "rotation": 1,
+      "filler": 1056
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": -7,
+      "name": "Bench_Tannery",
+      "components": {
+        "Components": {
+          "BenchBlock": {
+            "TierLevel": 1,
+            "UpgradeItems": []
+          },
+          "ProcessingBenchBlock": {
+            "InputContainer": {
+              "Id": "Simple",
+              "Capacity": 2,
+              "Items": {}
+            },
+            "FuelContainer": {
+              "Id": "Empty"
+            },
+            "OutputContainer": {
+              "Id": "Simple",
+              "Capacity": 2,
+              "Items": {}
+            },
+            "Progress": 0.0,
+            "FuelTime": 0.0,
+            "Active": true,
+            "NextExtra": 0,
+            "LastTickGameTime": "0001-01-29T12:00:55.623562847Z"
+          },
+          "PlacedByInteraction": {
+            "WhoPlacedUuid": {
+              "$binary": "dbWsIgpmT5Wz9326/3T1tw==",
+              "$type": "04"
+            }
+          }
+        }
+      },
+      "rotation": 1
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": -7,
+      "name": "Bench_Tannery",
+      "rotation": 1,
+      "filler": 1024
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": 3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 3,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": 2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 2,
+      "name": "Wood_Redwood_Decorative",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 2,
+      "name": "Furniture_Crude_Window",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 2,
+      "name": "Furniture_Crude_Window",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 2,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 10
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 2,
+      "name": "Wood_Redwood_Roof"
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 1,
+      "name": "Furniture_Lumberjack_Chest_Small",
+      "components": {
+        "Components": {
+          "ItemContainerBlock": {
+            "ItemContainer": {
+              "Capacity": 18,
+              "Items": {}
+            },
+            "Capacity": 18
+          },
+          "PlacedByInteraction": {
+            "WhoPlacedUuid": {
+              "$binary": "dbWsIgpmT5Wz9326/3T1tw==",
+              "$type": "04"
+            }
+          }
+        }
+      },
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 1,
+      "name": "Cloth_Roof_Leather_Flap",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 1,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 0,
+      "name": "Ingredient_Hay",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 7,
+      "z": 0,
+      "name": "Wood_Redwood_Roof_Flat"
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": -1,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": -2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": -2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 6
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": -2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 6
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": -2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 6
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": -2,
+      "name": "*Wood_Redwood_Stairs_State_Definitions_Inverted_Corner_Right",
+      "rotation": 8
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": -2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": -2,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": -3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": -3,
+      "name": "Furniture_Tavern_Barrel",
+      "rotation": 3
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": -3,
+      "name": "*Wood_Redwood_Roof_Hollow_State_Definitions_Inverted_Corner_Right",
+      "rotation": 3
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": -4,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": -4,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": -5,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": -5,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": -6,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": -6,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": -7,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": -7,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": 3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 3,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": 2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 2,
+      "name": "Wood_Redwood_Stairs"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 2,
+      "name": "*Wood_Redwood_Stairs_State_Definitions_Inverted_Corner_Left",
+      "rotation": 10
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": 2,
+      "name": "Wood_Redwood_Roof"
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 1,
+      "name": "Furniture_Lumberjack_Shelf",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 1,
+      "name": "Furniture_Crude_Candle",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 1,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 7,
+      "z": 0,
+      "name": "Wood_Redwood_Roof_Flat"
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": -1,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": -2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": -2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": -2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": -2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": -2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": -2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": -2,
+      "name": "*Wood_Redwood_Roof_State_Definitions_Inverted_Corner_Right",
+      "rotation": 3
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": -3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": -3,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 7
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": -3,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 7
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": -3,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 7
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": -3,
+      "name": "*Wood_Redwood_Stairs_State_Definitions_Inverted_Corner_Left",
+      "rotation": 9
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": -3,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 6
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": -3,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 3
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": -4,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": -4,
+      "name": "Wood_Redwood_Decorative",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": -4,
+      "name": "Furniture_Crude_Window",
+      "rotation": 1
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": -4,
+      "name": "Furniture_Crude_Window",
+      "rotation": 1
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": -4,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 9
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": -4,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 6
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": -4,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 3
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": -5,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": -5,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 7
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": -5,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 7
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": -5,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 7
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": -5,
+      "name": "*Wood_Redwood_Stairs_State_Definitions_Inverted_Corner_Right",
+      "rotation": 9
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": -5,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 6
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": -5,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 3
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": -6,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": -6,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": -6,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": -6,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": -6,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": -6,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": -6,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 3
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": -7,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": -7,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": 3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 3,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": 2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 2,
+      "name": "Wood_Redwood_Stairs"
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "z": 2,
+      "name": "Wood_Redwood_Roof"
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 1,
+      "name": "Furniture_Lumberjack_Shelf",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": 1,
+      "name": "Orbis_Tavern_Painting_Stag",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": 1,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 7,
+      "z": 0,
+      "name": "Wood_Redwood_Roof_Flat"
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": -1,
+      "name": "*Wood_Redwood_Roof_Hollow_State_Definitions_Inverted_Corner_Left",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": -2,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": -2,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "z": -2,
+      "name": "Orbis_Tavern_Barrel_Lying",
+      "rotation": 1
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": -2,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": -3,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": -3,
+      "name": "Furniture_Lumberjack_Chair",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": -3,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "z": -3,
+      "name": "Orbis_Tavern_Barrel_Lying",
+      "rotation": 1
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": -3,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": -4,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": -4,
+      "name": "Furniture_Human_Ruins_Desk",
+      "filler": 31
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": -4,
+      "name": "Food_Wildmeat_Cooked",
+      "rotation": 3
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": -4,
+      "name": "Cloth_Roof_Leather_Flap",
+      "rotation": 1
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": -4,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "z": -4,
+      "name": "Orbis_Tavern_Barrel_Lying",
+      "rotation": 1
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": -4,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": -5,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": -5,
+      "name": "Furniture_Lumberjack_Chair"
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": -5,
+      "name": "Orbis_Trophy_Pike"
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": -5,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "z": -5,
+      "name": "Orbis_Tavern_Barrel_Lying",
+      "rotation": 1
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": -5,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": -6,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": -6,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": -6,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 6
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": -6,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 6
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": -6,
+      "name": "*Wood_Redwood_Stairs_State_Definitions_Inverted_Corner_Left",
+      "rotation": 8
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": -6,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "z": -6,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": -6,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 3
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": -7,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": -7,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": 3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 3,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": 2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": 2,
+      "name": "Wood_Redwood_Stairs"
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "z": 2,
+      "name": "*Wood_Redwood_Stairs_State_Definitions_Inverted_Corner_Right",
+      "rotation": 10
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 9,
+      "y": 5,
+      "z": 2,
+      "name": "Wood_Redwood_Roof"
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": 1,
+      "name": "Furniture_Lumberjack_Shelf",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": 1,
+      "name": "Deco_Mug",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 5,
+      "z": 1,
+      "name": "Orbis_Tavern_Barrel_Lying",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 6,
+      "z": 1,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": 0,
+      "name": "*Wood_Redwood_Roof_Hollow_State_Definitions_Corner_Right"
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": -1,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": -2,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": -2,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": -2,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": -3,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": -3,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": -3,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": -4,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": -4,
+      "name": "Furniture_Human_Ruins_Desk"
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": -4,
+      "name": "Food_Cheese",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": -4,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": -4,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": -5,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "z": -5,
+      "name": "Orbis_Trophy_Pike",
+      "filler": 1
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": -5,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": -5,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": -6,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": -6,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": -6,
+      "name": "Furniture_Crude_Window",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "z": -6,
+      "name": "Furniture_Crude_Window",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "z": -6,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 8
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": -6,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 9,
+      "y": 5,
+      "z": -6,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 6,
+      "z": -6,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": -6,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 3
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": -7,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": -7,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 3
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": 3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 3,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": 2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 2,
+      "name": "Wood_Redwood_Decorative",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 2,
+      "name": "Furniture_Crude_Window",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": 2,
+      "name": "Furniture_Crude_Window",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "z": 2,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 10
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 10,
+      "y": 5,
+      "z": 2,
+      "name": "Wood_Redwood_Roof"
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 1,
+      "name": "Furniture_Lumberjack_Bed",
+      "rotation": 3,
+      "filler": 62
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 1,
+      "name": "Furniture_Lumberjack_Bed",
+      "rotation": 3,
+      "filler": 1086
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": 1,
+      "name": "Cloth_Roof_Leather_Flap",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 5,
+      "z": 1,
+      "name": "Orbis_Tavern_Barrel_Lying",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 6,
+      "z": 1,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 0,
+      "name": "Furniture_Lumberjack_Bed",
+      "rotation": 3,
+      "filler": 30
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 0,
+      "name": "Furniture_Lumberjack_Bed",
+      "rotation": 3,
+      "filler": 1054
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 7,
+      "z": 0,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 5,
+      "z": -1,
+      "name": "Furniture_Village_Crate",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 6,
+      "z": -1,
+      "name": "Furniture_Crude_Candle",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "z": -1,
+      "name": "Wood_Redwood_Roof_Flat",
+      "rotation": 1
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": -2,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": -2,
+      "name": "Furniture_Faun_Stool",
+      "rotation": 1
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": -2,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "z": -2,
+      "name": "Wood_Redwood_Roof_Flat",
+      "rotation": 1
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": -3,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": -3,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "z": -3,
+      "name": "Wood_Redwood_Roof_Flat",
+      "rotation": 1
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": -4,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": -4,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "z": -4,
+      "name": "Wood_Redwood_Roof_Flat",
+      "rotation": 1
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": -5,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": -5,
+      "name": "Furniture_Lumberjack_Ladder"
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": -5,
+      "name": "Furniture_Lumberjack_Ladder"
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": -5,
+      "name": "Furniture_Lumberjack_Ladder"
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "z": -5,
+      "name": "Furniture_Lumberjack_Ladder"
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": -5,
+      "name": "Furniture_Lumberjack_Ladder"
+    },
+    {
+      "x": 10,
+      "y": 5,
+      "z": -5,
+      "name": "Furniture_Lumberjack_Ladder"
+    },
+    {
+      "x": 10,
+      "y": 6,
+      "z": -5,
+      "name": "Cloth_Roof_Leather_Flap"
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "z": -5,
+      "name": "Wood_Redwood_Roof_Flat",
+      "rotation": 1
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": -6,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": -6,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": -6,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 6
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": -6,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 6
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "z": -6,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 8
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": -6,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 10,
+      "y": 5,
+      "z": -6,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 6,
+      "z": -6,
+      "name": "Furniture_Crude_Window",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 7,
+      "z": -6,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "z": -6,
+      "name": "Wood_Redwood_Roof_Flat",
+      "rotation": 1
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": -7,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "z": -7,
+      "name": "Wood_Redwood_Roof_Flat",
+      "rotation": 1
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": 3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": 3,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": 2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 2,
+      "name": "Wood_Redwood_Stairs"
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "z": 2,
+      "name": "*Wood_Redwood_Stairs_State_Definitions_Inverted_Corner_Left",
+      "rotation": 10
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 11,
+      "y": 5,
+      "z": 2,
+      "name": "Wood_Redwood_Roof"
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 1,
+      "name": "Furniture_Lumberjack_Bed",
+      "rotation": 3,
+      "filler": 63
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 1,
+      "name": "Furniture_Lumberjack_Bed",
+      "rotation": 3,
+      "filler": 1087
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 5,
+      "z": 1,
+      "name": "Furniture_Village_Pot",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 6,
+      "z": 1,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 0,
+      "name": "Furniture_Lumberjack_Bed",
+      "rotation": 3,
+      "filler": 31
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 0,
+      "name": "Furniture_Lumberjack_Bed",
+      "rotation": 3,
+      "filler": 1055
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": 0,
+      "name": "*Wood_Redwood_Roof_Hollow_State_Definitions_Corner_Left"
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": -1,
+      "name": "Cloth_Roof_Leather_Flat",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 5,
+      "z": -1,
+      "name": "Furniture_Village_Crate",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": -1,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": -2,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": -2,
+      "name": "Orbis_Trophy_Fox",
+      "rotation": 3
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": -2,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": -2,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": -3,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": -3,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": -3,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": -4,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": -4,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": -4,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": -5,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": -5,
+      "name": "Furniture_Lumberjack_Lamp",
+      "filler": 31
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": -5,
+      "name": "Furniture_Lumberjack_Lamp",
+      "filler": 1055
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": -5,
+      "name": "Furniture_Lumberjack_Lamp",
+      "filler": 2079
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": -5,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": -5,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": -6,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": -6,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": -6,
+      "name": "Furniture_Crude_Window",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": -6,
+      "name": "Furniture_Crude_Window",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "z": -6,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 8
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": -6,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 11,
+      "y": 5,
+      "z": -6,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 6,
+      "z": -6,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": -6,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 1
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": -7,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": -7,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": 3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": 3,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": 2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": 2,
+      "name": "Wood_Redwood_Stairs"
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "z": 2,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 4
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 12,
+      "y": 5,
+      "z": 2,
+      "name": "Wood_Redwood_Roof"
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": 1,
+      "name": "Furniture_Lumberjack_Bed",
+      "rotation": 3,
+      "filler": 32
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": 1,
+      "name": "Furniture_Lumberjack_Bed",
+      "rotation": 3,
+      "filler": 1056
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": 1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 5,
+      "z": 1,
+      "name": "Furniture_Village_Pot",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": 1,
+      "name": "*Wood_Redwood_Roof_Hollow_State_Definitions_Corner_Right",
+      "rotation": 1
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": 0,
+      "name": "Furniture_Lumberjack_Bed",
+      "components": {
+        "Components": {
+          "PlacedByInteraction": {
+            "WhoPlacedUuid": {
+              "$binary": "dbWsIgpmT5Wz9326/3T1tw==",
+              "$type": "04"
+            }
+          },
+          "RespawnBlock": {}
+        }
+      },
+      "rotation": 3
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": 0,
+      "name": "Furniture_Lumberjack_Bed",
+      "rotation": 3,
+      "filler": 1024
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": 0,
+      "name": "Cloth_Roof_Leather_Flap",
+      "rotation": 3
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": 0,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 5,
+      "z": 0,
+      "name": "Furniture_Village_Pot",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": 0,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": -1,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": -1,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": -1,
+      "name": "Rock_Stone_Half",
+      "rotation": 7
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": -1,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 7
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "z": -1,
+      "name": "Rock_Stone_Half",
+      "rotation": 7
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": -1,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": -1,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": -2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": -2,
+      "name": "Wood_Sticks",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": -2,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 7
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "z": -2,
+      "name": "Rock_Stone_Half",
+      "rotation": 7
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": -2,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 5,
+      "z": -2,
+      "name": "Rock_Stone_Half",
+      "rotation": 7
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": -2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 7,
+      "z": -2,
+      "name": "Rock_Stone_Stairs",
+      "rotation": 3
+    },
+    {
+      "x": 12,
+      "y": 8,
+      "z": -2,
+      "name": "Rock_Stone_Half",
+      "rotation": 7
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": -3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": -3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": -3,
+      "name": "Rock_Stone_Half",
+      "rotation": 7
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": -3,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 7
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "z": -3,
+      "name": "Rock_Stone_Half",
+      "rotation": 7
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": -3,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": -3,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": -4,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": -4,
+      "name": "Cloth_Roof_Leather_Flap",
+      "rotation": 3
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": -4,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": -4,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": -5,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": -5,
+      "name": "Furniture_Lumberjack_Lamp"
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": -5,
+      "name": "Furniture_Lumberjack_Lamp",
+      "filler": 1024
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": -5,
+      "name": "Furniture_Lumberjack_Lamp",
+      "filler": 2048
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": -5,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": -5,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": -6,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": -6,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": -6,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 6
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": -6,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 6
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "z": -6,
+      "name": "*Wood_Redwood_Stairs_State_Definitions_Inverted_Corner_Right",
+      "rotation": 8
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": -6,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 5
+    },
+    {
+      "x": 12,
+      "y": 5,
+      "z": -6,
+      "name": "Wood_Redwood_Planks",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": -6,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 1
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": -7,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": -7,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": 3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": 3,
+      "name": "Wood_Redwood_Roof_Hollow"
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": 2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": 2,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": 2,
+      "name": "*Wood_Redwood_Roof_State_Definitions_Corner_Left"
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": 1,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": 1,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 1
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": 1,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 5
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": 1,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 5
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": 1,
+      "name": "*Wood_Redwood_Stairs_State_Definitions_Inverted_Corner_Right",
+      "rotation": 11
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": 1,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 6
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": 1,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 1
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": 0,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": 0,
+      "name": "Wood_Redwood_Decorative",
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": 0,
+      "name": "Furniture_Crude_Window",
+      "rotation": 1
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": 0,
+      "name": "Furniture_Crude_Window",
+      "rotation": 1
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": 0,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 11
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": 0,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 6
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": 0,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 1
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": -1,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": -1,
+      "name": "Rock_Stone_Half",
+      "rotation": 6
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": -1,
+      "name": "Rock_Stone_Half",
+      "rotation": 6
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": -1,
+      "name": "Rock_Stone_Half",
+      "rotation": 6
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": -1,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 6
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": -1,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 6
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": -1,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 6
+    },
+    {
+      "x": 13,
+      "y": 6,
+      "z": -1,
+      "name": "Rock_Stone_Stairs"
+    },
+    {
+      "x": 13,
+      "y": 7,
+      "z": -1,
+      "name": "Rock_Stone_Half",
+      "rotation": 4
+    },
+    {
+      "x": 13,
+      "y": 8,
+      "z": -1,
+      "name": "Rock_Stone_Half",
+      "rotation": 4
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": -2,
+      "name": "Furniture_Crude_Brazier",
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": -2,
+      "name": "Alchemy_Cauldron",
+      "rotation": 1
+    },
+    {
+      "x": 13,
+      "y": 8,
+      "z": -2,
+      "name": "Orbis_Chimney_Smoke",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": -3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": -3,
+      "name": "Rock_Stone_Half",
+      "rotation": 4
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": -3,
+      "name": "Rock_Stone_Half",
+      "rotation": 4
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": -3,
+      "name": "Rock_Stone_Half",
+      "rotation": 4
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": -3,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 4
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": -3,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 4
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": -3,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 4
+    },
+    {
+      "x": 13,
+      "y": 6,
+      "z": -3,
+      "name": "Rock_Stone_Stairs",
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 7,
+      "z": -3,
+      "name": "Rock_Stone_Half",
+      "rotation": 6
+    },
+    {
+      "x": 13,
+      "y": 8,
+      "z": -3,
+      "name": "Rock_Stone_Half",
+      "rotation": 6
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": -4,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": -4,
+      "name": "Wood_Redwood_Decorative",
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": -4,
+      "name": "Furniture_Crude_Window",
+      "rotation": 1
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": -4,
+      "name": "Furniture_Crude_Window",
+      "rotation": 1
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": -4,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 11
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": -4,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 6
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": -4,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 1
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": -5,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": -5,
+      "name": "Wood_Redwood_Stairs",
+      "rotation": 1
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": -5,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 5
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": -5,
+      "name": "Wood_Redwood_Planks_Half",
+      "rotation": 5
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": -5,
+      "name": "*Wood_Redwood_Stairs_State_Definitions_Inverted_Corner_Left",
+      "rotation": 11
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": -5,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 6
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": -5,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 1
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": -6,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": -6,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": -6,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": -6,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": -6,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": -6,
+      "name": "Wood_Redwood_Trunk",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": -6,
+      "name": "Wood_Redwood_Roof",
+      "rotation": 1
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": -7,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": -7,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": 3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": 3,
+      "name": "*Wood_Redwood_Roof_Hollow_State_Definitions_Corner_Right",
+      "rotation": 1
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": 2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": 2,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": 1,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": 1,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": 0,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": 0,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": -1,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 14,
+      "y": 0,
+      "z": -1,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 1,
+      "z": -1,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 2,
+      "z": -1,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 3,
+      "z": -1,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": -1,
+      "name": "Rock_Stone_Half",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 5,
+      "z": -1,
+      "name": "Rock_Stone_Half",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": -2,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 14,
+      "y": 0,
+      "z": -2,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 1,
+      "z": -2,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 2,
+      "z": -2,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 3,
+      "z": -2,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": -2,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 5,
+      "z": -2,
+      "name": "Rock_Stone_Half",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 6,
+      "z": -2,
+      "name": "Rock_Stone_Half",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 7,
+      "z": -2,
+      "name": "Rock_Stone_Half",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 8,
+      "z": -2,
+      "name": "Rock_Stone_Half",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": -3,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 14,
+      "y": 0,
+      "z": -3,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 1,
+      "z": -3,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 2,
+      "z": -3,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 3,
+      "z": -3,
+      "name": "*Rock_Stone_Half_State_Definitions_Block",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": -3,
+      "name": "Rock_Stone_Half",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": 5,
+      "z": -3,
+      "name": "Rock_Stone_Half",
+      "rotation": 5
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": -4,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": -4,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": -5,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": -5,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": -6,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": -6,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": -7,
+      "name": "Rock_Stone",
+      "rotation": 2
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": -7,
+      "name": "Wood_Redwood_Roof_Hollow",
+      "rotation": 1
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 4,
+      "name": "Orbis_Village_Npc_Trapper",
+      "support": 15,
+      "rotation": 1
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 4,
+      "name": "Orbis_Village_Npc_Trapper",
+      "support": 15,
+      "rotation": 1
+    },
+    {
+      "x": 15,
+      "y": 0,
+      "z": 4,
+      "name": "Orbis_Village_Npc_Trapper",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 15,
+      "y": 0,
+      "z": -2,
+      "name": "Orbis_Village_Npc_Trapper",
+      "support": 15,
+      "rotation": 2
+    },
+    {
+      "x": 15,
+      "y": 0,
+      "z": -8,
+      "name": "Orbis_Village_Npc_Trapper",
+      "support": 15,
+      "rotation": 3
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": -8,
+      "name": "Orbis_Village_Npc_Trapper",
+      "support": 15,
+      "rotation": 3
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": -8,
+      "name": "Orbis_Village_Npc_Trapper",
+      "support": 15,
+      "rotation": 3
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": -8,
+      "name": "Orbis_Village_Npc_Trapper",
+      "support": 15
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": -2,
+      "name": "Orbis_Village_Npc_Trapper",
+      "support": 15
+    }
+  ],
+  "fluids": [
+    {
+      "x": 2,
+      "y": -1,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": -1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": -1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": -1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": 7,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": -1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": -1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": -1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": -1,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": -1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": -1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": -1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 7,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": -1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": -1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": -1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": -1,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": -1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": -1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": -1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 7,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": -1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": -1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": -1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": -1,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": -1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": -1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": -1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 7,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": -1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": -1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": -1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 7,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": -1,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 7,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": -1,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 7,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": -1,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 5,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 5,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 6,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 5,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 6,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": -1,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 5,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 5,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 6,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 7,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 5,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 6,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 5,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 6,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 5,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 6,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 7,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": -1,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 10,
+      "y": 8,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 5,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 5,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 6,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 5,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 5,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 6,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": -1,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 11,
+      "y": 7,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 5,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 5,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 5,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 5,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 7,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 8,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 5,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": -1,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 12,
+      "y": 6,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 6,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 7,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 8,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 8,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 6,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 7,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 8,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": -1,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": 3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": 2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": 1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": 0,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 0,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 1,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 2,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 3,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 5,
+      "z": -1,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 0,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 1,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 2,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 3,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 5,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 6,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 7,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 8,
+      "z": -2,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 0,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 1,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 2,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 3,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 5,
+      "z": -3,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": -4,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": -5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": -6,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": -1,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": -7,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 5,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": -9,
+      "name": "Empty",
+      "level": 0
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": -9,
+      "name": "Empty",
+      "level": 0
+    }
+  ]
+}

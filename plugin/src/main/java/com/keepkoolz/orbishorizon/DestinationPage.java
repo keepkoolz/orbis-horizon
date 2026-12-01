@@ -5,6 +5,7 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import org.joml.Vector3i;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
 import com.hypixel.hytale.server.core.Message;
@@ -19,11 +20,11 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.UUID;
+import java.util.Map;
 import java.util.logging.Level;
 
 /**
- * Destination window of a station master (spec, "Fenêtre de destination"). Opened by StationMaster.onTalk, which has already
+ * Destination window of a balloon station master (spec, "Fenêtre de destination"). Opened by StationMaster.onTalk, which has already
  * reserved the master for the player. The reservation is released when the page ends, whatever the cause (button, Escape through
  * onDismiss, a click on a destination); StationMaster.tickReservations is the safety net for the causes that give no callback
  * (page replaced, disconnection, death, distance, 60 s).
@@ -42,13 +43,11 @@ final class DestinationPage extends InteractiveCustomUIPage<DestinationPage.Data
     }
 
     private final TransitNetwork.Station station;
-    private final boolean boat;
     private boolean finished;
 
     DestinationPage(PlayerRef player, TransitNetwork.Station station) {
         super(player, CustomPageLifetime.CanDismiss, Data.CODEC);
         this.station = station;
-        this.boat = Deployables.BOAT_STATION_KIND.equals(station.kind);
     }
 
     @Override
@@ -56,76 +55,137 @@ final class DestinationPage extends InteractiveCustomUIPage<DestinationPage.Data
         cmd.append("Pages/Transit_Destinations.ui");
         TransitUiTexts.destinations(cmd, StationSpec.of(station.kind).titleKey());
         cmd.set("#Status.Text", statusLine());
-        boolean quayBlocked = !boat && StationQueue.quayObstructed(station);
+        boolean quayBlocked = StationQueue.quayObstructed(station);
         cmd.set("#QuayBlocked.Visible", quayBlocked);
         if (quayBlocked) {
             cmd.set("#QuayBlocked.Text", Message.translation("server.orbis_horizon.ui.dest.quayBlocked"));
         }
-        List<String> queue = new ArrayList<>(station.queue);
-        cmd.set("#Queue.Text", queue.isEmpty()
-                ? Message.translation("server.orbis_horizon.ui.dest.queueEmpty")
-                : Message.translation("server.orbis_horizon.ui.dest.queue").param("list", String.join("\n", queue)));
+        Message queue = Message.raw("");
+        boolean firstLine = true;
+        for (String q : new ArrayList<>(station.queue)) {
+            if (!firstLine) queue.insert("\n");
+            queue.insert(queueLine(q, TransitNetwork.get().viaOf(station, q)));
+            firstLine = false;
+        }
+        cmd.set("#Queue.Text", firstLine ? Message.translation("server.orbis_horizon.ui.dest.queueEmpty") : queue);
 
         World world = store.getExternalData().getWorld();
-        double hSpeed = boat ? 0 : BalloonManager.defaultHorizontalSpeed(world, store);
-        double vSpeed = boat ? 0 : BalloonManager.defaultDescentSpeed(world, store);
+        double hSpeed = BalloonManager.defaultHorizontalSpeed(world, store);
+        double vSpeed = BalloonManager.defaultDescentSpeed(world, store);
         cmd.set("#DepHeader.Text", Message.translation("server.orbis_horizon.ui.dest.depHeader"));
         List<TransitNetwork.Station> others = new ArrayList<>();
-        for (TransitNetwork.Station s : listed(world.getName())) {
-            // A boat station lists the stations on its ocean and water level, and those whose ocean number is not known yet.
-            if (!boat || BoatQuay.reach(station, s) != BoatQuay.Reach.NO) {
-                others.add(s);
-            }
-        }
+        List<TransitNetwork.Station> known = knownList(world.getName());
+        others.addAll(listed(known, world, store));
         others.sort(Comparator.comparing((TransitNetwork.Station s) -> s.name, String.CASE_INSENSITIVE_ORDER));
         boolean anyOther = TransitNetwork.get().stations(world.getName(), station.kind).size() > 1;
-        cmd.set("#Header.Text", others.isEmpty()
+        boolean outOfReach = others.isEmpty() && !known.isEmpty();
+        cmd.set("#Header.Text", outOfReach
+                ? Message.translation("server.orbis_horizon.ui.dest.noneInReach").param("n", TransitSettings.transitMaxMinutes())
+                : others.isEmpty()
                 ? Message.translation(anyOther ? "server.orbis_horizon.ui.dest.noneKnown" : "server.orbis_horizon.ui.dest.none")
                 : Message.translation("server.orbis_horizon.ui.dest.header"));
+        List<Vector3i> remaining = followRemaining(world, store);
+        cmd.set("#FollowButton.Visible", remaining != null);
+        if (remaining != null) {
+            cmd.set("#FollowButton.Text", followText(remaining, world, store));
+            events.addEventBinding(CustomUIEventBindingType.Activating, "#FollowButton", EventData.of("Action", "Follow"));
+        }
         cmd.clear("#List");
         for (int i = 0; i < others.size(); i++) {
             TransitNetwork.Station o = others.get(i);
             long dist = Math.round(Math.sqrt(distSq(o)));
             double dx = StationGeometry.markerPoint(o).x - StationGeometry.markerPoint(station).x;
             double dz = StationGeometry.markerPoint(o).z - StationGeometry.markerPoint(station).z;
-            double secs = boat ? 0 : tripSeconds(StationQueue.dockOrigin(station).y, StationQueue.dockOrigin(o).y, Math.sqrt(dx * dx + dz * dz), hSpeed, vSpeed);
+            double secs = StationRoutes.tripSeconds(StationQueue.dockOrigin(station).y, StationQueue.dockOrigin(o).y, Math.sqrt(dx * dx + dz * dz), hSpeed, vSpeed);
             cmd.append("#List", "Pages/Transit_DestinationEntry.ui");
             String sel = "#List[" + i + "]";
             cmd.set(sel + " #Name.Text", o.name);
+            cmd.set(sel + " #Cat.Text", Message.translation("server.orbis_horizon.ui.dest.cat." + categoryKey(o.category())));
             // Direction in its own label: a translated Message given as a parameter was shown as "{dir}" in a page.
             cmd.set(sel + " #Dir.Text", Message.translation("server.orbis_horizon.ui.dir." + compass(dx, dz)));
-            // Boat stations: distance only, no trip time.
-            BoatQuay.Reach reach = boat ? BoatQuay.reach(station, o) : BoatQuay.Reach.YES;
-            boolean charting = reach == BoatQuay.Reach.CHARTING;
-            boolean incomplete = boat && !charting && SeaCharts.book().incomplete(world.getName(), station.name, o.name);
-            cmd.set(sel + " #Dist.Text", charting
-                    ? Texts.t("transit.dest.charting")
-                    : incomplete
-                    ? Texts.t("transit.dest.incomplete").param("n", (int) dist)
-                    : boat
-                    ? Message.translation("server.orbis_horizon.ui.dest.distOnly").param("n", (int) dist)
-                    : Message.translation("server.orbis_horizon.ui.dest.info")
-                            .param("n", (int) dist)
-                            .param("time", BalloonManager.durationText(secs)));
-            if (!charting) { // a destination whose ocean is not known yet is listed but cannot be chosen
-                events.addEventBinding(CustomUIEventBindingType.Activating, sel, EventData.of("Dest", o.name));
-            }
+            cmd.set(sel + " #Dist.Text", Message.translation("server.orbis_horizon.ui.dest.info")
+                    .param("n", (int) dist)
+                    .param("time", BalloonManager.durationText(secs)));
+            events.addEventBinding(CustomUIEventBindingType.Activating, sel, EventData.of("Dest", o.name));
         }
         events.addEventBinding(CustomUIEventBindingType.Activating, "#HireButton", EventData.of("Action", "Hire"));
-        cmd.set("#RecallButton.Visible", !boat && VehicleRecall.canOffer(world, playerRef.getUuid()));
+        cmd.set("#HireButton.Visible", StationMasterActions.hireAllowed());
+        cmd.set("#HirePrice.Visible", StationMasterActions.hireAllowed());
+        cmd.set("#RecallButton.Visible", VehicleRecall.canOffer(world, playerRef.getUuid()));
         events.addEventBinding(CustomUIEventBindingType.Activating, "#ContractButton", EventData.of("Action", "Contract"));
-        cmd.set("#ArrivalButton.Visible", canOfferArrival(station.kind, station.quay != null, station.owner, playerRef.getUuid()));
-        events.addEventBinding(CustomUIEventBindingType.Activating, "#ArrivalButton", EventData.of("Action", "Arrival"));
         events.addEventBinding(CustomUIEventBindingType.Activating, "#RecallButton", EventData.of("Action", "Recall"));
         events.addEventBinding(CustomUIEventBindingType.Activating, "#CloseButton", EventData.of("Action", "Close"));
     }
 
     /**
-     * Whether the master offers the arrival point plan: a sea station with a quay, to the player who owns it (a generated station has
-     * no owner). Pure, pinned by TransitTests.arrivalButtonVisibility.
+     * Suffix of the key of the label shown after the name of a destination for its category: village, portal, portalVillage,
+     * sea, station or player. Pure, pinned by TransitTests.destinationCategoryKeys.
      */
-    static boolean canOfferArrival(String kind, boolean hasQuay, UUID owner, UUID player) {
-        return Deployables.BOAT_STATION_KIND.equals(kind) && hasQuay && owner != null && owner.equals(player);
+    static String categoryKey(com.keepkoolz.orbishorizon.api.StationCategory category) {
+        return switch (TransitNetwork.categoryOf(category, false)) {
+            case VILLAGE -> "village";
+            case PORTAL -> "portal";
+            case PORTAL_VILLAGE -> "portalVillage";
+            case SEA -> "sea";
+            case STATION -> "station";
+            case PLAYER -> "player";
+        };
+    }
+
+    /**
+     * Line of a planned departure: the destination alone for an ordinary entry or a route without intermediate station, with the
+     * number of stations flown over otherwise. The choice is pinned by TransitTests.destinationQueueLine (StationRoutes.hasVia).
+     */
+    static Message queueLine(String dest, List<Vector3i> via) {
+        return StationRoutes.hasVia(via)
+                ? Message.translation("server.orbis_horizon.ui.dest.queueVia").param("dest", dest).param("n", via.size())
+                : Message.raw(dest);
+    }
+
+    /** Nodes of the balloon stations of the world that the player knows, keyed by origin. */
+    private Map<Vector3i, StationRoutes.Node> currentNodes(String worldName) {
+        return JournalMap.byOrigin(JournalMap.nodes(JournalMap.knownBalloonStations(worldName, playerRef.getUuid())));
+    }
+
+    /**
+     * The steps the player's kept route still has to fly from this station, when the route can be followed now, otherwise null.
+     * Used both to show the button and to validate the click.
+     */
+    private List<Vector3i> followRemaining(World world, Store<EntityStore> store) {
+        try {
+            if (!Deployables.STATION_KIND.equals(station.kind)) {
+                return null;
+            }
+            DiscoveryStore.Route route = DiscoveryStore.get(playerRef.getUuid()).route(world.getName());
+            if (route == null) {
+                return null;
+            }
+            List<Vector3i> remaining = StationRoutes.remainingFrom(route, station.origin);
+            if (remaining.isEmpty()) {
+                return null;
+            }
+            boolean ok = StationRoutes.followable(currentNodes(world.getName()), remaining, TransitSettings.transitMaxMinutes() * 60.0,
+                    BalloonManager.defaultHorizontalSpeed(world, store), BalloonManager.defaultDescentSpeed(world, store));
+            return ok ? remaining : null;
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Cannot check the kept route against '%s'", station.name);
+            Telemetry.error("transit", e, null, null);
+            return null;
+        }
+    }
+
+    private Message followText(List<Vector3i> remaining, World world, Store<EntityStore> store) {
+        Map<Vector3i, StationRoutes.Node> current = currentNodes(world.getName());
+        double hSpeed = BalloonManager.defaultHorizontalSpeed(world, store);
+        double vSpeed = BalloonManager.defaultDescentSpeed(world, store);
+        double seconds = 0;
+        for (int i = 0; i + 1 < remaining.size(); i++) {
+            seconds += StationRoutes.tripSeconds(current.get(remaining.get(i)), current.get(remaining.get(i + 1)), hSpeed, vSpeed);
+        }
+        return Message.translation("server.orbis_horizon.ui.dest.followRoute")
+                .param("to", current.get(remaining.get(remaining.size() - 1)).name())
+                .param("legs", remaining.size() - 1)
+                .param("time", BalloonManager.durationText(seconds));
     }
 
     /**
@@ -142,21 +202,23 @@ final class DestinationPage extends InteractiveCustomUIPage<DestinationPage.Data
         return keys[i];
     }
 
-    /**
-     * Estimated flight time in seconds, as the autopilot flies it: climb from the departure dock to the cruise height, straight line,
-     * descent onto the arrival dock, wait on the pad (DROP_WAIT_SECONDS). The countdown at the quay, obstacles and holding are not
-     * counted. Pure, pinned by TransitTests.compassAndTrip.
-     */
-    static double tripSeconds(int fromDockY, int toDockY, double horizontal, double hSpeed, double vSpeed) {
-        double cruise = TransitAutopilot.cruiseY(fromDockY, toDockY);
-        return (cruise - fromDockY) / vSpeed + horizontal / hSpeed + (cruise - toDockY) / vSpeed + TransitConstants.DROP_WAIT_SECONDS;
-    }
-
     /** Stations of the same kind, other than this one, that the viewing player knows (discovered by him or shared). */
-    private List<TransitNetwork.Station> listed(String worldName) {
+    private List<TransitNetwork.Station> knownList(String worldName) {
         java.util.UUID uuid = playerRef.getUuid();
         return knownOthers(TransitNetwork.get().stations(worldName, station.kind), station,
                 s -> KnownStations.get().known(worldName, uuid, new SkyLog.Reached(s.origin.x, s.origin.y, s.origin.z)));
+    }
+
+    /** The known stations a balloon station master lists: those within the maximal trip, at the speeds of the world. */
+    private List<TransitNetwork.Station> listed(List<TransitNetwork.Station> known, World world, Store<EntityStore> store) {
+        try {
+            return StationRoutes.withinReach(known, station, TransitSettings.transitMaxMinutes() * 60.0,
+                    BalloonManager.defaultHorizontalSpeed(world, store), BalloonManager.defaultDescentSpeed(world, store));
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Cannot filter the destinations of '%s' by trip time", station.name);
+            Telemetry.error("transit", e, null, null);
+            return known;
+        }
     }
 
     /** Stations other than self that pass the known test, in the given order. Pure, pinned by TransitTests. */
@@ -182,15 +244,6 @@ final class DestinationPage extends InteractiveCustomUIPage<DestinationPage.Data
 
     private Message statusLine() {
         String base = "server.orbis_horizon.ui.status.";
-        if (boat) {
-            return switch (BoatQuay.state(station)) {
-                case FREE -> Message.translation(base + "boatFree");
-                case APPROACH -> Message.translation(base + "boatApproach");
-                case DOCKED -> Message.translation(base + "boatDocked").param("seconds", BoatQuay.secondsLeft(station));
-                case DEPARTING -> Message.translation(base + "boatDeparting");
-                case ARRIVING -> Message.translation(base + "boatArriving");
-            };
-        }
         return switch (StationQueue.state(station)) {
             case FREE -> Message.translation(base + "free");
             case APPROACH -> Message.translation(base + "approach");
@@ -204,55 +257,32 @@ final class DestinationPage extends InteractiveCustomUIPage<DestinationPage.Data
     @Override
     public void handleDataEvent(Ref<EntityStore> ref, Store<EntityStore> store, Data data) {
         if ("Hire".equals(data.action)) {
-            if (!StationMaster.holds(station, playerRef.getUuid())) {
-                playerRef.sendMessage(Texts.t("transit.master.expired"));
+            if (!StationMasterActions.hire(store, ref, playerRef, station)) {
                 finished = true;
                 close();
                 return;
-            }
-            Message error = PilotContract.buy(store, ref, playerRef);
-            if (error != null) {
-                playerRef.sendMessage(error);
             }
             finish();
             close();
             return;
         }
         if ("Contract".equals(data.action)) {
-            if (!StationMaster.holds(station, playerRef.getUuid())) {
-                playerRef.sendMessage(Texts.t("transit.master.expired"));
+            if (!StationMasterActions.contract(store, ref, playerRef, station)) {
                 finished = true;
                 close();
                 return;
-            }
-            Message error = StationContracts.buy(store, ref, playerRef, station.kind);
-            if (error != null) {
-                playerRef.sendMessage(error);
             }
             finish();
             close();
             return;
         }
-        if ("Arrival".equals(data.action)) {
-            if (!canOfferArrival(station.kind, station.quay != null, station.owner, playerRef.getUuid())) {
-                // The button is hidden for anyone else: a crafted event is ignored.
-                return;
-            }
-            if (!StationMaster.holds(station, playerRef.getUuid())) {
-                playerRef.sendMessage(Texts.t("transit.master.expired"));
-                finished = true;
-                close();
-                return;
-            }
-            PlaceArrivalInteraction.giveArrivalPlan(store, ref, playerRef);
+        if ("Follow".equals(data.action)) {
+            follow(ref, store);
             finish();
             close();
             return;
         }
         if ("Recall".equals(data.action)) {
-            if (boat) { // the button is hidden on a boat station: a crafted event is ignored
-                return;
-            }
             if (!StationMaster.holds(station, playerRef.getUuid())) {
                 playerRef.sendMessage(Texts.t("transit.master.expired"));
                 finished = true;
@@ -289,7 +319,7 @@ final class DestinationPage extends InteractiveCustomUIPage<DestinationPage.Data
             // The click is resolved by name against the same filtered list as the page: a destination the player does not know
             // (stale window, crafted event) is ignored.
             boolean offered = false;
-            for (TransitNetwork.Station s : listed(world.getName())) {
+            for (TransitNetwork.Station s : listed(knownList(world.getName()), world, store)) {
                 if (TransitNetwork.normalize(s.name).equalsIgnoreCase(TransitNetwork.normalize(data.dest))) {
                     offered = true;
                     break;
@@ -301,20 +331,32 @@ final class DestinationPage extends InteractiveCustomUIPage<DestinationPage.Data
                 close();
                 return;
             }
-            if (boat) {
-                // Only a destination on the same ocean and water level can be chosen (a crafted event for another one is ignored).
-                TransitNetwork.Station chosen = TransitNetwork.get().byNameWithQuay(world.getName(), data.dest);
-                if (chosen != null && BoatQuay.reach(station, chosen) == BoatQuay.Reach.YES) {
-                    BoatQuay.enqueue(world, station, data.dest, playerRef, store, ref);
-                }
-                finish();
-                close();
-                return;
-            }
             StationQueue.enqueue(world, station, data.dest, playerRef, store, ref);
         }
         finish();
         close();
+    }
+
+    /** Queues the kept route as one ticket after checking it again: nothing is paid or added when it broke meanwhile. */
+    private void follow(Ref<EntityStore> ref, Store<EntityStore> store) {
+        try {
+            if (!StationMaster.holds(station, playerRef.getUuid())) {
+                playerRef.sendMessage(Texts.t("transit.master.expired"));
+                return;
+            }
+            World world = store.getExternalData().getWorld();
+            List<Vector3i> remaining = followRemaining(world, store);
+            TransitNetwork.Station last = remaining == null ? null
+                    : TransitNetwork.get().at(world.getName(), remaining.get(remaining.size() - 1));
+            if (last == null) {
+                playerRef.sendMessage(Texts.t("transit.route.broken"));
+                return;
+            }
+            StationQueue.enqueue(world, station, last.name, playerRef, store, ref, new ArrayList<>(remaining.subList(1, remaining.size() - 1)));
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Cannot follow the route from '%s'", station.name);
+            Telemetry.error("transit", e, null, null);
+        }
     }
 
     @Override

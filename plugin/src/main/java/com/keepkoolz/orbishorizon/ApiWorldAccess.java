@@ -41,6 +41,16 @@ final class ApiWorldAccess implements WorldAccess {
     }
 
     @Override
+    public boolean setBlock(ChunkStore store, int x, int y, int z, String blockKey, int rotationIndex, int settings) {
+        return SectionBlocks.setAt(store, x, y, z, blockKey, rotationIndex, settings);
+    }
+
+    @Override
+    public boolean setBlock(SectionReader reader, ChunkStore store, int x, int y, int z, String blockKey, int settings) {
+        return SectionBlocks.setAt(reader, store, x, y, z, blockKey, settings);
+    }
+
+    @Override
     public boolean setFluid(ChunkStore store, int x, int y, int z, int fluidId, byte level) {
         return SectionBlocks.setFluidAt(store, x, y, z, fluidId, level);
     }
@@ -53,6 +63,16 @@ final class ApiWorldAccess implements WorldAccess {
     @Override
     public CompletableFuture<Void> loadSections(ChunkStore store, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
         return SectionBlocks.loadSections(store, minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    @Override
+    public int markTickingSection(ChunkStore store, int chunkX, int chunkY, int chunkZ, int[] state, long deadlineNanos) {
+        return SettlementPhysics.markTickingSection(store, chunkX, chunkY, chunkZ, state, deadlineNanos);
+    }
+
+    @Override
+    public int removeDroppedItems(World world, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        return SettlementPhysics.removeDroppedItems(world, minX, minY, minZ, maxX, maxY, maxZ);
     }
 
     @Override

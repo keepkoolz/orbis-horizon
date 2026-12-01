@@ -4,9 +4,16 @@ Button #Button {
   Anchor: (Bottom: 4);
   Style: (
     Hovered: (
-      Background: #5a1e0e(0.14),
+      Background: #b08a4a(0.28),
     )
   );
+  Group {
+    LayoutMode: Top;
+    Anchor: (Width: 22);
+
+    Group { Anchor: (Height: 3); }
+    Group #Bullet { Anchor: (Width: 12, Height: 12); Background: "Journal/Bullet.png"; }
+  }
   Label #Name { Style: (RenderBold: true, TextColor: #3b2a1a); FlexWeight: 1; }
   Label #Count { Style: (TextColor: #5a3d22); Anchor: (Right: 12); }
   Label #Title { Style: (TextColor: #5a1e0e, RenderItalics: true); }

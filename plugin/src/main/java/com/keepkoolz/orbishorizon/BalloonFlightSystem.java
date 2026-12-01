@@ -26,17 +26,22 @@ public final class BalloonFlightSystem extends TickingSystem<EntityStore> {
         CageAnimals.tick(store.getExternalData().getWorld());
         // Transit: station masters waiting for their entity, reservations to release.
         StationMaster.tickReservations(store, store.getExternalData().getWorld());
-        // Transit: destination queues and quay state machines of the stations of this world.
+        // Transit: destination queues of the stations of this world.
         StationQueue.tick(store, store.getExternalData().getWorld());
-        // Maritime shuttle: queues and quay cycles of the boat stations (never throws).
-        BoatQuay.tick(store, store.getExternalData().getWorld());
-        // Steamboat voyages: path plans and reroutes shortened over open water (never throws).
-        ShipVoyage.tick(store.getExternalData().getWorld());
+        // Rented skiffs: an empty one vanishes after 30 s (never throws).
+        SkiffRentals.tick(store, store.getExternalData().getWorld());
         // Lot 2: NPC pilots of landed airships waiting for their entity, outfit and wiring checks.
         try {
             AirshipCrew.tick(store, store.getExternalData().getWorld());
         } catch (RuntimeException e) {
             com.hypixel.hytale.logger.HytaleLogger.forEnclosingClass().at(java.util.logging.Level.WARNING).withCause(e).log("Pilot: tick failed");
+        }
+        // Village residents of the generated settlements near a player.
+        try {
+            VillageResidents.tick(store, store.getExternalData().getWorld());
+        } catch (RuntimeException e) {
+            com.hypixel.hytale.logger.HytaleLogger.forEnclosingClass().at(java.util.logging.Level.WARNING).withCause(e).log("Residents: tick failed");
+            Telemetry.error("residents", e, null, null);
         }
         // preview of the structure while a deployment crate is held.
         HeldCratePreview.tick(store, store.getExternalData().getWorld());

@@ -49,6 +49,7 @@ final class StationDiscovery {
                 return;
             }
             NEXT_SCAN.put(world.getName(), now + SCAN_INTERVAL_MS);
+            RumourWatch.tick(store, world); // never throws
             List<TransitNetwork.Station> stations = TransitNetwork.get().stations(world.getName());
             if (stations.isEmpty()) {
                 return;
@@ -106,7 +107,12 @@ final class StationDiscovery {
     }
 
     private static void show(PlayerRef pr, com.hypixel.hytale.server.core.Message subtitle) {
-        EventTitleUtil.showEventTitleToPlayer(pr, Texts.t("station.discovered"), subtitle, EventTitleStyle.Major,
+        showTitle(pr, Texts.t("station.discovered"), subtitle);
+    }
+
+    /** Big title with a subtitle, for one player. */
+    static void showTitle(PlayerRef pr, com.hypixel.hytale.server.core.Message title, com.hypixel.hytale.server.core.Message subtitle) {
+        EventTitleUtil.showEventTitleToPlayer(pr, title, subtitle, EventTitleStyle.Major,
                 EventTitleUtil.DEFAULT_ZONE, TITLE_DURATION_S, TITLE_FADE_IN_S, TITLE_FADE_OUT_S);
     }
 }

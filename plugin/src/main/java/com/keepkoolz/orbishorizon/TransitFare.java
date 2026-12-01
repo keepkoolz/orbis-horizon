@@ -66,6 +66,44 @@ final class TransitFare {
      * sending the player the refusal (transit.fare.missing) or the failure (transit.fare.failed). World thread.
      */
     static Payment charge(Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player) {
+        return charge(store, ref, player, ESSENCE_PRICE, CONCENTRATED_PRICE, "transit.fare.missing");
+    }
+
+    /** Life essences and concentrated essences in the hotbar, storage and backpack of a player: {essences, concentrated}. World thread. */
+    static int[] essenceCounts(Store<EntityStore> store, Ref<EntityStore> ref) {
+        ItemContainer inv = InventoryComponent.getCombined(store, ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
+        int[] counts = new int[2];
+        for (short i = 0; i < inv.getCapacity(); i++) {
+            ItemStack s = inv.getItemStack(i);
+            if (s == null || s.isEmpty()) continue;
+            if (ESSENCE.equals(s.getItemId())) counts[0] += s.getQuantity();
+            else if (CONCENTRATED.equals(s.getItemId())) counts[1] += s.getQuantity();
+        }
+        return counts;
+    }
+
+    /**
+     * Takes every payment from the player's inventory at once, or nothing when one of them cannot be taken. Payments of quantity 0
+     * are skipped. World thread.
+     */
+    static boolean withdraw(Store<EntityStore> store, Ref<EntityStore> ref, List<Payment> payments) {
+        ItemContainer inv = InventoryComponent.getCombined(store, ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
+        List<ItemStack> cost = new ArrayList<>();
+        for (Payment p : payments) {
+            if (p.quantity() > 0) cost.add(new ItemStack(p.itemId(), p.quantity()));
+        }
+        if (cost.isEmpty()) return true;
+        if (!inv.canRemoveItemStacks(cost)) return false;
+        inv.removeItemStacks(cost);
+        return true;
+    }
+
+    /**
+     * Same for any price: essences when the player has enough, else concentrated essence. missingKey is the chat text (with the
+     * {essence} and {concentrated} amounts still missing) sent when the player cannot pay.
+     */
+    static Payment charge(Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, int essencePrice, int concentratedPrice,
+                          String missingKey) {
         try {
             UUID id = player.getUuid();
             ItemContainer inv = InventoryComponent.getCombined(store, ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
@@ -77,11 +115,11 @@ final class TransitFare {
                 if (ESSENCE.equals(s.getItemId())) essences += s.getQuantity();
                 else if (CONCENTRATED.equals(s.getItemId())) concentrated += s.getQuantity();
             }
-            Payment pay = choose(id, essences, concentrated);
+            Payment pay = choose(id, essences, concentrated, essencePrice, concentratedPrice);
             if (pay == null) {
-                player.sendMessage(Texts.t("transit.fare.missing")
-                        .param("essence", Math.max(0, ESSENCE_PRICE - essences))
-                        .param("concentrated", Math.max(0, CONCENTRATED_PRICE - concentrated)));
+                player.sendMessage(Texts.t(missingKey)
+                        .param("essence", Math.max(0, essencePrice - essences))
+                        .param("concentrated", Math.max(0, concentratedPrice - concentrated)));
                 return null;
             }
             List<ItemStack> cost = List.of(new ItemStack(pay.itemId(), pay.quantity()));
@@ -111,8 +149,14 @@ final class TransitFare {
      */
     static StationQueue.EnqueueResult addPaid(TransitNetwork.Station s, String targetName, PlayerRef chooser,
                                               Store<EntityStore> store, Ref<EntityStore> ref) {
+        return addPaid(s, targetName, chooser, store, ref, null);
+    }
+
+    /** Same, with the origins of the stations to fly over on the way (null for an ordinary entry). */
+    static StationQueue.EnqueueResult addPaid(TransitNetwork.Station s, String targetName, PlayerRef chooser,
+                                              Store<EntityStore> store, Ref<EntityStore> ref, List<Vector3i> via) {
         TransitNetwork net = TransitNetwork.get();
-        if (!TransitSettings.fareEnabled()) return net.queueEnqueue(s, targetName, null);
+        if (!TransitSettings.fareEnabled()) return net.queueEnqueue(s, targetName, null, via);
         StationQueue.EnqueueResult sim;
         synchronized (net) {
             sim = StationQueue.addTo(new ArrayList<>(s.queue), s.name, targetName);
@@ -121,7 +165,7 @@ final class TransitFare {
         if (chooser == null || store == null || ref == null) return StationQueue.EnqueueResult.UNKNOWN;
         Payment pay = charge(store, ref, chooser);
         if (pay == null) return StationQueue.EnqueueResult.UNKNOWN;
-        StationQueue.EnqueueResult r = net.queueEnqueue(s, targetName, pay);
+        StationQueue.EnqueueResult r = net.queueEnqueue(s, targetName, pay, via);
         if (r != StationQueue.EnqueueResult.ADDED) {
             refund(pay, targetName); // the queue changed in between
         } else {

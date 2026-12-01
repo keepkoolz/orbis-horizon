@@ -12,6 +12,7 @@ Third-party content, excluded from this licence
 The following content is not covered by the licence above. It belongs to its authors and is subject to their own terms. Check them before distributing the mod.
 
 - Prefabs. Server/Prefabs/Hotair_Balloon.prefab.json is based on the "Hot Air Ballon" prefab published on CurseForge (https://www.curseforge.com/hytale/prefabs/hot-air-ballon). Server/Prefabs/Camping_Tent.prefab.json is based on "Desert Base Camp - Tent (Model 2)" (https://www.curseforge.com/hytale/prefabs/desert-base-camp-tent-model-2) and "Desert Base Camp - Tent (Model 1)" (https://www.curseforge.com/hytale/prefabs/desert-base-camp-tent). Both were modified for this mod.
+- Prefabs. worldgen/Server/Prefabs/Village/Witch/Witch_001.prefab.json and its mirror Witch_002.prefab.json are based on "The Swamp Witch's House" by Predatorias, published on CurseForge (https://www.curseforge.com/hytale/prefabs/the-swamp-witchs-house). They were modified for this mod (ground, markers, lamps), and the author gave permission to use them.
 - Hytale game assets, which belong to Hypixel Studios. This covers the content copied or adapted from the game:
   - the flight model and its texture atlas (Common/Items/Vehicles), generated from the prefab with the game's block textures
   - the ship's wheel and helm models and their texture (Common/Blocks/Vehicles/Ship_Wheel.blockymodel, Airship_Helm.blockymodel and their textures), built by scripts/make_ship_wheel_model.py with the game's goldenwood planks and cedar log textures

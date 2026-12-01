@@ -350,7 +350,7 @@ final class AirshipAutopilot {
     /**
      * One tick of the yaw controller of the player-piloted ship toward a heading error (radians): the rate ramps up and brakes
      * before the target, the last step snaps on it. The ship turns around its centre, so the pivot moves on the arc. Every
-     * pose goes through AirshipManager.move. Also used by the maritime shuttle (BoatAutopilot). Returns true when the pose was refused
+     * pose goes through AirshipManager.move. Also used by the boat voyage (BoatAutopilot). Returns true when the pose was refused
      * (a collision, whatever part of the move was still accepted).
      */
     static boolean yawStep(World world, AirshipManager am, AirshipManager.Hull hull, AirshipFlight f, double err, double dt, long now) {
@@ -523,8 +523,6 @@ final class AirshipAutopilot {
     /** Name of the voyage or recall phase of a flight, or null (telemetry only). */
     static String phaseOf(AirshipFlight f) {
         if (f == null) return null;
-        ShuttleState sh = f.shuttle;
-        if (sh != null && sh.phase != null) return sh.phase.name();
         VoyageState v = f.voyage;
         if (v != null && v.phase != null) return v.phase.name();
         RecallState r = f.recall;

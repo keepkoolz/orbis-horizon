@@ -62,6 +62,16 @@ final class TransitAutopilot {
         return cruiseY(a, to != null && to.quay != null ? StationQueue.dockOrigin(to).y : a);
     }
 
+    /** Whether the balloon is below its cruise height and must climb before flying on. */
+    static boolean mustClimb(double y, double cruiseY) {
+        return y < cruiseY;
+    }
+
+    /** Cruise height after a change of target: never lower than the current one. */
+    static double raisedCruise(double current, double legCruise) {
+        return Math.max(current, legCruise);
+    }
+
     /**
      * Holding point of the index-th waiting arrival: HOLDING_DISTANCE plus HOLDING_SPACING per index blocks from the pad centre on the
      * horizontal, on the side of comingFrom, at the height of comingFrom. Index n+1 is HOLDING_SPACING blocks beyond index n.
@@ -123,6 +133,26 @@ final class TransitAutopilot {
             }
         }
         return best != null ? best : dest;
+    }
+
+    /**
+     * Seconds left of a transit flight from (x, y, z): the climb to cruiseY if below it, the horizontal distance through the stations still
+     * to fly over (pointsXZ, in order) to the destination column, at hSpeed, the descent from cruiseY to the destination dock (destDockY).
+     * The passengers are released at touchdown, so the pad wait is not counted. Same speeds as the flight: hSpeed is the cruise speed, vSpeed the climb and descent speed.
+     */
+    static double remainingSeconds(double x, double y, double z, List<double[]> pointsXZ, double destX, double destZ, int destDockY,
+                                   double cruiseY, double hSpeed, double vSpeed) {
+        double horizontal = 0;
+        double px = x;
+        double pz = z;
+        for (double[] p : pointsXZ) {
+            horizontal += Math.hypot(p[0] - px, p[1] - pz);
+            px = p[0];
+            pz = p[1];
+        }
+        horizontal += Math.hypot(destX - px, destZ - pz);
+        double vertical = Math.max(0, cruiseY - y) + Math.max(0, cruiseY - destDockY);
+        return (hSpeed > 0 ? horizontal / hSpeed : 0) + (vSpeed > 0 ? vertical / vSpeed : 0);
     }
 
     /** Order of the flight among the waiting arrivals: its index, or the number of waiting ones (behind them) if it is not registered. */
@@ -255,6 +285,14 @@ final class TransitAutopilot {
      */
     private static boolean cruise(Store<EntityStore> store, World world, StructureShape s, BalloonFlight f, TransitFlight t,
                                   TransitNetwork.Station dest, double dt, long now) {
+        if (t.phase == TransitFlight.Phase.CRUISE && t.viaIndex < t.via.size()) {
+            return cruiseVia(world, s, f, t, dest, dt, now);
+        }
+        if (StationRoutes.climbOnLastLeg(!t.via.isEmpty(), t.phase == TransitFlight.Phase.CRUISE, t.claimed, f.entityPos.y, t.cruiseY)
+                && !moveVertical(world, s, f, t, f.descentSpeed * dt, now, true)) {
+            // Last leg of a route: the cruise height was raised by the stations flown over, climb first, as for an obstacle.
+            return true;
+        }
         Vector3i dock = StationQueue.dockOrigin(dest);
         Vector3d pad = new Vector3d(dock.x + 0.5, f.entityPos.y, dock.z + 0.5);
         double dist = Math.hypot(pad.x - f.entityPos.x, pad.z - f.entityPos.z);
@@ -286,6 +324,43 @@ final class TransitAutopilot {
         return climbing;
     }
 
+    /**
+     * CRUISE toward the station to fly over next, at full speed (no end-of-segment slow-down, no arrival or quay logic). A station
+     * that left the network is skipped, and the flight then no longer counts as following its route. Returns true while climbing.
+     */
+    private static boolean cruiseVia(World world, StructureShape s, BalloonFlight f, TransitFlight t, TransitNetwork.Station dest,
+                                     double dt, long now) {
+        TransitNetwork.Station via = t.currentVia(world.getName());
+        if (via == null) {
+            t.followsRoute = false;
+            advanceVia(world, t, null, dest);
+            return false;
+        }
+        Vector3d mark = StationGeometry.markerPoint(via);
+        if (StationRoutes.viaPassed(f.entityPos.x, f.entityPos.z, mark.x, mark.z)) {
+            advanceVia(world, t, via, dest);
+            return false;
+        }
+        if (mustClimb(f.entityPos.y, t.cruiseY)) {
+            // The cruise height was raised for this leg: climb first, as for an obstacle, without moving on horizontally.
+            if (!moveVertical(world, s, f, t, f.descentSpeed * dt, now, true)) {
+                return true;
+            }
+        }
+        return flyToward(world, s, f, t, mark.x, mark.z, dt, now, true, false);
+    }
+
+    /** Moves on to the next target after the station {@code left} (null if it is gone) and raises the cruise height for that leg. */
+    private static void advanceVia(World world, TransitFlight t, TransitNetwork.Station left, TransitNetwork.Station dest) {
+        t.viaIndex++;
+        TransitNetwork.Station next = t.viaIndex < t.via.size() ? t.currentVia(world.getName()) : dest;
+        if (next != null) {
+            int to = StationQueue.dockOrigin(next).y;
+            int from = left != null ? StationQueue.dockOrigin(left).y : to;
+            t.cruiseY = raisedCruise(t.cruiseY, cruiseY(from, to));
+        }
+    }
+
     /** "Quay occupied, landing in N s" to the passengers, every MESSAGE_INTERVAL_SECONDS. */
     private static void holdMessage(Store<EntityStore> store, BalloonFlight f, TransitFlight t, TransitNetwork.Station dest, long now) {
         if (now < t.nextHoldMsgMs) {
@@ -309,6 +384,12 @@ final class TransitAutopilot {
      */
     static boolean flyToward(World world, StructureShape s, BalloonFlight f, TransitFlight t, double tx, double tz, double dt,
                              long now, boolean ignoreHeight) {
+        return flyToward(world, s, f, t, tx, tz, dt, now, ignoreHeight, true);
+    }
+
+    /** ease false: full speed to the very end (a point flown over, not a landing). */
+    static boolean flyToward(World world, StructureShape s, BalloonFlight f, TransitFlight t, double tx, double tz, double dt,
+                             long now, boolean ignoreHeight, boolean ease) {
         double dx = tx - f.entityPos.x;
         double dz = tz - f.entityPos.z;
         double dist = Math.hypot(dx, dz);
@@ -338,7 +419,7 @@ final class TransitAutopilot {
             t.chunkWaitSinceMs = 0;
         }
         // Eased arrival: full speed, slowing over the last blocks so the passengers' follow velocity does not jump.
-        double speed = Math.min(f.cruiseSpeed, Math.max(0.5, dist * 2));
+        double speed = ease ? Math.min(f.cruiseSpeed, Math.max(0.5, dist * 2)) : f.cruiseSpeed;
         double step = Math.min(speed * dt, dist);
         if (moveHorizontal(world, s, f, ux * step, uz * step, ignoreHeight)) {
             t.lastProgressMs = now;
@@ -468,6 +549,9 @@ final class TransitAutopilot {
             }
         }
         List<Vector3d> points = dest != null ? dropPoints(world, dest, Math.max(1, f.passengers.size())) : null;
+        if (dest != null) {
+            tickRoute(world, f, t, dest); // before the release empties the passenger list
+        }
         BalloonManager.get().releaseTransitPassengers(store, f, points);
         if (dest != null) {
             for (PlayerRef pr : people) {
@@ -475,6 +559,40 @@ final class TransitAutopilot {
             }
         }
         beginVanish(f, t, now);
+    }
+
+    /**
+     * A flight that followed a kept route ticks, for each passenger whose route matches the flown stations, the steps reached. Never throws.
+     */
+    private static void tickRoute(World world, BalloonFlight f, TransitFlight t, TransitNetwork.Station dest) {
+        if (!t.followsRoute) {
+            return;
+        }
+        try {
+            TransitNetwork.Station from = TransitNetwork.get().byName(world.getName(), t.from);
+            if (from == null) {
+                return;
+            }
+            List<Vector3i> flown = new ArrayList<>();
+            flown.add(from.origin);
+            flown.addAll(t.via);
+            flown.add(dest.origin);
+            for (BalloonFlight.Passenger p : f.passengers) {
+                DiscoveryStore.Album album = DiscoveryStore.get(p.uuid);
+                DiscoveryStore.Route route = album.route(world.getName());
+                if (route == null) {
+                    continue;
+                }
+                int done = StationRoutes.doneAfterFlight(route.steps(), route.done(), flown);
+                if (done != route.done()) {
+                    album.setRoute(new DiscoveryStore.Route(route.world(), route.steps(), done));
+                    DiscoveryStore.saveRoutes(p.uuid);
+                }
+            }
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Route steps not ticked");
+            Telemetry.error("transit", e, null, null);
+        }
     }
 
     static void welcome(PlayerRef pr, TransitNetwork.Station dest) {

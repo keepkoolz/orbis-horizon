@@ -94,8 +94,8 @@ final class AirshipResume {
     /** Writes (or replaces) the resume file. Never throws. */
     static synchronized void write(AirshipFlight f, boolean durable) {
         Path d = dir;
-        if (d == null || f.shuttle != null) {
-            return; // the shuttle is never put back in blocks from a resume file (its crash recovery is separate)
+        if (d == null) {
+            return;
         }
         try {
             BsonDocument doc = new BsonDocument();

@@ -10,8 +10,28 @@ import java.util.logging.Level;
 /** Entry point of the public API: the services of Orbis Horizon and the registration of one extension. */
 public final class OrbisHorizonApi {
     /** The services Orbis Horizon installs, the data folder, and what runs when an extension registers. */
-    public record Services(Stations stations, StationKinds kinds, WorldAccess world, Terrain terrain, Telemetry telemetry,
-                           Path dataDirectory, Consumer<Extension> onRegistered) {
+    public record Services(Stations stations, Buildings buildings, Residents residents, Rumours rumours, StationKinds kinds, WorldAccess world,
+                           Terrain terrain, Telemetry telemetry, Path dataDirectory, Consumer<Extension> onRegistered) {
+        /** The constructor without the rumours service (an extension built against it still links): the rumours do nothing. */
+        public Services(Stations stations, Buildings buildings, Residents residents, StationKinds kinds, WorldAccess world, Terrain terrain,
+                        Telemetry telemetry, Path dataDirectory, Consumer<Extension> onRegistered) {
+            this(stations, buildings, residents, new Rumours() {
+            }, kinds, world, terrain, telemetry, dataDirectory, onRegistered);
+        }
+
+        /** The constructor without the residents service (an extension built against it still links): the residents do nothing. */
+        public Services(Stations stations, Buildings buildings, StationKinds kinds, WorldAccess world, Terrain terrain, Telemetry telemetry,
+                        Path dataDirectory, Consumer<Extension> onRegistered) {
+            this(stations, buildings, new Residents() {
+            }, kinds, world, terrain, telemetry, dataDirectory, onRegistered);
+        }
+
+        /** The earlier constructor, without the buildings service (an extension built against it still links). */
+        public Services(Stations stations, StationKinds kinds, WorldAccess world, Terrain terrain, Telemetry telemetry, Path dataDirectory,
+                        Consumer<Extension> onRegistered) {
+            this(stations, null, new Residents() {
+            }, kinds, world, terrain, telemetry, dataDirectory, onRegistered);
+        }
     }
 
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
@@ -69,6 +89,24 @@ public final class OrbisHorizonApi {
 
     public Stations stations() {
         return services.stations();
+    }
+
+    public Buildings buildings() {
+        return services.buildings();
+    }
+
+    /** The residents service, never null. */
+    public Residents residents() {
+        Residents r = services.residents();
+        return r != null ? r : new Residents() {
+        };
+    }
+
+    /** The rumours service, never null. */
+    public Rumours rumours() {
+        Rumours r = services.rumours();
+        return r != null ? r : new Rumours() {
+        };
     }
 
     public StationKinds kinds() {

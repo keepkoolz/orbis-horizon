@@ -1,0 +1,4 @@
+Group #Here {
+  Anchor: (Width: 24, Height: 24);
+  Background: "Journal/MapDotHere.png";
+}

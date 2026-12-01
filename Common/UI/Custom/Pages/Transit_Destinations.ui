@@ -12,12 +12,12 @@ $C.@Container {
     Label #Queue { Style: (TextColor: #ffffff(0.6), RenderItalics: true, Wrap: true); Anchor: (Left: 8, Bottom: 22); }
     Label #QuayBlocked { Style: (TextColor: #e0a060, RenderBold: true, Wrap: true); Anchor: (Left: 8, Bottom: 10); Visible: false; }
     Label #Header { Style: (RenderBold: true, RenderUppercase: true, TextColor: #94a7bb); Anchor: (Bottom: 6); }
+    $C.@TextButton #FollowButton { Text: ""; Visible: false; Anchor: (Bottom: 8, Height: 44); }
     Group #List { FlexWeight: 1; LayoutMode: TopScrolling; ScrollbarStyle: $C.@DefaultScrollbarStyle; }
     $C.@TextButton #HireButton { Text: ""; Anchor: (Top: 8, Height: 44); }
     Label #HirePrice { Style: (TextColor: #ffffff(0.6), RenderItalics: true, Wrap: true); Anchor: (Left: 8, Top: 4); }
     $C.@TextButton #ContractButton { Text: ""; Anchor: (Top: 8, Height: 44); }
     Label #ContractPrice { Style: (TextColor: #ffffff(0.6), RenderItalics: true, Wrap: true); Anchor: (Left: 8, Top: 4); }
-    $C.@TextButton #ArrivalButton { Text: ""; Visible: false; Anchor: (Top: 8, Height: 44); }
     $C.@TextButton #RecallButton { Text: ""; Visible: false; Anchor: (Top: 8, Height: 44); }
     $C.@TextButton #CloseButton { Text: ""; Anchor: (Top: 8, Height: 44); }
   }

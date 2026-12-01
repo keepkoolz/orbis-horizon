@@ -1,0 +1,5 @@
+Label #MapLabel {
+  Anchor: (Height: 18);
+  Style: (FontSize: 14, TextColor: #3b2a1a, RenderItalics: true);
+  Text: "";
+}

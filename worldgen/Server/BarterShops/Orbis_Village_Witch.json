@@ -1,0 +1,840 @@
+{
+  "DisplayNameKey": "server.orbis_horizon.chat.village.shop.witch.title",
+  "RefreshInterval": {
+    "Days": 1
+  },
+  "RestockHour": 6,
+  "TradeSlots": [
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Potion_Health_Lesser",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 6
+          }
+        ],
+        "Stock": 16
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Potion_Health_Small",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 10
+          }
+        ],
+        "Stock": 16
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Potion_Health",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 12
+          },
+          {
+            "ItemId": "Ingredient_Void_Essence",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 12
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Potion_Health_Greater",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 18
+          },
+          {
+            "ItemId": "Ingredient_Void_Essence",
+            "Quantity": 2
+          }
+        ],
+        "Stock": 6
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Potion_Stamina_Lesser",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 6
+          }
+        ],
+        "Stock": 16
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Potion_Stamina_Small",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 10
+          }
+        ],
+        "Stock": 16
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Potion_Stamina",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 12
+          },
+          {
+            "ItemId": "Ingredient_Void_Essence",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 12
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Potion_Antidote",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 10
+          }
+        ],
+        "Stock": 16
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Potion_Signature_Lesser",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 12
+          }
+        ],
+        "Stock": 12
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Potion_Morph_Frog",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 20
+          },
+          {
+            "ItemId": "Ingredient_Void_Essence",
+            "Quantity": 2
+          }
+        ],
+        "Stock": 4
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Potion_Empty_Small",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 2
+          }
+        ],
+        "Stock": 24
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Potion_Empty",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 3
+          }
+        ],
+        "Stock": 24
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Potion_Empty_Large",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 5
+          }
+        ],
+        "Stock": 12
+      }
+    },
+    {
+      "Type": "Pool",
+      "SlotCount": 4,
+      "Trades": [
+        {
+          "Weight": 30,
+          "Output": {
+            "ItemId": "Plant_Petals_Blood",
+            "Quantity": 3
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 4
+            }
+          ],
+          "Stock": [
+            8,
+            16
+          ]
+        },
+        {
+          "Weight": 30,
+          "Output": {
+            "ItemId": "Plant_Petals_Storm",
+            "Quantity": 3
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 4
+            }
+          ],
+          "Stock": [
+            8,
+            16
+          ]
+        },
+        {
+          "Weight": 30,
+          "Output": {
+            "ItemId": "Plant_Petals_Azure",
+            "Quantity": 3
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 4
+            }
+          ],
+          "Stock": [
+            8,
+            16
+          ]
+        },
+        {
+          "Weight": 30,
+          "Output": {
+            "ItemId": "Plant_Fruit_Azure",
+            "Quantity": 6
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 4
+            }
+          ],
+          "Stock": [
+            8,
+            16
+          ]
+        },
+        {
+          "Weight": 20,
+          "Output": {
+            "ItemId": "Plant_Fruit_Berries_Red",
+            "Quantity": 6
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 3
+            }
+          ],
+          "Stock": [
+            8,
+            16
+          ]
+        },
+        {
+          "Weight": 20,
+          "Output": {
+            "ItemId": "Plant_Flower_Tall_Yellow",
+            "Quantity": 6
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 3
+            }
+          ],
+          "Stock": [
+            8,
+            16
+          ]
+        },
+        {
+          "Weight": 20,
+          "Output": {
+            "ItemId": "Ingredient_Sac_Venom",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 10
+            }
+          ],
+          "Stock": [
+            4,
+            8
+          ]
+        },
+        {
+          "Weight": 15,
+          "Output": {
+            "ItemId": "Plant_Flower_Water_Green",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 4
+            }
+          ],
+          "Stock": [
+            4,
+            8
+          ]
+        },
+        {
+          "Weight": 20,
+          "Output": {
+            "ItemId": "Plant_Crop_Health1",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 4
+            }
+          ],
+          "Stock": [
+            6,
+            12
+          ]
+        },
+        {
+          "Weight": 20,
+          "Output": {
+            "ItemId": "Plant_Crop_Stamina1",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 4
+            }
+          ],
+          "Stock": [
+            6,
+            12
+          ]
+        },
+        {
+          "Weight": 20,
+          "Output": {
+            "ItemId": "Plant_Crop_Mana1",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 4
+            }
+          ],
+          "Stock": [
+            6,
+            12
+          ]
+        },
+        {
+          "Weight": 12,
+          "Output": {
+            "ItemId": "Plant_Crop_Health2",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 6
+            }
+          ],
+          "Stock": [
+            4,
+            8
+          ]
+        },
+        {
+          "Weight": 12,
+          "Output": {
+            "ItemId": "Plant_Crop_Stamina2",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 6
+            }
+          ],
+          "Stock": [
+            4,
+            8
+          ]
+        },
+        {
+          "Weight": 12,
+          "Output": {
+            "ItemId": "Plant_Crop_Mana2",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 6
+            }
+          ],
+          "Stock": [
+            4,
+            8
+          ]
+        },
+        {
+          "Weight": 6,
+          "Output": {
+            "ItemId": "Plant_Crop_Health3",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 6
+            },
+            {
+              "ItemId": "Ingredient_Void_Essence",
+              "Quantity": 1
+            }
+          ],
+          "Stock": [
+            2,
+            4
+          ]
+        },
+        {
+          "Weight": 6,
+          "Output": {
+            "ItemId": "Plant_Crop_Stamina3",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 6
+            },
+            {
+              "ItemId": "Ingredient_Void_Essence",
+              "Quantity": 1
+            }
+          ],
+          "Stock": [
+            2,
+            4
+          ]
+        },
+        {
+          "Weight": 6,
+          "Output": {
+            "ItemId": "Plant_Crop_Mana3",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 6
+            },
+            {
+              "ItemId": "Ingredient_Void_Essence",
+              "Quantity": 1
+            }
+          ],
+          "Stock": [
+            2,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "Pool",
+      "SlotCount": 2,
+      "Trades": [
+        {
+          "Weight": 30,
+          "Output": {
+            "ItemId": "Plant_Seeds_Health1",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 5
+            }
+          ],
+          "Stock": [
+            4,
+            8
+          ]
+        },
+        {
+          "Weight": 30,
+          "Output": {
+            "ItemId": "Plant_Seeds_Stamina1",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 5
+            }
+          ],
+          "Stock": [
+            4,
+            8
+          ]
+        },
+        {
+          "Weight": 30,
+          "Output": {
+            "ItemId": "Plant_Seeds_Mana1",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 5
+            }
+          ],
+          "Stock": [
+            4,
+            8
+          ]
+        },
+        {
+          "Weight": 15,
+          "Output": {
+            "ItemId": "Plant_Seeds_Health2",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 8
+            }
+          ],
+          "Stock": [
+            2,
+            6
+          ]
+        },
+        {
+          "Weight": 15,
+          "Output": {
+            "ItemId": "Plant_Seeds_Stamina2",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 8
+            }
+          ],
+          "Stock": [
+            2,
+            6
+          ]
+        },
+        {
+          "Weight": 15,
+          "Output": {
+            "ItemId": "Plant_Seeds_Mana2",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 8
+            }
+          ],
+          "Stock": [
+            2,
+            6
+          ]
+        },
+        {
+          "Weight": 6,
+          "Output": {
+            "ItemId": "Plant_Seeds_Health3",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 8
+            },
+            {
+              "ItemId": "Ingredient_Void_Essence",
+              "Quantity": 1
+            }
+          ],
+          "Stock": [
+            1,
+            3
+          ]
+        },
+        {
+          "Weight": 6,
+          "Output": {
+            "ItemId": "Plant_Seeds_Stamina3",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 8
+            },
+            {
+              "ItemId": "Ingredient_Void_Essence",
+              "Quantity": 1
+            }
+          ],
+          "Stock": [
+            1,
+            3
+          ]
+        },
+        {
+          "Weight": 6,
+          "Output": {
+            "ItemId": "Plant_Seeds_Mana3",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 8
+            },
+            {
+              "ItemId": "Ingredient_Void_Essence",
+              "Quantity": 1
+            }
+          ],
+          "Stock": [
+            1,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "Pool",
+      "SlotCount": 2,
+      "Trades": [
+        {
+          "Weight": 30,
+          "Output": {
+            "ItemId": "Ingredient_Bone_Fragment",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 4
+            }
+          ],
+          "Stock": [
+            16,
+            32
+          ]
+        },
+        {
+          "Weight": 30,
+          "Output": {
+            "ItemId": "Ingredient_Tree_Sap",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 3
+            }
+          ],
+          "Stock": [
+            16,
+            32
+          ]
+        },
+        {
+          "Weight": 25,
+          "Output": {
+            "ItemId": "Ingredient_Feathers_Dark",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 4
+            }
+          ],
+          "Stock": [
+            12,
+            24
+          ]
+        },
+        {
+          "Weight": 25,
+          "Output": {
+            "ItemId": "Plant_Crop_Mushroom_Glowing_Purple",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 6
+            }
+          ],
+          "Stock": [
+            12,
+            24
+          ]
+        },
+        {
+          "Weight": 20,
+          "Output": {
+            "ItemId": "Ingredient_Spider_Silk",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 8
+            }
+          ],
+          "Stock": [
+            8,
+            16
+          ]
+        },
+        {
+          "Weight": 15,
+          "Output": {
+            "ItemId": "Ingredient_Crystal_Purple",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 10
+            }
+          ],
+          "Stock": [
+            6,
+            12
+          ]
+        },
+        {
+          "Weight": 8,
+          "Output": {
+            "ItemId": "Ingredient_Crystal_Void",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 12
+            },
+            {
+              "ItemId": "Ingredient_Void_Essence",
+              "Quantity": 2
+            }
+          ],
+          "Stock": [
+            3,
+            6
+          ]
+        }
+      ]
+    }
+  ]
+}

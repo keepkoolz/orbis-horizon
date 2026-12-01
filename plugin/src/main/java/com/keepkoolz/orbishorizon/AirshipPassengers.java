@@ -81,8 +81,6 @@ final class AirshipPassengers {
         /** Cell where the passenger stands on landing (free neighbour of the stool), prefab frame, floor height included. */
         final Vector3f exitLocal;
         volatile Mode mode;
-        /** A stranded entry (return to the departure pier) was written for this rider: deleted when he is released (shuttle). */
-        volatile boolean stranded;
         /** Flight settings changed (forced flight at zero speed): to be restored at the end. */
         boolean hover;
         boolean velActive;
@@ -121,7 +119,7 @@ final class AirshipPassengers {
 
     /**
      * Blocks whose every cell is one passenger seat: the collision-free Airship_Stool, the game stool of airships placed
-     * before, the tavern bench (2 cells, 2 seats in the game) and the tavern stool of the small shuttle (1 cell, 1 seat).
+     * before, the tavern bench (2 cells, 2 seats in the game) and the tavern stool of the small boat (1 cell, 1 seat).
      */
     static final java.util.Set<String> SEAT_BLOCKS = java.util.Set.of("Airship_Stool", StructureShape.SEAT_BLOCK, "Furniture_Tavern_Bench",
             "Furniture_Tavern_Stool");
@@ -381,9 +379,7 @@ final class AirshipPassengers {
             // mannequins and hidden body (PassengerSeatView), the external camera is attached to the entity the rider sees.
             PassengerSeatView.sync(store, p, new PassengerSeatView.Ctx(f.shipUuid, f.shipRef, f.observerRef, f.dual, f.pilotUuid,
                     new Vector3f(-d.x, d.y, -d.z), seat, f.seatViews,
-                    new PassengerCamera.Source(f.kind, f.pos, PassengerCamera.behindHeading(f.theta)[0], PassengerCamera.behindHeading(f.theta)[1]),
-                    // the shuttle's riders look to the bow like its pilot
-                    f.shuttle != null ? (float) (manager.yawSign * f.theta) : Float.NaN), now);
+                    new PassengerCamera.Source(f.kind, f.pos, PassengerCamera.behindHeading(f.theta)[0], PassengerCamera.behindHeading(f.theta)[1])), now);
             PassengerCamera.safetyTeleport(store, p, seat);
             return;
         }
@@ -535,10 +531,6 @@ final class AirshipPassengers {
 
     /** Undoes everything the flight changed on a rider (mount, velocity, flight settings, pose), without moving them. */
     private static void release(Store<EntityStore> store, Rider r) {
-        if (r.stranded) {
-            r.stranded = false;
-            BalloonResume.deleteStranded(r.p.uuid);
-        }
         try {
             if (!r.p.ref.isValid()) {
                 return;
@@ -591,14 +583,7 @@ final class AirshipPassengers {
         f.riders.clear();
     }
 
-    /** A shuttle could not leave: every rider prepared for it is released where he is. */
-    void releaseAll(Store<EntityStore> store, List<Rider> riders) {
-        for (Rider r : riders) {
-            release(store, r);
-        }
-    }
-
-    /** A shuttle flight ends without a landing: every rider is released and put on the surface under his seat. */
+    /** A flight ends without a landing: every rider is released and put on the surface under his seat. */
     void releaseAll(Store<EntityStore> store, AirshipFlight f) {
         for (Rider r : f.riders) {
             try {
@@ -610,52 +595,10 @@ final class AirshipPassengers {
                     BalloonManager.putOnGround(store, f.world, r.p.ref, manager.shipPoint(f, r.p.seatLocal));
                 }
             } catch (RuntimeException e) {
-                LOGGER.at(Level.WARNING).withCause(e).log("Shuttle passenger %s not released cleanly", r.p.name);
+                LOGGER.at(Level.WARNING).withCause(e).log("Passenger %s not released cleanly", r.p.name);
             }
         }
         f.riders.clear();
-    }
-
-    /**
-     * Shuttle arrival: every rider is released and teleported on these points (spread over them, one tick later in CAMERA mode, as
-     * the transit balloon's drop). Returns the players set down (dead riders are released only). The riders list is cleared.
-     */
-    List<PlayerRef> releaseAt(Store<EntityStore> store, AirshipFlight f, List<Vector3d> points) {
-        List<PlayerRef> out = new ArrayList<>();
-        int i = 0;
-        for (Rider r : f.riders) {
-            try {
-                if (!r.p.ref.isValid()) {
-                    continue;
-                }
-                release(store, r);
-                if (BalloonManager.isDead(store, r.p.ref) || points.isEmpty()) {
-                    continue;
-                }
-                Vector3d spot = new Vector3d(points.get(i++ % points.size()));
-                TransformComponent st = store.getComponent(r.p.ref, TransformComponent.getComponentType());
-                if (st != null) {
-                    st.setPosition(spot); // also now: a deferred teleport can be lost at a server shutdown
-                }
-                if (r.mode == Mode.CAMERA) {
-                    f.world.execute(() -> { // the camera was reset by release, the teleport goes out one tick later
-                        if (r.p.ref.isValid()) {
-                            teleport(store, r.p.ref, spot);
-                        }
-                    });
-                } else {
-                    teleport(store, r.p.ref, spot);
-                }
-                PlayerRef pr = store.getComponent(r.p.ref, PlayerRef.getComponentType());
-                if (pr != null) {
-                    out.add(pr);
-                }
-            } catch (RuntimeException e) {
-                LOGGER.at(Level.WARNING).withCause(e).log("Shuttle passenger %s not dropped off cleanly", r.p.name);
-            }
-        }
-        f.riders.clear();
-        return out;
     }
 
     /** Removal by an administrator: every rider is released and put on the ground under their seat. */
@@ -697,23 +640,6 @@ final class AirshipPassengers {
             Vector3d back = r.p.boardPos;
             t.setPosition(BalloonManager.groundBelow(f.world, back != null ? back : manager.shipPoint(f, r.p.seatLocal)));
         }
-    }
-
-    /**
-     * Shuttle rider who leaves the game (disconnect, server stop): released, put on this spot (a pier point of the departure station)
-     * and saved there with a stranded entry, applied when he arrives in the world (never an instant arrival). Never throws.
-     */
-    void dropOneAt(Store<EntityStore> store, AirshipFlight f, Rider r, Vector3d spot) {
-        f.riders.remove(r);
-        if (!r.p.ref.isValid()) {
-            return;
-        }
-        release(store, r);
-        TransformComponent t = store.getComponent(r.p.ref, TransformComponent.getComponentType());
-        if (t != null) {
-            t.setPosition(spot);
-        }
-        BalloonResume.writeStranded(r.p.uuid, f.world.getName(), spot.x, spot.y, spot.z);
     }
 
     /**

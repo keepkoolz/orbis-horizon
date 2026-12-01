@@ -9,13 +9,10 @@ import java.util.Set;
  * {@link #tick} once per game tick with the column probe of that tick, and the search is spread over several ticks.
  */
 final class LocalNav {
-    /** The corridor the pilot follows: it can be traced again from a position, and a chart cell can be closed. */
+    /** The corridor the pilot follows: it can be traced again from a position. */
     interface Corridor {
         /** Points of a new corridor from the given position, or null when no corridor exists any more. */
         List<int[]> retrace(int fromX, int fromZ);
-
-        /** Closes the chart cell that contains the block column. */
-        void close(int x, int z);
     }
 
     enum Kind { RUNNING, PATH, WAIT_DATA, FAILED }
@@ -32,8 +29,6 @@ final class LocalNav {
     /** Radius around a corridor point searched for a clear node when the point itself is not clear. */
     private static final int GOAL_RADIUS = 16;
 
-    /** Side in blocks of a chart cell. */
-    private static final int CHART_CELL = 16;
     private static final int CLEAR = 0;
     private static final int BLOCKED = 1;
     private static final int UNKNOWN = 2;
@@ -55,15 +50,11 @@ final class LocalNav {
     private double lastDistance;
     private double lastX;
     private double lastZ;
-    /** Corridor point the current search aims at (the cell closed when the window has no path). */
+    /** Corridor point the current search aims at. */
     private int[] target = new int[2];
     private int[] waitBox;
     private int lastCx;
     private int lastCz;
-    /** True once the attempt turned an unloaded column into a blocked one after a give-up. */
-    private boolean unknownHit;
-    /** Box of the current window, for the cell to close. */
-    private int[] windowBox = new int[4];
 
     LocalNav(Corridor corridor, HullClearance hull, int goalX, int goalZ) {
         this.corridor = corridor;
@@ -79,7 +70,6 @@ final class LocalNav {
         wide = false;
         waiting = false;
         gaveUp = false;
-        unknownHit = false;
     }
 
     /** True when there is no current path, or the boat has gone half a window from where the last search started. */
@@ -96,7 +86,6 @@ final class LocalNav {
     void dataLoaded() {
         waiting = false;
         gaveUp = false;
-        unknownHit = false;
         search = null;
     }
 
@@ -147,7 +136,6 @@ final class LocalNav {
                 search = null;
                 wide = false;
                 gaveUp = false;
-                unknownHit = false;
                 hasPath = true;
                 return new Result(Kind.PATH, path, null);
             }
@@ -185,12 +173,10 @@ final class LocalNav {
         WaterRoute.ColumnProbe wrapped = (x, z) -> {
             WaterRoute.Cell c = live.at(x, z);
             if (c == WaterRoute.Cell.UNKNOWN && gaveUp) {
-                unknownHit = true;
                 return WaterRoute.Cell.BLOCKED;
             }
             return c;
         };
-        windowBox = box;
         int[] goal = null;
         int state = clearState(wrapped, avoid, box, centre(target[0]), centre(target[1]), hull.leg());
         if (state == UNKNOWN && !gaveUp) {
@@ -218,7 +204,7 @@ final class LocalNav {
         return null;
     }
 
-    /** No path in this window: the wide window once, then the cell is closed and the corridor traced again. */
+    /** No path in this window: the wide window once, then the corridor traced again. */
     private Result noPath(double cx, double cz) {
         search = null;
         if (!wide) {
@@ -227,10 +213,6 @@ final class LocalNav {
         }
         wide = false;
         hasPath = false;
-        if (!unknownHit) {
-            int[] cell = blockedPoint();
-            corridor.close(cell[0], cell[1]);
-        }
         List<int[]> next = corridor.retrace((int) Math.floor(cx), (int) Math.floor(cz));
         if (next == null) {
             failed = true;
@@ -241,39 +223,11 @@ final class LocalNav {
         lastDistance = distance;
         points = next;
         gaveUp = false;
-        unknownHit = false;
         if (retraces >= MAX_RETRACES) {
             failed = true;
             return new Result(Kind.FAILED, null, null);
         }
         return new Result(Kind.RUNNING, null, null);
-    }
-
-    /**
-     * First blocked point on the straight line from the boat to the target, sampled every 4 blocks: a known non-water column or a
-     * node that fails the full leg clearance. The target itself when the whole line is clear.
-     */
-    private int[] blockedPoint() {
-        double dx = target[0] - lastCx;
-        double dz = target[1] - lastCz;
-        double length = Math.hypot(dx, dz);
-        int steps = (int) Math.floor(length / 4);
-        // Unknown columns do not block here, and avoided columns (other boats) are not obstacles of the chart.
-        WaterRoute.ColumnProbe known = (x, z) -> {
-            WaterRoute.Cell c = live.at(x, z);
-            return c == WaterRoute.Cell.UNKNOWN ? WaterRoute.Cell.WATER : c;
-        };
-        for (int i = 1; i <= steps; i++) {
-            int x = (int) Math.round(lastCx + dx * i * 4 / length);
-            int z = (int) Math.round(lastCz + dz * i * 4 / length);
-            if (sameChartCell(x, lastCx) && sameChartCell(z, lastCz)) {
-                continue; // the boat's own chart cell is never closed
-            }
-            if (clearState(known, Set.of(), windowBox, centre(x), centre(z), hull.leg()) == BLOCKED) {
-                return new int[] {x, z};
-            }
-        }
-        return target;
     }
 
     /**
@@ -324,10 +278,6 @@ final class LocalNav {
         }
         double limit = d > 0 ? (centre + reach - a) / (double) d : (centre - reach - a) / (double) d;
         return Math.max(0.0, limit);
-    }
-
-    private static boolean sameChartCell(int a, int b) {
-        return Math.floorDiv(a, CHART_CELL) == Math.floorDiv(b, CHART_CELL);
     }
 
     private static int centre(int v) {

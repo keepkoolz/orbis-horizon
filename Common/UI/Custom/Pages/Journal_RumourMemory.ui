@@ -1,0 +1,50 @@
+$C = "../Common.ui";
+
+Group #Entry {
+  LayoutMode: Top;
+  Anchor: (Height: 128, Bottom: 10);
+
+  Group {
+    LayoutMode: Center;
+    Anchor: (Height: 10, Bottom: 4);
+
+    Group { Anchor: (Width: 24, Height: 8); Background: "Journal/RuleMid.png"; }
+  }
+  Group {
+    LayoutMode: Left;
+    Anchor: (Height: 26);
+
+    Label #Title { Style: (RenderBold: true, FontSize: 18, TextColor: #5a1e0e); FlexWeight: 1; Text: ""; }
+    Button #Strike {
+      Anchor: (Width: 20, Height: 20, Top: 3);
+      TextTooltipStyle: $C.@DefaultTextTooltipStyle;
+      Style: (
+        Default: (Background: "Journal/Quill.png"),
+        Hovered: (Background: "Journal/QuillHover.png")
+      );
+    }
+  }
+  Label #Coords { Style: (TextColor: #7a5c3c, LetterSpacing: 1); Anchor: (Height: 20); Text: ""; }
+  Label #Lore { Style: (TextColor: #3b2a1a, RenderItalics: true, Wrap: true); Anchor: (Height: 62, Top: 2); Text: ""; }
+  Label #Confirm { Style: (TextColor: #3b2a1a, RenderItalics: true); Anchor: (Height: 22); Visible: false; Text: ""; }
+  Group #ConfirmRow {
+    LayoutMode: Left;
+    Anchor: (Height: 22);
+    Visible: false;
+
+    Button #StrikeYes {
+      Anchor: (Width: 96, Height: 22, Right: 10);
+      Style: (
+        Hovered: (Background: #7a1e12(0.16))
+      );
+      Label #StrikeYesText { Style: (RenderBold: true, TextColor: #7a1e12, HorizontalAlignment: Center, VerticalAlignment: Center); Text: ""; }
+    }
+    Button #StrikeNo {
+      Anchor: (Width: 96, Height: 22);
+      Style: (
+        Hovered: (Background: #3b2a1a(0.14))
+      );
+      Label #StrikeNoText { Style: (RenderBold: true, TextColor: #3b2a1a, HorizontalAlignment: Center, VerticalAlignment: Center); Text: ""; }
+    }
+  }
+}

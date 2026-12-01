@@ -1,0 +1,7 @@
+Button #Dot {
+  Anchor: (Width: 20, Height: 20);
+  Style: (
+    Default: (Background: "Journal/MapDot.png"),
+    Hovered: (Background: "Journal/MapDotHover.png")
+  );
+}

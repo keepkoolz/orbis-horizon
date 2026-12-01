@@ -15,7 +15,9 @@ final class WorldgenExtension implements Extension {
             "worldgen.station.air", "worldgen.station.boat", "worldgen.station.abandoned",
             "worldgen.boat.built.first", "worldgen.boat.built.fallback", "worldgen.boat.built.repaired", "worldgen.boat.exhausted",
             "worldgen.boat.dredged",
-            "worldgen.air.built.first", "worldgen.air.built.fallback", "worldgen.air.exhausted");
+            "worldgen.air.built.first", "worldgen.air.built.fallback", "worldgen.air.exhausted",
+            "worldgen.village.built", "worldgen.hamlet.built", "worldgen.cabin.built", "worldgen.witch.built", "worldgen.village.abandoned", "worldgen.village.building.dropped",
+            "worldgen.village.food.missing", "worldgen.village.food.swapped");
 
     private static final String SECTION = "server.orbis_horizon.ui.config.section.world";
     private static final String UI = "server.orbis_horizon.ui.config.";
@@ -56,11 +58,13 @@ final class WorldgenExtension implements Extension {
         return List.of(
                 new ConfigRow("worldgen", SECTION, UI + "worldgen", WorldgenSettings::enabled, WorldgenSettings::setEnabled),
                 new ConfigRow("worldgenOldTerrain", SECTION, UI + "worldgenOldTerrain", WorldgenSettings::oldTerrain,
-                        WorldgenSettings::setOldTerrain));
+                        WorldgenSettings::setOldTerrain),
+                new ConfigRow("worldgenVillages", SECTION, UI + "worldgenVillages", WorldgenSettings::villages,
+                        WorldgenSettings::setVillages));
     }
 
     @Override
     public List<AbstractCommand> stationSubCommands() {
-        return List.of(new WorldgenCommands.Worldgen(), new WorldgenCommands.Planned());
+        return List.of(new WorldgenCommands.Worldgen(), new WorldgenCommands.Planned(), new WorldgenCommands.ForceVillage());
     }
 }

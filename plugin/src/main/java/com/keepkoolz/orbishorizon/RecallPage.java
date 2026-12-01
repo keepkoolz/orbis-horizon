@@ -51,7 +51,7 @@ final class RecallPage extends InteractiveCustomUIPage<RecallPage.Data> {
             cmd.append("Pages/Transit_Destinations.ui");
             TransitUiTexts.destinations(cmd, StationSpec.of(station.kind).titleKey());
             cmd.set("#TitleText.Text", Message.translation("server.orbis_horizon.ui.recall.title"));
-            for (String id : new String[] {"#ContractButton", "#HireButton", "#ArrivalButton", "#RecallButton", "#Queue", "#FarePrice",
+            for (String id : new String[] {"#ContractButton", "#HireButton", "#RecallButton", "#Queue", "#FarePrice",
                     "#ContractPrice", "#HirePrice", "#DepHeader"}) {
                 cmd.set(id + ".Visible", false);
             }

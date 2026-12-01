@@ -1,0 +1,35 @@
+{
+  "TranslationProperties": {
+    "Name": "server.orbis_horizon.items.orbis_village_anchor.name"
+  },
+  "Icon": "Icons/ItemsGenerated/Emitter_Firework_Mix.png",
+  "Quality": "Developer",
+  "PlayerAnimationsId": "Block",
+  "Interactions": {
+    "Primary": "Block_Primary",
+    "Secondary": "Block_Secondary"
+  },
+  "BlockType": {
+    "DrawType": "Model",
+    "Material": "Empty",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/_Debug/Model.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/_Debug/Texture.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Rubble",
+    "BlockSoundSetId": "Stone",
+    "PhysicalMaterialId": "Stone",
+    "Support": {
+      "Down": [
+        {
+          "Support": "Ignored"
+        }
+      ]
+    },
+    "IgnoreSupportWhenPlaced": true
+  }
+}

@@ -6,10 +6,10 @@ import org.bson.BsonArray;
 import org.bson.BsonDocument;
 import org.bson.BsonInt32;
 import org.bson.BsonString;
+import com.keepkoolz.orbishorizon.api.StationKinds;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -23,7 +23,8 @@ import java.util.logging.Level;
 /**
  * Registry of generated stations, the portals already seen and the sea cells already planned,
  * persisted in generated-stations.json in the plugin data folder. Every method is synchronized
- * (chunk event thread, planner executor and world thread all call it).
+ * (chunk event thread, planner executor and world thread all call it). A change writes the file on the saving thread of
+ * {@link JsonFiles}: no caller waits for the disk.
  */
 final class GeneratedStations {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
@@ -62,6 +63,16 @@ final class GeneratedStations {
         /** Ranked sites, the main one first; the active one is replaced by the site the station was built at. Immutable list. */
         volatile List<WorldStationPlanner.Site> sites;
         volatile int active;
+        /** True for the station of a built village: never built by the station flow, only kept for the network and the spacing. */
+        final boolean village;
+        /**
+         * Progress of the ground work of a lone balloon station on its active site: the step reached (see LoneStationBuilder) and the
+         * ground level its plot was levelled to once decided (Integer.MIN_VALUE before). Reset when the entry changes site.
+         */
+        volatile int step;
+        /** The prefab the station was built with (null: not built yet, or built before it was recorded, which is the player prefab). */
+        volatile String prefab;
+        volatile int ground = Integer.MIN_VALUE;
         /** True for an entry created since the last load; never persisted. */
         final boolean thisSession;
 
@@ -71,6 +82,12 @@ final class GeneratedStations {
 
         Entry(String world, String kind, List<WorldStationPlanner.Site> sites, int active, boolean partner, State state,
               Origin origin, boolean thisSession) {
+            this(world, kind, sites, active, partner, state, origin, thisSession, false);
+        }
+
+        Entry(String world, String kind, List<WorldStationPlanner.Site> sites, int active, boolean partner, State state,
+              Origin origin, boolean thisSession, boolean village) {
+            this.village = village;
             this.world = world;
             this.kind = kind;
             this.sites = List.copyOf(sites);
@@ -95,6 +112,8 @@ final class GeneratedStations {
     /** Identity of each world the registry knows, to tell a recreated world from the one the entries were made for. */
     private final Map<String, UUID> worlds = new HashMap<>();
     private Path file;
+    /** Positions {x, z} of the villages with a station, by world, kept away from by the balloon stations. Null when none is set. */
+    private volatile java.util.function.Function<String, List<int[]>> extraAir;
 
     private GeneratedStations() {}
 
@@ -102,6 +121,8 @@ final class GeneratedStations {
 
     /** Sets the data folder and replaces the content with the file's. An unreadable file is renamed .bad and never overwritten. */
     synchronized void load(Path dataDir) {
+        // a write still waiting would overwrite what is read now
+        JsonFiles.flush();
         file = dataDir.resolve(FILE_NAME);
         entries.clear();
         portals.clear();
@@ -131,8 +152,12 @@ final class GeneratedStations {
                 }
                 active = Math.max(0, Math.min(active, sites.size() - 1));
                 Entry entry = new Entry(d.getString("world").getValue(), d.getString("kind").getValue(), sites, active,
-                        d.getBoolean("partner").getValue(), State.valueOf(d.getString("state").getValue()), readOrigin(d), false);
+                        d.getBoolean("partner").getValue(), State.valueOf(d.getString("state").getValue()), readOrigin(d), false,
+                        d.containsKey("village") && d.get("village").isBoolean() && d.getBoolean("village").getValue());
                 entry.reason = readReason(d);
+                entry.prefab = d.containsKey("prefab") && d.get("prefab").isString() ? d.getString("prefab").getValue() : null;
+                entry.step = d.containsKey("step") && d.get("step").isNumber() ? d.get("step").asNumber().intValue() : 0;
+                entry.ground = d.containsKey("ground") && d.get("ground").isNumber() ? d.get("ground").asNumber().intValue() : Integer.MIN_VALUE;
                 e.add(entry);
             }
             List<Point> p = readPoints(doc.getArray("portals"));
@@ -242,6 +267,12 @@ final class GeneratedStations {
         return arr;
     }
 
+    /** True when the registries may belong to this world: its identity is the stored one, or none is stored yet. Changes nothing. */
+    synchronized boolean sameWorld(String world, UUID uuid) {
+        UUID stored = worlds.get(world);
+        return stored == null || uuid == null || stored.equals(uuid);
+    }
+
     /**
      * Binds a world name to its identity. A world stored under another identity was deleted and recreated: its entries, portals and
      * cells are dropped. A world without stored identity adopts the current one. Returns true when entries were dropped.
@@ -282,6 +313,32 @@ final class GeneratedStations {
         return e;
     }
 
+    /** Adds the station of a built village: kind AIR, land origin, state BUILT, flagged village, and saves. */
+    synchronized Entry addBuiltVillageStation(String world, int x, int z, Rotation rotation) {
+        Entry e = new Entry(world, StationKinds.AIR, List.of(new WorldStationPlanner.Site(x, z, rotation)), 0, false, State.BUILT,
+                Origin.LAND, true, true);
+        entries.add(e);
+        save();
+        return e;
+    }
+
+    /** Sets the positions {x, z} of the villages with a station that balloon stations keep their spacing from; null clears it. */
+    void setExtraAir(java.util.function.Function<String, List<int[]>> f) {
+        extraAir = f;
+    }
+
+    /** The positions given by setExtraAir for a world, never null. */
+    List<int[]> extraAir(String world) {
+        java.util.function.Function<String, List<int[]>> f = extraAir;
+        List<int[]> out = f == null ? null : f.apply(world);
+        return out == null ? List.of() : out;
+    }
+
+    /** The positions {x, z} a balloon station of the world keeps its spacing from in the registry, villages included. */
+    synchronized List<int[]> otherSitesForTest(String world) {
+        return positions(world, StationKinds.AIR, false);
+    }
+
     /** Moves the entry to its next site and saves. False, with nothing changed, when no site is left. Callers run on the world thread. */
     synchronized boolean advance(Entry e) {
         if (e.active + 1 >= e.sites.size()) return false;
@@ -290,8 +347,34 @@ final class GeneratedStations {
         e.z = s.z();
         e.rotation = s.rotation();
         e.active = e.active + 1;
+        e.step = 0;
+        e.ground = Integer.MIN_VALUE;
         save();
         return true;
+    }
+
+    /** True when a station entry planned for the temple portal at (x, z) exists in the world, whatever its state. */
+    synchronized boolean portalStationNear(String world, int x, int z) {
+        long r = WorldStationPlanner.RING_MAX + 40;
+        for (Entry e : entries) {
+            if (e.world.equals(world) && e.origin == Origin.PORTAL && !e.village && (long) (e.x - x) * (e.x - x) + (long) (e.z - z) * (e.z - z) <= r * r) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Records the prefab a station was built with and saves. */
+    synchronized void setPrefab(Entry e, String prefab) {
+        e.prefab = prefab;
+        save();
+    }
+
+    /** Records the progress of the ground work of a lone station (see {@link Entry#step}) and saves. */
+    synchronized void setProgress(Entry e, int step, int ground) {
+        e.step = step;
+        e.ground = ground;
+        save();
     }
 
     /**
@@ -359,6 +442,8 @@ final class GeneratedStations {
         e.rotation = s.rotation();
         e.reason = Reason.UNKNOWN;
         e.oldTerrainSeen = false;
+        e.step = 0;
+        e.ground = Integer.MIN_VALUE;
         e.state = State.PLANNED;
         save();
     }
@@ -381,6 +466,16 @@ final class GeneratedStations {
         portals.add(new Point(world, x, z));
         save();
         return true;
+    }
+
+    /** True when a portal was seen within radius blocks of (x, z). */
+    synchronized boolean portalNear(String world, int x, int z, int radius) {
+        for (Point p : portals) {
+            if (!p.world.equals(world)) continue;
+            long dx = p.x - x, dz = p.z - z;
+            if (dx * dx + dz * dz < (long) radius * radius) return true;
+        }
+        return false;
     }
 
     /** Records a sea cell as planned; false when it already was. */
@@ -447,6 +542,24 @@ final class GeneratedStations {
                 out.add(new int[]{e.x, e.z});
             }
         }
+        if (StationKinds.AIR.equals(kind)) out.addAll(extraAir(world));
+        return out;
+    }
+
+    /**
+     * Every site {x, z} a station of the kind may stand on: all the sites of a PLANNED entry (it may still move to any of them) and the
+     * active site of a BUILT one. A trapper cabin keeps CABIN_CLEARANCE from each of them, so it never stands in the way of a station move.
+     */
+    synchronized List<int[]> allSites(String world, String kind) {
+        List<int[]> out = new ArrayList<>();
+        for (Entry e : entries) {
+            if (!e.world.equals(world) || !e.kind.equals(kind)) continue;
+            if (e.state == State.BUILT) {
+                out.add(new int[]{e.x, e.z});
+            } else if (e.state == State.PLANNED) {
+                for (WorldStationPlanner.Site s : e.sites) out.add(new int[]{s.x(), s.z()});
+            }
+        }
         return out;
     }
 
@@ -461,6 +574,7 @@ final class GeneratedStations {
             if (skipPlannedLand && e.origin == Origin.LAND && e.state == State.PLANNED) continue;
             out.add(new int[]{e.x, e.z});
         }
+        if (StationKinds.AIR.equals(kind)) out.addAll(extraAir(world));
         return out;
     }
 
@@ -490,6 +604,10 @@ final class GeneratedStations {
                 d.put("state", new BsonString(e.state.name()));
                 d.put("origin", new BsonString(e.origin.name()));
                 if (e.reason != Reason.UNKNOWN) d.put("reason", new BsonString(e.reason.name()));
+                if (e.village) d.put("village", new org.bson.BsonBoolean(true));
+                if (e.prefab != null) d.put("prefab", new BsonString(e.prefab));
+                if (e.step != 0) d.put("step", new BsonInt32(e.step));
+                if (e.ground != Integer.MIN_VALUE) d.put("ground", new BsonInt32(e.ground));
                 arr.add(d);
             }
             BsonDocument doc = new BsonDocument();
@@ -507,15 +625,9 @@ final class GeneratedStations {
                 ws.add(d);
             }
             doc.put("worlds", ws);
-            Files.createDirectories(f.getParent());
-            Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
-            Files.writeString(tmp, doc.toJson(), StandardCharsets.UTF_8);
-            try {
-                Files.move(tmp, f, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } catch (IOException | RuntimeException e) {
+            // written on the saving thread: the caller (often the world thread) never waits for the disk
+            JsonFiles.write(f, doc.toJson());
+        } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Cannot write generated-stations.json");
             WorldgenApi.telemetry().error("worldgen", e, null, "save");
         }

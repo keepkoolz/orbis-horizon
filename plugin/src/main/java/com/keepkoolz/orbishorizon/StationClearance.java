@@ -12,8 +12,8 @@ import java.util.logging.Level;
 final class StationClearance {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
 
-    /** Bounding box half side of the boat corridor: the pier frame is turned by quarter turns only, so the corridor reaches 20 blocks on each axis, 22 leaves a margin. */
-    private static final int BOAT_REACH = 22;
+    /** Bounding box half side of the skiff berth: it lies within 3 blocks of the pier end and reaches 5 blocks from its own origin, 10 leaves a margin. */
+    private static final int BOAT_REACH = 10;
     private static final int BALLOON_REACH = 12;
 
     private StationClearance() {
@@ -33,7 +33,7 @@ final class StationClearance {
                         continue;
                     }
                     Rotation r = s.quayRotation == null ? Rotation.None : s.quayRotation;
-                    if (StationGeometry.inBoatCorridor(q, r, BoatBerth.surfaceY(s), x, y, z)) {
+                    if (StationGeometry.inSkiffBerth(q, r, x, y, z)) {
                         return s;
                     }
                 } else {

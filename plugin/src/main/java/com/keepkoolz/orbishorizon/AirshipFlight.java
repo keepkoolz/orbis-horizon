@@ -49,15 +49,9 @@ final class AirshipFlight {
     volatile VoyageState voyage;
     /** Recall to a station in progress, null otherwise. A recall flight also has a (fuel-free) voyage for its approach. */
     volatile RecallState recall;
-    /** Maritime shuttle sailed by BoatAutopilot (boat stations), null otherwise. Never written to a resume file. */
-    volatile ShuttleState shuttle;
 
-    /** The sailing state BoatAutopilot drives: the public shuttle's, else the steamboat voyage's, else null. */
+    /** The sailing state BoatAutopilot drives: the steamboat voyage's, else null. */
     ShuttleState sailState() {
-        ShuttleState s = shuttle;
-        if (s != null) {
-            return s;
-        }
         VoyageState v = voyage;
         return v != null ? v.water : null;
     }

@@ -57,10 +57,9 @@ final class PassengerSeatView {
 
     /**
      * What the caller knows about the vehicle and the seat, for one tick. view: the vehicle as the external view sees it (balloons and airship).
-     * facingYaw: world yaw the mannequins are turned to every tick (a mounted entity keeps its own yaw), NaN to leave them as created.
      */
     record Ctx(UUID vehicleUuid, Ref<EntityStore> main, Ref<EntityStore> observer, boolean dual, UUID pilot, Vector3f seatOffset,
-               Vector3d seatWorld, List<State> registry, PassengerCamera.Source view, float facingYaw) {
+               Vector3d seatWorld, List<State> registry, PassengerCamera.Source view) {
     }
 
     /** Entities of one passenger's seat view. */
@@ -114,10 +113,6 @@ final class PassengerSeatView {
             }
             place(store, s.mannequin, c.seatWorld());
             place(store, s.twin, c.seatWorld());
-            if (!Float.isNaN(c.facingYaw())) {
-                face(store, s.mannequin, c.facingYaw());
-                face(store, s.twin, c.facingYaw());
-            }
             replayAnimation(store, p, s, now);
             // external view, sent once and re-sent only when the entity the client sees changes.
             NetworkId tn = store.getComponent(target, NetworkId.getComponentType());
@@ -145,19 +140,6 @@ final class PassengerSeatView {
         TransformComponent t = store.getComponent(ref, TransformComponent.getComponentType());
         if (t != null) {
             t.setPosition(new Vector3d(pos));
-        }
-    }
-
-    /** Turns an auxiliary entity to a world yaw (pitch and roll zero). */
-    private static void face(Store<EntityStore> store, Ref<EntityStore> ref, float yaw) {
-        if (!valid(ref)) {
-            return;
-        }
-        TransformComponent t = store.getComponent(ref, TransformComponent.getComponentType());
-        if (t != null && t.getRotation().y != yaw) {
-            Rotation3f r = new Rotation3f();
-            r.setYaw(yaw);
-            t.setRotation(r);
         }
     }
 
@@ -227,14 +209,6 @@ final class PassengerSeatView {
     static Ref<EntityStore> spawn(Store<EntityStore> store, Model model, UUID uuid, Vector3d pos, Ref<EntityStore> mountOn,
                                           Vector3f mountOffset, PlayerSkinComponent skin) {
         return spawnImpl(store, model, uuid, pos, new Rotation3f(), true, mountOn, mountOffset, skin);
-    }
-
-    /** Creates an entity that is not mounted on anything, turned to a yaw (the pilot of the moored shuttle). Null on failure. */
-    static Ref<EntityStore> spawnStandalone(Store<EntityStore> store, Model model, UUID uuid, Vector3d pos, float yaw,
-                                            PlayerSkinComponent skin) {
-        Rotation3f r = new Rotation3f();
-        r.setYaw(yaw);
-        return spawnImpl(store, model, uuid, pos, r, false, null, new Vector3f(), skin);
     }
 
     private static Ref<EntityStore> spawnImpl(Store<EntityStore> store, Model model, UUID uuid, Vector3d pos, Rotation3f rotation,

@@ -4,11 +4,10 @@ import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
-import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
-import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.accessor.SectionReader;
+import com.keepkoolz.orbishorizon.api.BuildingVariation;
 import com.keepkoolz.orbishorizon.api.Refusal;
 import org.joml.Vector3i;
 
@@ -80,15 +79,114 @@ final class StationPlacement {
             boolean customStone = stone != null && !stone.equals(BiomeStone.DEFAULT);
             BalloonRegistry.setWood(world, origin, rotation, kind.id, customWood ? wood.species() : null);
             BalloonRegistry.setStone(world, origin, rotation, kind.id, customStone ? stone.family() : null);
-            if (customWood) {
-                rewrite(world, station, origin, rotation, n -> BiomeWood.remapStation(n, wood));
-            }
-            if (customStone) {
-                applyStone(world, station, origin, rotation, stone);
-            }
+            rewriteLook(world, station, origin, rotation, wood, stone);
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Station wood and stone not applied");
             Telemetry.error("deploy", e, Telemetry.kindId(kind), null);
+        }
+    }
+
+    /** Rewrites the wood and the stone of a pasted structure to the given look (null or the default: left as in the prefab). */
+    private static void rewriteLook(World world, StructureShape shape, Vector3i origin, Rotation rotation, BiomeWood.Wood wood,
+                                    BiomeStone.Stone stone) {
+        if (wood != null) {
+            rewrite(world, shape, origin, rotation, n -> BiomeWood.remapStation(n, wood));
+        }
+        if (stone != null && !stone.equals(BiomeStone.DEFAULT)) {
+            applyStone(world, shape, origin, rotation, stone);
+        }
+    }
+
+    /**
+     * Rewrites the wood and the stone of a pasted structure of any shape with the look of the balloon station at its origin, then applies
+     * the variation of the building (see BuildingVariation), and registers nothing. Never throws.
+     */
+    static void applyPlaceLook(World world, StructureShape shape, Vector3i origin, Rotation rotation, BuildingVariation variation) {
+        BiomeWood.Wood wood = null;
+        BiomeStone.Stone stone = null;
+        try {
+            wood = BiomeWood.stationWoodAt(world, origin.x, origin.z);
+            stone = BiomeStone.stoneAt(world, origin.x, origin.z);
+            rewriteLook(world, shape, origin, rotation, wood, stone);
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Wood and stone of the place not applied");
+            Telemetry.error("deploy", e, shape.prefabPath(), "look");
+        }
+        if (variation == null || variation.isNone()) {
+            return;
+        }
+        try {
+            applyVariation(world, shape, origin, rotation, variation, wood, stone);
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Building variation not applied");
+            Telemetry.error("deploy", e, shape.prefabPath(), "variation");
+        }
+    }
+
+    /** The block id the look of the place gives a prefab block: the wood rename, else the stone rename, else the block itself. */
+    static String lookName(String prefabName, BiomeWood.Wood wood, BiomeStone.Stone stone) {
+        String w = wood == null ? prefabName : BiomeWood.remapStation(prefabName, wood);
+        if (!w.equals(prefabName)) {
+            return w;
+        }
+        return stone != null && !stone.equals(BiomeStone.DEFAULT) ? BiomeStone.remap(prefabName, stone) : prefabName;
+    }
+
+    /**
+     * Applies a variation to a pasted building: the swap on every origin cell, in the id the look left there (a cell the swap does not
+     * rename keeps what the look wrote), then the replaced cells, then the emptied ones. Names that do not exist are skipped without a
+     * message, the catalog load already reported them. The rotation of a cell is read back from the world.
+     */
+    private static void applyVariation(World world, StructureShape shape, Vector3i origin, Rotation rotation, BuildingVariation v,
+                                       BiomeWood.Wood wood, BiomeStone.Stone stone) {
+        SectionReader reader = new SectionReader(world.getChunkStore());
+        if (v.rename() != null) {
+            for (StructureShape.Cell c : shape.cells()) {
+                if (c.filler() != 0) {
+                    continue;
+                }
+                String afterLook = lookName(c.name(), wood, stone);
+                String swapped = v.swappedAt(new Vector3i(c.x(), c.y(), c.z()), afterLook);
+                if (!swapped.equals(afterLook)) {
+                    writeNamed(world, reader, c.rotated(rotation).add(origin), swapped);
+                }
+            }
+        }
+        for (java.util.Map.Entry<Vector3i, String> e : v.cells().entrySet()) {
+            writeNamed(world, reader, rotation.rotateYaw(new Vector3i(e.getKey()), new Vector3i()).add(origin), e.getValue());
+        }
+        for (Vector3i d : v.dropped()) {
+            Vector3i p = rotation.rotateYaw(new Vector3i(d), new Vector3i()).add(origin);
+            if (reader.hasStorageInMemory(p.x, p.y, p.z)) {
+                SectionBlocks.setAt(world.getChunkStore(), p.x, p.y, p.z, BlockType.EMPTY_KEY, 4);
+            }
+        }
+    }
+
+    /** Writes the named block at a world cell, keeping the rotation the cell holds. Unknown name or section not in memory: nothing. */
+    private static void writeNamed(World world, SectionReader reader, Vector3i p, String name) {
+        int id = BlockType.getAssetMap().getIndex(name);
+        BlockType type = id < 0 ? null : BlockType.getAssetMap().getAsset(id);
+        if (type == null || !reader.hasStorageInMemory(p.x, p.y, p.z)) {
+            return;
+        }
+        SectionBlocks.setAt(world.getChunkStore(), p.x, p.y, p.z, id, type, reader.getRotationIndex(p.x, p.y, p.z), 0, 4); // 4: no particles
+    }
+
+    /**
+     * Records in the registry the look that applyPlaceLook wrote on the structure of the entry (same place, same result), so the
+     * registered shape holds the renamed blocks. Never throws.
+     */
+    static void recordPlaceLook(World world, Vector3i origin, Rotation rotation, String kindId) {
+        try {
+            BiomeWood.Wood wood = BiomeWood.stationWoodAt(world, origin.x, origin.z);
+            BiomeStone.Stone stone = BiomeStone.stoneAt(world, origin.x, origin.z);
+            boolean customStone = stone != null && !stone.equals(BiomeStone.DEFAULT);
+            BalloonRegistry.setWood(world, origin, rotation, kindId, wood != null ? wood.species() : null);
+            BalloonRegistry.setStone(world, origin, rotation, kindId, customStone ? stone.family() : null);
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Wood and stone of the place not recorded");
+            Telemetry.error("deploy", e, kindId, "look");
         }
     }
 
@@ -299,17 +397,17 @@ final class StationPlacement {
     }
 
     /**
-     * Test of the berth of the station boat: the shuttle laid at berth with its rotation must fit on clear water (hull cells in
-     * water, the rest empty). origin is only the station origin named in the log. Null when the shuttle fits, else the refusal.
+     * Test of the berth of the station boat: the skiff laid at berth with its rotation must fit on clear water (hull cells in
+     * water, the rest empty). origin is only the station origin named in the log. Null when the skiff fits, else the refusal.
      */
     static Refusal berthRefusal(World world, Vector3i berth, Rotation berthRotation, Vector3i origin, Set<Vector3i> emptied,
                                 Set<Vector3i> dredged) {
         SectionReader reader = new SectionReader(world.getChunkStore());
         StructureShape boat;
         try {
-            boat = Deployables.STEAMBOAT_PUBLIC.shape();
+            boat = Deployables.STEAMBOAT_SKIFF.shape();
         } catch (IOException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Sea station: unreadable shuttle shape");
+            LOGGER.at(Level.WARNING).withCause(e).log("Sea station: unreadable skiff shape");
             Telemetry.error("deploy", e, Telemetry.kindId(Deployables.BOAT_STATION), null);
             return new Refusal(null, null, null, null);
         }
@@ -335,15 +433,13 @@ final class StationPlacement {
     }
 
     /**
-     * Bookkeeping of a station that just joined the network once its name window ended: command suggestions, the owner knows it, the
-     * sea chart of a boat station. On any thread.
+     * Bookkeeping of a station that just joined the network once its name window ended: command suggestions, the owner knows it. On any thread.
      */
     static void quayJoined(World world, TransitNetwork.Station s) {
         StationCommand.StationNameType.stationsChanged();
         if (s.owner != null) {
             KnownStations.learn(world.getName(), s.owner, s);
         }
-        SeaCharts.stationAdded(world, s);
     }
 
     /**
@@ -368,20 +464,6 @@ final class StationPlacement {
         } catch (RuntimeException ignored) {
             // the player may be gone
         }
-        if (player != null && station.owner != null && Deployables.BOAT_STATION_KIND.equals(station.kind)) {
-            // The owner of a new maritime station receives the arrival point plan (world thread).
-            world.execute(() -> {
-                try {
-                    Ref<EntityStore> ref = player.getReference();
-                    if (ref != null && ref.isValid()) {
-                        PlaceArrivalInteraction.giveArrivalPlan(ref.getStore(), ref, player);
-                    }
-                } catch (RuntimeException e) {
-                    LOGGER.at(Level.WARNING).withCause(e).log("Arrival point plan not given for '%s'", station.name);
-                    Telemetry.error("transit", e, null, null);
-                }
-            });
-        }
     }
 
     /** First station of the same kind closer than min blocks (master cell of the other station to the given cell), null if none. Other kinds are ignored. */
@@ -401,6 +483,12 @@ final class StationPlacement {
      * (deferred) and tells the player. Safe to call twice (no-op if the station is already registered). On any thread.
      */
     static void completeRegistration(World world, Vector3i origin, Rotation rotation, UUID owner, String name, PlayerRef player, String kind) {
+        completeRegistration(world, origin, rotation, owner, name, player, kind, null);
+    }
+
+    /** Same, with the geometry of the station given (null: converted from the fixed cells of its kind). */
+    static void completeRegistration(World world, Vector3i origin, Rotation rotation, UUID owner, String name, PlayerRef player, String kind,
+                                     StationGeometry.Converted geometry) {
         String chosen;
         TransitNetwork.Station placed;
         // One registration at a time (a disconnection and a Validate can come from different threads).
@@ -416,7 +504,7 @@ final class StationPlacement {
                     wanted = null; // taken since the check
                 }
             }
-            chosen = registerStation(world.getName(), origin, rotation, owner, wanted, kind);
+            chosen = registerStation(world.getName(), origin, rotation, owner, wanted, kind, geometry);
             placed = TransitNetwork.get().at(world.getName(), origin);
         }
         final TransitNetwork.Station toSpawn = placed;
@@ -425,7 +513,6 @@ final class StationPlacement {
                 KnownStations.learn(world.getName(), owner, toSpawn); // whoever places a station knows it
             }
             world.execute(() -> StationMaster.spawn(world.getEntityStore().getStore(), world, toSpawn));
-            SeaCharts.stationAdded(world, toSpawn); // boat stations only: the water around the berth is charted
         }
         try {
             if (player != null) {
@@ -441,6 +528,12 @@ final class StationPlacement {
      * The master NPC (masterUuid) is set later. completeRegistration calls this once the master's name is validated.
      */
     static String registerStation(String world0, Vector3i origin, Rotation rotation, UUID owner, String name, String kind) {
+        return registerStation(world0, origin, rotation, owner, name, kind, null);
+    }
+
+    /** Same, with the geometry of the station given (null: converted from the fixed cells of its kind). */
+    static String registerStation(String world0, Vector3i origin, Rotation rotation, UUID owner, String name, String kind,
+                                  StationGeometry.Converted geometry) {
         TransitNetwork net = TransitNetwork.get();
         String chosen = name;
         if (chosen == null) {
@@ -448,7 +541,12 @@ final class StationPlacement {
             for (TransitNetwork.Station s : net.stations(world0)) taken.add(s.name);
             chosen = TransitNetwork.autoName(taken);
         }
-        net.add(new TransitNetwork.Station(chosen, world0, new Vector3i(origin), rotation, null, owner, new ArrayList<>(), kind));
+        if (geometry == null) {
+            net.add(new TransitNetwork.Station(chosen, world0, new Vector3i(origin), rotation, null, owner, new ArrayList<>(), kind));
+        } else {
+            net.add(new TransitNetwork.Station(chosen, world0, new Vector3i(origin), rotation, null, owner, new ArrayList<>(), kind, true,
+                    owner != null, geometry));
+        }
         net.save();
         StationCommand.StationNameType.stationsChanged();
         return chosen;

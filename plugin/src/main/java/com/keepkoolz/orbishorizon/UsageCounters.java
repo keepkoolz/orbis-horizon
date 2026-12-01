@@ -14,9 +14,10 @@ final class UsageCounters {
             "deploy.balloon", "deploy.balloon_basic", "deploy.balloon_transport", "deploy.airship", "deploy.steamboat", "deploy.steamboat_skiff",
             "deploy.bedroll", "deploy.tent", "deploy.tent_big",
             "takeoff.balloon", "takeoff.balloon_basic", "takeoff.balloon_transport", "takeoff.airship", "takeoff.steamboat", "takeoff.steamboat_skiff",
-            "airship.voyage", "balloon.voyage", "airship.recall", "airship.pilot_hired", "transit.trip", "transit.boatTrip",
+            "airship.voyage", "balloon.voyage", "airship.recall", "airship.pilot_hired", "transit.trip",
             "cage.capture", "glider.jump", "camp.upgrade", "station.contract", "station.masterPlaced", "station.quayPlaced",
-            "boat.skiff.deploy", "boat.skiff.pack");
+            "boat.skiff.deploy", "boat.skiff.pack", "boat.skiff.rent", "boat.skiff.expired",
+            "residents.spawn", "residents.adopt", "residents.remove", "residents.duplicate", "residents.animal.died", "residents.animal.spawn", "village.pilot_hired");
 
     private final Map<String, LongAdder> counters = new ConcurrentHashMap<>();
     /** Counter names in report order: NAMES, then the registered names in the order they arrived. */

@@ -32,9 +32,6 @@ record StationSpec(String kind, Deployables.Kind structure, int[] masterPos, flo
 
     /** Where an operator teleported to this station lands: its first drop point, near the master. */
     static org.joml.Vector3d teleportPoint(World world, TransitNetwork.Station s) {
-        if (Deployables.BOAT_STATION_KIND.equals(s.kind)) {
-            return BoatQuay.dropPoints(world, s).get(0);
-        }
         return TransitAutopilot.dropPoints(world, s, 1).get(0);
     }
 

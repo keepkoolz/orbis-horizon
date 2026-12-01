@@ -27,18 +27,24 @@ final class StationGeometry {
     static Converted convert(String kind, Vector3i origin, Rotation rotation) {
         boolean boat = Deployables.BOAT_STATION_KIND.equals(kind);
         StationSpec spec = boat ? StationSpec.BOAT : StationSpec.BALLOON;
-        int[] mp = spec.masterPos();
-        float[] look = spec.masterLook();
+        int[] quayLocal = boat
+                ? Deployables.BOAT_STATION_PIER_END
+                : new int[] {Deployables.STATION_DOCK_ORIGIN[0], Deployables.STATION_DOCK_ORIGIN[1] - DOCK_ABOVE_QUAY,
+                        Deployables.STATION_DOCK_ORIGIN[2]};
+        return convert(spec.masterPos(), spec.masterLook(), quayLocal, origin, rotation);
+    }
+
+    /**
+     * Geometry of a station described by a whole prefab from its own cells, all in the paste frame of the prefab (the frame the
+     * game pastes in, anchor removed) and before rotation: master cell, point the master looks towards and quay anchor.
+     */
+    static Converted convert(int[] masterPos, float[] masterLook, int[] quayPos, Vector3i origin, Rotation rotation) {
         Vector3i base = new Vector3i(origin);
-        Vector3i master = rotation.rotateYaw(new Vector3i(mp[0], mp[1], mp[2]), new Vector3i()).add(base);
-        Vector3i quayLocal = boat
-                ? new Vector3i(Deployables.BOAT_STATION_PIER_END[0], Deployables.BOAT_STATION_PIER_END[1], Deployables.BOAT_STATION_PIER_END[2])
-                : new Vector3i(Deployables.STATION_DOCK_ORIGIN[0], Deployables.STATION_DOCK_ORIGIN[1] - DOCK_ABOVE_QUAY,
-                        Deployables.STATION_DOCK_ORIGIN[2]);
-        Vector3i quay = rotation.rotateYaw(quayLocal, new Vector3i()).add(base);
+        Vector3i master = rotation.rotateYaw(new Vector3i(masterPos[0], masterPos[1], masterPos[2]), new Vector3i()).add(base);
+        Vector3i quay = rotation.rotateYaw(new Vector3i(quayPos[0], quayPos[1], quayPos[2]), new Vector3i()).add(base);
         // Same convention as StationMaster.facingYaw: forward = (-sin yaw, -cos yaw), towards the look point.
-        Vector3f me = rotation.rotateYaw(new Vector3f(mp[0], mp[1], mp[2]), new Vector3f());
-        Vector3f foot = rotation.rotateYaw(new Vector3f(look[0], look[1], look[2]), new Vector3f());
+        Vector3f me = rotation.rotateYaw(new Vector3f(masterPos[0], masterPos[1], masterPos[2]), new Vector3f());
+        Vector3f foot = rotation.rotateYaw(new Vector3f(masterLook[0], masterLook[1], masterLook[2]), new Vector3f());
         float yaw = (float) Math.toDegrees(Math.atan2(-(foot.x - me.x), -(foot.z - me.z)));
         return new Converted(master, yaw, quay, rotation);
     }
@@ -101,15 +107,17 @@ final class StationGeometry {
     }
 
     /**
-     * Whether a cell is in the corridor of the station boat: in the frame of the pier (rotation r, origin at the pier end), local x
-     * from -8 to 8, local z from 1 to 20, and heights from one under the water surface to eight above it.
+     * Whether a cell is in the placement box of the skiff moored at the berth of a boat station: in the frame of the skiff (berth
+     * origin and berth rotation of the pier end), the placement box of the skiff (local x from -2 to 2, y up to 4 and z from -3 to 5)
+     * from one cell under the water surface.
      */
-    static boolean inBoatCorridor(Vector3i pierEnd, Rotation r, int surfaceY, int x, int y, int z) {
-        if (y < surfaceY - 1 || y > surfaceY + 8) {
-            return false;
-        }
-        Vector3i l = r.toInverse().rotateYaw(new Vector3i(x - pierEnd.x, 0, z - pierEnd.z), new Vector3i());
-        return l.x >= -8 && l.x <= 8 && l.z >= 1 && l.z <= 20;
+    static boolean inSkiffBerth(Vector3i pierEnd, Rotation quayRotation, int x, int y, int z) {
+        Vector3i origin = berthOrigin(pierEnd, quayRotation);
+        Rotation r = berthRotation(quayRotation, false);
+        Vector3i l = r.toInverse().rotateYaw(new Vector3i(x - origin.x, y - origin.y, z - origin.z), new Vector3i());
+        int[] lo = Deployables.STEAMBOAT_SKIFF_PLACE_MIN;
+        int[] hi = Deployables.STEAMBOAT_SKIFF_PLACE_MAX;
+        return l.x >= lo[0] && l.x <= hi[0] && l.y >= lo[1] - 1 && l.y <= hi[1] && l.z >= lo[2] && l.z <= hi[2];
     }
 
     /**
@@ -151,59 +159,12 @@ final class StationGeometry {
      * difference, then x, then z), looped up to count. Without any such cell, count times the centre of the master cell.
      */
     static List<Vector3d> dropPoints(Vector3i master, int count, Standable standable) {
-        return dropPoints(master, count, standable, false);
-    }
-
-    /**
-     * Centre of the drop points of a station. Maritime station: its arrival cell if set and standable, else the cell above the quay
-     * anchor, else the master cell. Any other station: the master cell.
-     */
-    static Vector3i dropCentre(TransitNetwork.Station s, Standable standable) {
-        if (!Deployables.BOAT_STATION_KIND.equals(s.kind)) {
-            return s.master;
-        }
-        Vector3i a = s.arrival;
-        if (a != null && standable.at(a.x, a.y, a.z)) {
-            return a;
-        }
-        Vector3i q = s.quay;
-        return q != null ? new Vector3i(q.x, q.y + 1, q.z) : s.master;
-    }
-
-    static final int ARRIVAL_RADIUS = 16;
-    static final int ARRIVAL_HEIGHT = 8;
-
-    /**
-     * Why an arrival point cannot be set at the cell, as a message key (after "chat."), or null when it can.
-     */
-    static String arrivalRefusal(Vector3i cell, Vector3i quay, boolean owner, boolean standable) {
-        if (!owner) {
-            return "transit.arrival.notOwner";
-        }
-        if (quay == null) {
-            return "transit.arrival.noQuay";
-        }
-        if (!standable) {
-            return "transit.arrival.badSpot";
-        }
-        long dx = cell.x - quay.x;
-        long dz = cell.z - quay.z;
-        if (dx * dx + dz * dz > (long) ARRIVAL_RADIUS * ARRIVAL_RADIUS || Math.abs(cell.y - quay.y) > ARRIVAL_HEIGHT) {
-            return "transit.arrival.tooFar";
-        }
-        return null;
-    }
-
-    /**
-     * Same as the three parameter version around any centre; with includeCentre the centre cell itself is a candidate (distance 0).
-     */
-    static List<Vector3d> dropPoints(Vector3i master, int count, Standable standable, boolean includeCentre) {
         record Candidate(int x, int y, int z, int dist, int dy) {}
         List<Candidate> found = new ArrayList<>();
         for (int dx = -DROP_RADIUS; dx <= DROP_RADIUS; dx++) {
             for (int dz = -DROP_RADIUS; dz <= DROP_RADIUS; dz++) {
                 int d2 = dx * dx + dz * dz;
-                if (d2 > DROP_RADIUS * DROP_RADIUS || (!includeCentre && dx == 0 && dz == 0)) {
+                if (d2 > DROP_RADIUS * DROP_RADIUS || (dx == 0 && dz == 0)) {
                     continue;
                 }
                 for (int dy = -DROP_HEIGHT; dy <= DROP_HEIGHT; dy++) {

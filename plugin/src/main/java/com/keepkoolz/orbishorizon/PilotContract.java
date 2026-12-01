@@ -54,8 +54,8 @@ final class PilotContract {
         return out;
     }
 
-    /** Buys one contract. Returns the message to show on failure, or null when bought (the success message is sent here). */
-    static Message buy(Store<EntityStore> store, Ref<EntityStore> playerRef, PlayerRef player) {
+    /** Takes the price from the inventory. Returns the message to show on failure, or null when paid. */
+    static Message pay(Store<EntityStore> store, Ref<EntityStore> playerRef) {
         try {
             ItemContainer inv = InventoryComponent.getCombined(store, playerRef, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
             Map<String, Integer> have = new LinkedHashMap<>();
@@ -80,8 +80,41 @@ final class PilotContract {
             }
             inv.removeItemStacks(cost);
         } catch (RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Pilot: contract purchase failed before the removal");
+            LOGGER.at(Level.WARNING).withCause(e).log("Pilot: price not taken");
             return Texts.t("crew.contract.failed");
+        }
+        return null;
+    }
+
+    /** Gives the whole price back (what remains after a full inventory is dropped at the player's feet). Never throws. */
+    static void refund(Store<EntityStore> store, Ref<EntityStore> playerRef) {
+        for (Map.Entry<String, Integer> e : PRICE.entrySet()) {
+            ItemStack stack = new ItemStack(e.getKey(), e.getValue());
+            ItemStack rest = stack;
+            try {
+                ItemStackTransaction t = Player.giveItem(stack, playerRef, store);
+                rest = t != null ? t.getRemainder() : stack;
+            } catch (RuntimeException ex) {
+                LOGGER.at(Level.WARNING).withCause(ex).log("Pilot: refund not given, dropped on the ground");
+            }
+            if (rest != null && !rest.isEmpty()) {
+                try {
+                    Vector3d at = store.getComponent(playerRef, TransformComponent.getComponentType()).getPosition();
+                    BalloonManager.dropItems(store, List.of(rest),
+                            new Vector3i((int) Math.floor(at.x), (int) Math.floor(at.y), (int) Math.floor(at.z)));
+                } catch (RuntimeException ex) {
+                    LOGGER.at(Level.WARNING).withCause(ex).log("Pilot: refund not dropped");
+                    Telemetry.error("residents", ex, null, "pilot.refund");
+                }
+            }
+        }
+    }
+
+    /** Buys one contract. Returns the message to show on failure, or null when bought (the success message is sent here). */
+    static Message buy(Store<EntityStore> store, Ref<EntityStore> playerRef, PlayerRef player) {
+        Message refused = pay(store, playerRef);
+        if (refused != null) {
+            return refused;
         }
         // The price is paid: from here on a failure must not lose the contract.
         ItemStack contract = new ItemStack(ITEM_ID, 1);

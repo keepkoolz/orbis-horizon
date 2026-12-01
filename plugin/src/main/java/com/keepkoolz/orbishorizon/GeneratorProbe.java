@@ -1,5 +1,6 @@
 package com.keepkoolz.orbishorizon;
 
+import com.hypixel.hytale.server.core.asset.type.environment.config.Environment;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.worldgen.chunk.ChunkGenerator;
 import com.hypixel.hytale.server.worldgen.chunk.ZoneBiomeResult;
@@ -30,11 +31,6 @@ final class GeneratorProbe implements TerrainProbe {
         return generator instanceof ChunkGenerator ? Availability.READY : Availability.OFF;
     }
 
-    /** Availability for the sea chart: the same, whether or not the world is deleted when it is removed. */
-    static Availability chartAvailability(Object generator) {
-        return availability(false, generator);
-    }
-
     static Availability availability(World world) {
         return availability(world.getWorldConfig().isDeleteOnRemove(), world.getChunkStore().getGenerator());
     }
@@ -50,15 +46,6 @@ final class GeneratorProbe implements TerrainProbe {
             return new GeneratorProbe((ChunkGenerator) generator, (int) world.getWorldConfig().getSeed());
         }
         return null;
-    }
-
-    /** The probe of a world for the sea chart (a throwaway world is accepted), or null while the generator loads or when it is not the game's. */
-    static GeneratorProbe forChart(World world) {
-        Object generator = world.getChunkStore().getGenerator();
-        if (chartAvailability(generator) != Availability.READY) {
-            return null;
-        }
-        return new GeneratorProbe((ChunkGenerator) generator, (int) world.getWorldConfig().getSeed());
     }
 
     @Override
@@ -82,5 +69,19 @@ final class GeneratorProbe implements TerrainProbe {
             return "";
         }
         return r.getBiome().getName();
+    }
+
+    @Override
+    public String environment(int x, int z) {
+        try {
+            ZoneBiomeResult r = generator.getZoneBiomeResultAt(seed, x, z);
+            if (r == null || r.getBiome() == null || r.getBiome().getEnvironmentContainer() == null) {
+                return "";
+            }
+            Environment e = Environment.getAssetMap().getAsset(r.getBiome().getEnvironmentContainer().getEnvironmentAt(seed, x, z));
+            return e == null || e.getId() == null ? "" : e.getId();
+        } catch (RuntimeException e) {
+            return "";
+        }
     }
 }

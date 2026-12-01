@@ -4,10 +4,7 @@
     "Description": "server.orbis_horizon.items.hotair_balloon_boat_station_plan_arrival.description"
   },
   "Icon": "Icons/ItemsGenerated/Recipe_Page.png",
-  "Quality": "Rare",
-  "Categories": [
-    "Items.Recipes"
-  ],
+  "Quality": "OrbisHorizon_Hidden",
   "PlayerAnimationsId": "Item",
   "Model": "Items/Consumables/Recipes/Recipe.blockymodel",
   "Texture": "Items/Consumables/Recipes/Recipe_Texture.png",
@@ -23,18 +20,5 @@
       5
     ]
   },
-  "MaxStack": 1,
-  "Interactions": {
-    "Secondary": {
-      "Interactions": [
-        {
-          "Type": "Transit_PlaceArrival",
-          "Next": {
-            "Type": "ModifyInventory",
-            "AdjustHeldItemQuantity": -1
-          }
-        }
-      ]
-    }
-  }
+  "MaxStack": 1
 }
