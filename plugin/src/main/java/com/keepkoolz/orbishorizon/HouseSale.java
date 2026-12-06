@@ -21,11 +21,20 @@ final class HouseSale {
     static final int ESSENCES_PER_CONCENTRATED = 100;
 
     static State state(VillageLocks.Building b, boolean generatedVillagesEditable) {
-        if (b == null || b.sale == null || b.sale.resident() || b.owner != null) {
+        if (b == null || b.sale == null) {
+            return State.NOT_FOR_SALE;
+        }
+        if (b.listed) {
+            return State.OPEN; // a house put up for sale by its owner: a player's property, the setting does not free it
+        }
+        if (b.sale.resident()) {
             return State.NOT_FOR_SALE;
         }
         if (b.bought) {
             return State.BOUGHT;
+        }
+        if (b.owner != null) {
+            return State.NOT_FOR_SALE;
         }
         if (generatedVillagesEditable || b.settlement.unlocked) {
             return State.FREE;
@@ -43,16 +52,24 @@ final class HouseSale {
      * Same states as {@link #state} otherwise.
      */
     static State buybackState(VillageLocks.Building b, boolean generatedVillagesEditable) {
-        if (b == null || b.sale == null || !b.sale.resident() || b.owner != null) {
+        if (b == null || b.sale == null || !b.sale.resident()) {
             return State.NOT_FOR_SALE;
         }
         if (b.bought) {
             return State.BOUGHT;
         }
+        if (b.owner != null) {
+            return State.NOT_FOR_SALE;
+        }
         if (generatedVillagesEditable || b.settlement.unlocked) {
             return State.FREE;
         }
         return State.OPEN;
+    }
+
+    /** A villager sells their house only to a player they trust: the offer shows for an open building and a trusted player. */
+    static boolean buybackOffered(State state, boolean trusted) {
+        return state == State.OPEN && trusted;
     }
 
     /** What a price takes from a player: concentrated essences for the hundreds, life essences for the rest. */

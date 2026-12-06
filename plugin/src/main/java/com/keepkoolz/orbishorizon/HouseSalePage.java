@@ -69,6 +69,9 @@ final class HouseSalePage extends InteractiveCustomUIPage<HouseSalePage.Data> {
         if (buyback != null) {
             cmd.set("#TitleText.Text", Texts.t("village.owner.buy.title").param("name", buyback.ownerName()));
             cmd.set("#Body.Text", VillageCommand.named(Texts.t("village.owner.buy.body").param("name", buyback.ownerName()), building.settlement, "settlement"));
+        } else if (building.listed) {
+            cmd.set("#TitleText.Text", Texts.t(HouseSale.titleKey(building.prefab)));
+            cmd.set("#Body.Text", Texts.t("village.resale.buy.body").param("essence", price));
         } else {
             cmd.set("#TitleText.Text", Texts.t(HouseSale.titleKey(building.prefab)));
             cmd.set("#Body.Text", VillageCommand.named(Texts.t("village.sale.body"), building.settlement));
@@ -115,6 +118,16 @@ final class HouseSalePage extends InteractiveCustomUIPage<HouseSalePage.Data> {
             playerRef.sendMessage(Texts.t(state == HouseSale.State.FREE ? "village.sale.free" : "village.sale.alreadyBought"));
             return;
         }
+        if (buyback != null && !VillagerTrust.progress(current.getName(), buyback.placeId(), playerRef.getUuid()).trusted()) {
+            playerRef.sendMessage(Texts.t("village.owner.buy.untrusted"));
+            return;
+        }
+        // a house its owner put up for sale: bought from the seller, who is paid, and never by the seller
+        java.util.UUID seller = live.listed ? live.owner : null;
+        if (seller != null && seller.equals(playerRef.getUuid())) {
+            playerRef.sendMessage(Texts.t("village.sale.alreadyBought"));
+            return;
+        }
         int price = priceOf(live, buyback != null);
         List<TransitFare.Payment> pay = charge(store, ref, price);
         if (pay == null) {
@@ -122,7 +135,7 @@ final class HouseSalePage extends InteractiveCustomUIPage<HouseSalePage.Data> {
         }
         boolean marked = false;
         try {
-            marked = VillageLocks.markBought(live);
+            marked = seller != null ? VillageLocks.sellListed(live, seller, playerRef.getUuid()) : VillageLocks.markBought(live, playerRef.getUuid());
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("House purchase not registered");
             Telemetry.error("village-sale", e, null, "mark");
@@ -134,11 +147,39 @@ final class HouseSalePage extends InteractiveCustomUIPage<HouseSalePage.Data> {
             playerRef.sendMessage(Texts.t("village.sale.alreadyBought"));
             return;
         }
-        if (buyback != null) {
-            villagerLeaves(store, current);
+        try {
+            if (buyback != null) {
+                villagerLeaves(store, current);
+            }
+            placeSign(current, live);
+            playerRef.sendMessage(VillageCommand.named(Texts.t("village.sale.bought"), live.settlement));
+        } finally {
+            // the house is sold: the seller is paid even when a step above fails
+            if (seller != null) {
+                paySeller(seller, pay, price, live);
+            }
         }
-        placeSign(current, live);
-        playerRef.sendMessage(VillageCommand.named(Texts.t("village.sale.bought"), live.settlement));
+    }
+
+    /** Records what the seller is owed, the items the buyer paid with, then gives it when the seller is connected. Never throws. */
+    private static void paySeller(java.util.UUID seller, List<TransitFare.Payment> pay, int price, VillageLocks.Building live) {
+        try {
+            List<HousePayouts.Item> items = new ArrayList<>();
+            for (TransitFare.Payment p : pay) {
+                items.add(new HousePayouts.Item(p.itemId(), p.quantity()));
+            }
+            String name = live.settlement.name == null ? "" : live.settlement.name;
+            HousePayouts.Entry e = HousePayouts.add(seller, items, price, name);
+            if (e == null) {
+                LOGGER.at(Level.WARNING).log("House payout not recorded: the seller is owed %d life essences", price);
+                Telemetry.error("village-resale", new IllegalStateException("house payout not recorded"), null, "payout");
+                return;
+            }
+            HousePayouts.deliver(e, VillageCommand.named(Texts.t("village.resale.sold").param("essence", price), live.settlement, "settlement"));
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("House payout not recorded");
+            Telemetry.error("village-resale", e, null, "payout");
+        }
     }
 
     /** The villager of a house bought back leaves for good: recorded first, then its NPC is removed at once. Never throws. */
@@ -173,7 +214,7 @@ final class HouseSalePage extends InteractiveCustomUIPage<HouseSalePage.Data> {
         }
         if (!TransitFare.withdraw(store, ref, pay)) {
             LOGGER.at(Level.WARNING).log("House purchase: cannot withdraw the price despite the counts");
-            playerRef.sendMessage(Texts.t("transit.fare.failed"));
+            playerRef.sendMessage(Texts.t("village.payment.failed"));
             return null;
         }
         return pay;
@@ -194,7 +235,7 @@ final class HouseSalePage extends InteractiveCustomUIPage<HouseSalePage.Data> {
         OwnerSigns.giveToBuyer(playerRef, playerRef.getUuid(), playerRef.getUsername());
     }
 
-    private static void removeSign(World world, VillageLocks.Building live) {
+    static void removeSign(World world, VillageLocks.Building live) {
         try {
             GeneratedSettlement.Sale sale = live.sale;
             ChunkStore chunks = world.getChunkStore();

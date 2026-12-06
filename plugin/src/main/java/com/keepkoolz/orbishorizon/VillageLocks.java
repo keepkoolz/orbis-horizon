@@ -34,7 +34,7 @@ import java.util.logging.Level;
  * check costs one map lookup and a bit test per building of the column.
  *
  * Rule (editableFor): a building with an owner may be edited by its owner only. A building without an owner may be edited when the
- * server setting generatedVillagesEditable is on, when its settlement is unlocked (/orbishorizon village unlock) or when it was bought. Only breaking and placing are refused (BalloonLockSystems): using a block and talking
+ * server setting generatedVillagesEditable is on, when its settlement is unlocked (/orbishorizon village unlock) or when it was bought, and by nobody while its owner has put it up for sale. Only breaking and placing are refused (BalloonLockSystems): using a block and talking
  * to an NPC are untouched.
  */
 final class VillageLocks {
@@ -52,6 +52,7 @@ final class VillageLocks {
         volatile String name;
         volatile boolean unlocked;
         volatile List<Building> buildings = List.of();
+        volatile GeneratedSettlement.Place place;
 
         Settlement(String world, String id, UUID worldUuid, String name, boolean unlocked) {
             this.world = world;
@@ -60,6 +61,19 @@ final class VillageLocks {
             this.name = name;
             this.unlocked = unlocked;
         }
+    }
+
+    /** The renter of an inn room. */
+    record Tenant(UUID uuid, String name) {
+    }
+
+    /** A room of a registered building. */
+    record RoomRef(Building building, int room) {
+    }
+
+    /** A key for a world cell, 21 signed bits per axis. */
+    static long cellKey(int x, int y, int z) {
+        return ((long) (x & 0x1FFFFF) << 42) | ((long) (y & 0x1FFFFF) << 21) | (z & 0x1FFFFF);
     }
 
     /** One locked building: its prefab, paste origin and rotation, and its optional owner. */
@@ -71,8 +85,17 @@ final class VillageLocks {
         final int z;
         final Rotation rotation;
         final GeneratedSettlement.Sale sale;
+        final List<GeneratedSettlement.Cell> doors;
+        final List<GeneratedSettlement.Room> rooms;
+        /** The tenant of each rented room, by room index. Changed under the lock of the class. */
+        final Map<Integer, Tenant> tenants = new ConcurrentHashMap<>();
+        /** One cell per door cell, in the same order: where a player stands inside the door. Empty when no door has one, null for a door without one. */
+        final List<GeneratedSettlement.Cell> insides;
+        private final java.util.Set<Long> doorKeys;
         volatile UUID owner;
         volatile boolean bought;
+        /** The owner put the house up for sale: nobody edits or opens it until it is bought or taken off the market. */
+        volatile boolean listed;
 
         Building(Settlement settlement, String prefab, int x, int y, int z, Rotation rotation, UUID owner) {
             this(settlement, prefab, x, y, z, rotation, owner, null, false);
@@ -80,6 +103,17 @@ final class VillageLocks {
 
         Building(Settlement settlement, String prefab, int x, int y, int z, Rotation rotation, UUID owner, GeneratedSettlement.Sale sale,
                 boolean bought) {
+            this(settlement, prefab, x, y, z, rotation, owner, sale, bought, List.of(), List.of());
+        }
+
+        Building(Settlement settlement, String prefab, int x, int y, int z, Rotation rotation, UUID owner, GeneratedSettlement.Sale sale,
+                boolean bought, List<GeneratedSettlement.Cell> doors, List<GeneratedSettlement.Room> rooms) {
+            this(settlement, prefab, x, y, z, rotation, owner, sale, bought, doors, rooms, List.of());
+        }
+
+        Building(Settlement settlement, String prefab, int x, int y, int z, Rotation rotation, UUID owner, GeneratedSettlement.Sale sale,
+                boolean bought, List<GeneratedSettlement.Cell> doors, List<GeneratedSettlement.Room> rooms,
+                List<GeneratedSettlement.Cell> insides) {
             this.settlement = settlement;
             this.prefab = prefab;
             this.x = x;
@@ -89,6 +123,69 @@ final class VillageLocks {
             this.owner = owner;
             this.sale = sale;
             this.bought = bought;
+            this.doors = doors == null ? List.of() : List.copyOf(doors);
+            this.rooms = rooms == null ? List.of() : List.copyOf(rooms);
+            // parallel to the doors, or none: a list of another size or without any cell is dropped
+            this.insides = insides == null || insides.size() != this.doors.size() || insides.stream().allMatch(java.util.Objects::isNull)
+                    ? List.of() : java.util.Collections.unmodifiableList(new ArrayList<>(insides));
+            java.util.Set<Long> keys = new java.util.HashSet<>();
+            for (GeneratedSettlement.Cell c : this.doors) {
+                keys.add(cellKey(c.x(), c.y(), c.z()));
+            }
+            this.doorKeys = keys;
+        }
+
+        /** Whether this world cell is a cell of one of the doors of the building. */
+        boolean isDoor(int x, int y, int z) {
+            return !doorKeys.isEmpty() && doorKeys.contains(cellKey(x, y, z));
+        }
+
+        /** The inside cell of this door cell, null when the cell is no door cell of the building or its door has no inside cell. */
+        GeneratedSettlement.Cell insideOf(int x, int y, int z) {
+            if (insides.isEmpty()) {
+                return null;
+            }
+            for (int i = 0; i < doors.size(); i++) {
+                GeneratedSettlement.Cell c = doors.get(i);
+                if (c.x() == x && c.y() == y && c.z() == z) {
+                    return insides.get(i);
+                }
+            }
+            return null;
+        }
+
+        /** The room whose door holds this cell, -1 when none. */
+        int roomOfDoor(int x, int y, int z) {
+            for (int i = 0; i < rooms.size(); i++) {
+                for (GeneratedSettlement.Cell c : rooms.get(i).door()) {
+                    if (c.x() == x && c.y() == y && c.z() == z) {
+                        return i;
+                    }
+                }
+            }
+            return -1;
+        }
+
+        /** The room whose box holds this cell, -1 when none. */
+        int roomAt(int x, int y, int z) {
+            for (int i = 0; i < rooms.size(); i++) {
+                GeneratedSettlement.Room r = rooms.get(i);
+                if (x >= r.min().x() && x <= r.max().x() && y >= r.min().y() && y <= r.max().y() && z >= r.min().z() && z <= r.max().z()) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        /** The room whose sign is on this cell, -1 when none. */
+        int roomOfSign(int x, int y, int z) {
+            for (int i = 0; i < rooms.size(); i++) {
+                GeneratedSettlement.Cell c = rooms.get(i).sign();
+                if (c != null && c.x() == x && c.y() == y && c.z() == z) {
+                    return i;
+                }
+            }
+            return -1;
         }
 
         boolean samePlace(String prefab, int x, int y, int z, Rotation rotation) {
@@ -192,15 +289,55 @@ final class VillageLocks {
             return null;
         }
 
+        /** The room whose box holds this cell. Every building of the column is tested, as the air of a room is not a locked cell. */
+        RoomRef roomAt(int x, int y, int z) {
+            Item[] items = byColumn.get(key(x >> CHUNK_SHIFT, z >> CHUNK_SHIFT));
+            if (items == null) {
+                return null;
+            }
+            for (Item it : items) {
+                int room = it.building().roomAt(x, y, z);
+                if (room >= 0) {
+                    return new RoomRef(it.building(), room);
+                }
+            }
+            return null;
+        }
+
+        /** The room whose sign is on this cell. */
+        RoomRef roomSignAt(int x, int y, int z) {
+            Item[] items = byColumn.get(key(x >> CHUNK_SHIFT, z >> CHUNK_SHIFT));
+            if (items == null) {
+                return null;
+            }
+            for (Item it : items) {
+                int room = it.building().roomOfSign(x, y, z);
+                if (room >= 0) {
+                    return new RoomRef(it.building(), room);
+                }
+            }
+            return null;
+        }
+
         boolean isEmpty() {
             return byColumn.isEmpty();
         }
     }
 
+    /** The settlements of a world that have a place and a name, and the owner of each station origin. Immutable. */
+    record Places(List<Settlement> list, Map<GeneratedSettlement.Origin, Settlement> byStation) {
+        static final Places EMPTY = new Places(List.of(), Map.of());
+    }
+
+    private static final Map<String, Places> PLACES = new ConcurrentHashMap<>();
     private static final List<Settlement> SETTLEMENTS = new ArrayList<>();
     private static final Map<String, Index> INDEX = new ConcurrentHashMap<>();
     private static final Map<String, int[]> PREFAB_CELLS = new ConcurrentHashMap<>();
     private static final Map<String, VillageLockCells> TURNED = new ConcurrentHashMap<>();
+    /** The worlds that have at least one tenant. Rebuilt with the index of a world and changed by rent and giveBack, under the class lock. */
+    private static final java.util.Set<String> TENANT_WORLDS = ConcurrentHashMap.newKeySet();
+    /** The worlds whose bought houses have been given their owners once (adoptBuyers). Changed under the class lock. */
+    private static final java.util.Set<String> BUYERS_ADOPTED = ConcurrentHashMap.newKeySet();
     private static volatile CellSource source = VillageLocks::prefabCells;
     private static volatile Path file;
 
@@ -209,10 +346,13 @@ final class VillageLocks {
 
     /**
      * Whether a player may break and place in a building: an owned building by its owner only, whatever the setting and the unlock; a
-     * building without an owner when the server setting is on, its settlement is unlocked or the building was bought. player is null
-     * for an action without a player. Pure.
+     * building without an owner when the server setting is on, its settlement is unlocked or the building was bought. A building its
+     * owner put up for sale is edited by nobody. player is null for an action without a player. Pure.
      */
-    static boolean editableFor(boolean setting, boolean unlocked, boolean bought, UUID owner, UUID player) {
+    static boolean editableFor(boolean setting, boolean unlocked, boolean bought, boolean listed, UUID owner, UUID player) {
+        if (listed) {
+            return false;
+        }
         if (owner != null) {
             return owner.equals(player);
         }
@@ -227,7 +367,7 @@ final class VillageLocks {
                 return null;
             }
             Building b = index.at(x, y, z);
-            if (b == null || editableFor(TransitSettings.generatedVillagesEditable(), b.settlement.unlocked, b.bought, b.owner, player)) {
+            if (b == null || editableFor(TransitSettings.generatedVillagesEditable(), b.settlement.unlocked, b.bought, b.listed, b.owner, player)) {
                 return null;
             }
             return b;
@@ -256,6 +396,40 @@ final class VillageLocks {
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Village sale lookup failed");
             Telemetry.error("village-lock", e, null, "sale-at");
+            return null;
+        }
+    }
+
+    /** The building that has a door on this cell, null if none. Never throws. */
+    static Building doorAt(String world, int x, int y, int z) {
+        try {
+            Building b = indexOf(world).at(x, y, z);
+            return b != null && b.isDoor(x, y, z) ? b : null;
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Village door lookup failed");
+            Telemetry.error("village-lock", e, null, "door-at");
+            return null;
+        }
+    }
+
+    /** The inn room whose box holds this cell, null if none. Never throws. */
+    static RoomRef roomAt(String world, int x, int y, int z) {
+        try {
+            return indexOf(world).roomAt(x, y, z);
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Village room lookup failed");
+            Telemetry.error("village-lock", e, null, "room-at");
+            return null;
+        }
+    }
+
+    /** The inn room whose sign is on this cell, null if none. Never throws. */
+    static RoomRef roomSignAt(String world, int x, int y, int z) {
+        try {
+            return indexOf(world).roomSignAt(x, y, z);
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Village room sign lookup failed");
+            Telemetry.error("village-lock", e, null, "room-sign-at");
             return null;
         }
     }
@@ -290,7 +464,77 @@ final class VillageLocks {
         }
         Index index = Index.build(items);
         INDEX.put(world, index);
+        rebuildPlaces(world);
+        recountTenants(world);
         return index;
+    }
+
+    /** Records whether the world has a tenant. Under the class lock. */
+    private static void recountTenants(String world) {
+        boolean any = false;
+        for (Settlement s : SETTLEMENTS) {
+            if (!s.world.equals(world)) {
+                continue;
+            }
+            for (Building b : s.buildings) {
+                any |= !b.tenants.isEmpty();
+            }
+        }
+        if (any) {
+            TENANT_WORLDS.add(world);
+        } else {
+            TENANT_WORLDS.remove(world);
+        }
+    }
+
+    /** Whether some room of the world has a tenant. A flag read, no lock. */
+    static boolean hasTenants(String world) {
+        return TENANT_WORLDS.contains(world);
+    }
+
+    /** Builds and stores the places snapshot of a world. Under the class lock. */
+    private static void rebuildPlaces(String world) {
+        List<Settlement> list = new ArrayList<>();
+        Map<GeneratedSettlement.Origin, Settlement> byStation = new HashMap<>();
+        for (Settlement s : SETTLEMENTS) {
+            GeneratedSettlement.Place p = s.place;
+            if (!s.world.equals(world) || p == null || s.name == null) {
+                continue;
+            }
+            list.add(s);
+            if (p.station() != null) {
+                byStation.putIfAbsent(p.station(), s);
+            }
+        }
+        PLACES.put(world, list.isEmpty() ? Places.EMPTY : new Places(List.copyOf(list), Map.copyOf(byStation)));
+    }
+
+    /** The settlements of a world that have a place and a name, in registration order. Immutable, read without a lock. */
+    static List<Settlement> places(String world) {
+        Places p = PLACES.get(world);
+        return p == null ? List.of() : p.list();
+    }
+
+    /** The settlement whose own station has this origin, null if none. Read without a lock. */
+    static Settlement ownerOfStation(String world, int x, int y, int z) {
+        Places p = PLACES.get(world);
+        return p == null ? null : p.byStation().get(new GeneratedSettlement.Origin(x, y, z));
+    }
+
+    /** The place of {@link #places} whose centre is (x, z), null if none. */
+    static Settlement placeAt(String world, int x, int z) {
+        for (Settlement s : places(world)) {
+            GeneratedSettlement.Place p = s.place;
+            if (p != null && p.x() == x && p.z() == z) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /** The settlement of this id, null if none. */
+    static synchronized Settlement byId(String world, String id) {
+        return find(world, id);
     }
 
     /** The cells of a building prefab with the game's own reading of the prefab, cached per prefab and rotation. Null when unreadable. */
@@ -358,7 +602,8 @@ final class VillageLocks {
     private static boolean put(String world, UUID worldUuid, GeneratedSettlement g) {
         Settlement old = find(world, g.id());
         Settlement s = old != null ? old : new Settlement(world, g.id(), worldUuid, g.name(), false);
-        boolean changed = old == null || !Objects.equals(old.name, g.name()) || (worldUuid != null && !worldUuid.equals(old.worldUuid));
+        boolean changed = old == null || !Objects.equals(old.name, g.name()) || (worldUuid != null && !worldUuid.equals(old.worldUuid))
+                || !Objects.equals(old.place, g.place());
         List<Building> next = new ArrayList<>(g.buildings().size());
         for (GeneratedSettlement.Building gb : g.buildings()) {
             if (gb == null || gb.prefab() == null) {
@@ -366,14 +611,27 @@ final class VillageLocks {
             }
             UUID owner = null;
             boolean bought = false;
+            boolean listed = false;
+            Building kept = null;
             for (Building b : s.buildings) {
                 if (b.samePlace(gb.prefab(), gb.x(), gb.y(), gb.z(), gb.rotation())) {
                     owner = b.owner;
                     bought = b.bought;
+                    listed = b.listed;
+                    kept = b;
                     break;
                 }
             }
-            next.add(new Building(s, gb.prefab(), gb.x(), gb.y(), gb.z(), gb.rotation(), owner, gb.sale(), bought));
+            Building nb = new Building(s, gb.prefab(), gb.x(), gb.y(), gb.z(), gb.rotation(), owner, gb.sale(), bought, gb.doors(), gb.rooms(), gb.insides());
+            nb.listed = listed;
+            if (kept != null) {
+                kept.tenants.forEach((room, t) -> {
+                    if (room >= 0 && room < nb.rooms.size()) {
+                        nb.tenants.put(room, t);
+                    }
+                });
+            }
+            next.add(nb);
         }
         if (!changed) {
             changed = !samePlaces(s.buildings, next);
@@ -382,6 +640,7 @@ final class VillageLocks {
             return false;
         }
         s.name = g.name();
+        s.place = g.place();
         if (worldUuid != null) {
             s.worldUuid = worldUuid;
         }
@@ -398,7 +657,8 @@ final class VillageLocks {
         }
         for (int i = 0; i < a.size(); i++) {
             Building x = a.get(i);
-            if (!b.get(i).samePlace(x.prefab, x.x, x.y, x.z, x.rotation) || !Objects.equals(b.get(i).sale, x.sale)) {
+            if (!b.get(i).samePlace(x.prefab, x.x, x.y, x.z, x.rotation) || !Objects.equals(b.get(i).sale, x.sale)
+                    || !b.get(i).doors.equals(x.doors) || !b.get(i).rooms.equals(x.rooms) || !b.get(i).insides.equals(x.insides)) {
                 return false;
             }
         }
@@ -424,37 +684,66 @@ final class VillageLocks {
      * World start: the settlements recorded under another identity of the world name (the world was deleted and made again) are
      * dropped, the others adopt the identity, then the index is built. Never throws.
      */
-    static synchronized void prepareWorld(String world, UUID uuid) {
+    static void prepareWorld(String world, UUID uuid) {
+        boolean otherIdentityDropped = false;
         try {
-            boolean changed = false;
-            if (uuid != null) {
-                for (java.util.Iterator<Settlement> it = SETTLEMENTS.iterator(); it.hasNext(); ) {
-                    Settlement s = it.next();
-                    if (!s.world.equals(world)) {
-                        continue;
-                    }
-                    if (s.worldUuid != null && !uuid.equals(s.worldUuid)) {
-                        it.remove();
-                        changed = true;
-                    } else if (s.worldUuid == null) {
-                        s.worldUuid = uuid;
-                        changed = true;
-                    }
-                }
-            }
-            if (changed) {
-                save();
-            }
-            rebuild(world);
+            otherIdentityDropped = prepareLocked(world, uuid);
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Village locks of %s not prepared", world);
             Telemetry.error("village-lock", e, null, "prepare");
         }
+        try {
+            adoptBuyers(world, sale -> {
+                OwnerSigns.Entry e = OwnerSigns.at(world, sale.x(), sale.y(), sale.z());
+                return e == null ? null : e.owner();
+            });
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Buyers of %s not adopted", world);
+            Telemetry.error("village-lock", e, null, "adopt");
+        }
+        if (otherIdentityDropped) {
+            // outside the class lock: the known settlements have a lock of their own
+            try {
+                KnownSettlements.get().forgetWorld(world);
+                KnownSettlements.get().save();
+            } catch (RuntimeException e) {
+                LOGGER.at(Level.WARNING).withCause(e).log("Known settlements of %s not forgotten", world);
+                Telemetry.error("village-lock", e, null, "forget-known");
+            }
+        }
+    }
+
+    /** The body of prepareWorld under the class lock. True when a record of another identity of the world name was dropped. */
+    private static synchronized boolean prepareLocked(String world, UUID uuid) {
+        boolean changed = false;
+        boolean dropped = false;
+        if (uuid != null) {
+            for (java.util.Iterator<Settlement> it = SETTLEMENTS.iterator(); it.hasNext(); ) {
+                Settlement s = it.next();
+                if (!s.world.equals(world)) {
+                    continue;
+                }
+                if (s.worldUuid != null && !uuid.equals(s.worldUuid)) {
+                    it.remove();
+                    changed = true;
+                    dropped = true;
+                } else if (s.worldUuid == null) {
+                    s.worldUuid = uuid;
+                    changed = true;
+                }
+            }
+        }
+        if (changed) {
+            save();
+        }
+        rebuild(world);
+        return dropped;
     }
 
     /** World removed: its index goes, the records stay. */
     static void dropWorld(String world) {
         INDEX.remove(world);
+        PLACES.remove(world);
     }
 
     private static Settlement find(String world, String id) {
@@ -523,32 +812,160 @@ final class VillageLocks {
     }
 
     /**
-     * Marks a building as bought, which opens it to everyone. The live building of its settlement is the one marked (a registration
-     * after the lookup may have replaced the objects), found by place; false when the settlement is no longer registered, the building
-     * is gone or it already was bought. The index holds the building itself, so it is not rebuilt.
+     * Marks a building as bought and gives it to its buyer, who alone may then edit it and, with the doors of the building, open them.
+     * The live building of its settlement is the one marked (a registration after the lookup may have replaced the objects), found by
+     * place; false when the buyer is null, the settlement is no longer registered, the building is gone or it already was bought. The
+     * index holds the building itself, so it is not rebuilt.
      */
-    static synchronized boolean markBought(Building b) {
-        if (b == null || !SETTLEMENTS.contains(b.settlement)) {
-            return false;
-        }
-        Building live = null;
-        for (Building c : b.settlement.buildings) {
-            if (c.samePlace(b.prefab, b.x, b.y, b.z, b.rotation)) {
-                live = c;
-                break;
-            }
-        }
-        if (live == null || live.bought) {
+    static synchronized boolean markBought(Building b, UUID buyer) {
+        Building live = live(b);
+        if (buyer == null || live == null || live.bought) {
             return false;
         }
         live.bought = true;
+        live.owner = buyer;
+        live.listed = false;
         save();
         return true;
+    }
+
+    /**
+     * Puts the bought house of an owner up for sale: it stays theirs and nobody edits or opens it until it is bought or taken off the
+     * market. Checked on the live building under the lock: false when it is gone, has no owner or another one, or is already listed.
+     */
+    static synchronized boolean list(Building b, UUID owner) {
+        Building live = live(b);
+        if (owner == null || live == null || live.listed || !owner.equals(live.owner)) {
+            return false;
+        }
+        live.listed = true;
+        save();
+        return true;
+    }
+
+    /** Takes a house off the market for its owner. False when the building is gone, listed no more or owned by another. */
+    static synchronized boolean unlist(Building b, UUID owner) {
+        Building live = live(b);
+        if (owner == null || live == null || !live.listed || !owner.equals(live.owner)) {
+            return false;
+        }
+        live.listed = false;
+        save();
+        return true;
+    }
+
+    /**
+     * Gives a listed house from its seller to its buyer, in one write. False when the building is gone, is not listed, is not the seller's,
+     * or the buyer is null or the seller.
+     */
+    static synchronized boolean sellListed(Building b, UUID seller, UUID buyer) {
+        Building live = live(b);
+        if (seller == null || buyer == null || buyer.equals(seller) || live == null || !live.listed || !seller.equals(live.owner)) {
+            return false;
+        }
+        live.owner = buyer;
+        live.bought = true;
+        live.listed = false;
+        save();
+        return true;
+    }
+
+    /**
+     * Gives an owner to the buildings bought before purchases recorded their buyer: a bought building without an owner takes the owner
+     * of its sale sign, when signOwner knows one. Returns the number of buildings that received an owner. A world is adopted once: the
+     * first run is recorded in the file and the next ones do nothing, so a sign placed later never claims a house.
+     */
+    static synchronized int adoptBuyers(String world, java.util.function.Function<GeneratedSettlement.Sale, UUID> signOwner) {
+        if (BUYERS_ADOPTED.contains(world)) {
+            return 0;
+        }
+        int adopted = 0;
+        for (Settlement s : SETTLEMENTS) {
+            if (!s.world.equals(world)) {
+                continue;
+            }
+            for (Building b : s.buildings) {
+                if (!b.bought || b.owner != null || b.sale == null) {
+                    continue;
+                }
+                UUID owner = signOwner.apply(b.sale);
+                if (owner != null) {
+                    b.owner = owner;
+                    adopted++;
+                }
+            }
+        }
+        BUYERS_ADOPTED.add(world);
+        save();
+        return adopted;
+    }
+
+    /** The live building of a registered settlement at the place of b (a registration after a lookup may have replaced the objects), null if gone. */
+    private static Building live(Building b) {
+        if (b == null || !SETTLEMENTS.contains(b.settlement)) {
+            return null;
+        }
+        for (Building c : b.settlement.buildings) {
+            if (c.samePlace(b.prefab, b.x, b.y, b.z, b.rotation)) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    /** The tenant of a room, null when it is free or out of range. */
+    static Tenant tenantOf(Building b, int room) {
+        return b == null ? null : b.tenants.get(room);
+    }
+
+    /**
+     * Rents a room: false when the room is out of range or already rented, or when the player already rents a room of this building (one
+     * per inn). The live building is the one changed.
+     */
+    static synchronized boolean rent(Building b, int room, UUID uuid, String name) {
+        Building live = live(b);
+        if (live == null || uuid == null || room < 0 || room >= live.rooms.size() || live.tenants.containsKey(room) || hasRoomIn(live, uuid)) {
+            return false;
+        }
+        live.tenants.put(room, new Tenant(uuid, name));
+        recountTenants(live.settlement.world);
+        save();
+        return true;
+    }
+
+    /** Gives a room back: false when it has no tenant or the tenant is another player. */
+    static synchronized boolean giveBack(Building b, int room, UUID uuid) {
+        Building live = live(b);
+        if (live == null || uuid == null) {
+            return false;
+        }
+        Tenant t = live.tenants.get(room);
+        if (t == null || !uuid.equals(t.uuid())) {
+            return false;
+        }
+        live.tenants.remove(room);
+        recountTenants(live.settlement.world);
+        save();
+        return true;
+    }
+
+    /** Whether the player rents a room of this building. */
+    static boolean hasRoomIn(Building b, UUID uuid) {
+        if (b == null || uuid == null) {
+            return false;
+        }
+        for (Tenant t : b.tenants.values()) {
+            if (uuid.equals(t.uuid())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static synchronized void setOwner(Building b, UUID owner) {
         if (!Objects.equals(b.owner, owner)) {
             b.owner = owner;
+            b.listed = false;
             save();
         }
     }
@@ -566,6 +983,9 @@ final class VillageLocks {
         file = dataDir.resolve(FILE_NAME);
         SETTLEMENTS.clear();
         INDEX.clear();
+        PLACES.clear();
+        TENANT_WORLDS.clear();
+        BUYERS_ADOPTED.clear();
         if (!Files.isRegularFile(file)) {
             return;
         }
@@ -584,6 +1004,15 @@ final class VillageLocks {
                     Telemetry.error("village-lock", e, null, "load-record");
                 }
             }
+            for (String w : worldsOfSettlements()) {
+                rebuildPlaces(w);
+                recountTenants(w);
+            }
+            for (BsonValue v : doc.getArray("buyersAdopted", new BsonArray())) {
+                if (v.isString()) {
+                    BUYERS_ADOPTED.add(v.asString().getValue());
+                }
+            }
             if (skipped > 0) {
                 try {
                     Files.copy(file, file.resolveSibling(FILE_NAME + ".bad"), StandardCopyOption.REPLACE_EXISTING);
@@ -595,12 +1024,55 @@ final class VillageLocks {
             LOGGER.at(Level.WARNING).withCause(e).log("%s unreadable, no village lock", FILE_NAME);
             Telemetry.error("village-lock", e, null, "load");
             SETTLEMENTS.clear();
+            PLACES.clear();
+            TENANT_WORLDS.clear();
+            BUYERS_ADOPTED.clear();
             try {
                 Files.move(file, file.resolveSibling(FILE_NAME + ".bad"), StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException e2) {
                 LOGGER.at(Level.WARNING).withCause(e2).log("Cannot rename %s to .bad", FILE_NAME);
             }
         }
+    }
+
+    private static java.util.Set<String> worldsOfSettlements() {
+        java.util.Set<String> worlds = new java.util.LinkedHashSet<>();
+        for (Settlement s : SETTLEMENTS) {
+            worlds.add(s.world);
+        }
+        return worlds;
+    }
+
+    /** The place of a record, null when absent or incomplete: a secondary field never costs the locks of the settlement. */
+    private static GeneratedSettlement.Place readPlace(BsonDocument d) {
+        try {
+            if (!d.containsKey("place") || !d.get("place").isDocument()) {
+                return null;
+            }
+            BsonDocument pd = d.getDocument("place");
+            GeneratedSettlement.Origin station = null;
+            if (pd.containsKey("station") && pd.get("station").isDocument()) {
+                BsonDocument sd = pd.getDocument("station");
+                station = new GeneratedSettlement.Origin(sd.getNumber("x").intValue(), sd.getNumber("y").intValue(), sd.getNumber("z").intValue());
+            }
+            return new GeneratedSettlement.Place(pd.getString("kind").getValue(), pd.getNumber("x").intValue(), pd.getNumber("y").intValue(),
+                    pd.getNumber("z").intValue(), pd.getNumber("radius").intValue(), station);
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Incomplete place in %s ignored", FILE_NAME);
+            return null;
+        }
+    }
+
+    private static GeneratedSettlement.Cell readCell(BsonDocument d) {
+        return new GeneratedSettlement.Cell(d.getNumber("x").intValue(), d.getNumber("y").intValue(), d.getNumber("z").intValue());
+    }
+
+    private static BsonDocument cellDoc(GeneratedSettlement.Cell c) {
+        BsonDocument d = new BsonDocument();
+        d.put("x", new BsonInt32(c.x()));
+        d.put("y", new BsonInt32(c.y()));
+        d.put("z", new BsonInt32(c.z()));
+        return d;
     }
 
     private static Settlement readSettlement(BsonDocument d) {
@@ -622,10 +1094,46 @@ final class VillageLocks {
                         sd.getNumber("z").intValue(), sd.containsKey("resident") && sd.get("resident").isBoolean() && sd.getBoolean("resident").getValue());
             }
             boolean bought = bd.containsKey("bought") && bd.get("bought").isBoolean() && bd.getBoolean("bought").getValue();
-            buildings.add(new Building(s, bd.getString("prefab").getValue(), bd.getNumber("x").intValue(), bd.getNumber("y").intValue(),
-                    bd.getNumber("z").intValue(), rot, owner, sale, bought));
+            List<GeneratedSettlement.Cell> doors = new ArrayList<>();
+            List<GeneratedSettlement.Cell> insides = new ArrayList<>();
+            for (BsonValue v : bd.getArray("doors", new BsonArray())) {
+                BsonDocument dd = v.asDocument();
+                doors.add(readCell(dd));
+                insides.add(dd.containsKey("inside") && dd.get("inside").isDocument() ? readCell(dd.getDocument("inside")) : null);
+            }
+            List<GeneratedSettlement.Room> rooms = new ArrayList<>();
+            for (BsonValue v : bd.getArray("rooms", new BsonArray())) {
+                BsonDocument rd = v.asDocument();
+                List<GeneratedSettlement.Cell> rdoor = new ArrayList<>();
+                for (BsonValue dv : rd.getArray("door", new BsonArray())) {
+                    rdoor.add(readCell(dv.asDocument()));
+                }
+                GeneratedSettlement.Cell sign = rd.containsKey("sign") && rd.get("sign").isDocument() ? readCell(rd.getDocument("sign")) : null;
+                int signRotation = rd.containsKey("rotation") && rd.get("rotation").isNumber() ? rd.getNumber("rotation").intValue() : 0;
+                rooms.add(new GeneratedSettlement.Room(readCell(rd.getDocument("min")), readCell(rd.getDocument("max")), rdoor, sign, signRotation));
+            }
+            // the doors of the rooms are written with the rooms only: the doors of the building are the written ones and those
+            java.util.Set<GeneratedSettlement.Cell> known = new java.util.HashSet<>(doors);
+            for (GeneratedSettlement.Room r : rooms) {
+                for (GeneratedSettlement.Cell c : r.door()) {
+                    if (known.add(c)) {
+                        doors.add(c);
+                        insides.add(null);
+                    }
+                }
+            }
+            Building nb = new Building(s, bd.getString("prefab").getValue(), bd.getNumber("x").intValue(), bd.getNumber("y").intValue(),
+                    bd.getNumber("z").intValue(), rot, owner, sale, bought, doors, rooms, insides);
+            nb.listed = bd.containsKey("listed") && bd.get("listed").isBoolean() && bd.getBoolean("listed").getValue();
+            for (BsonValue v : bd.getArray("tenants", new BsonArray())) {
+                BsonDocument td = v.asDocument();
+                nb.tenants.put(td.getNumber("room").intValue(), new Tenant(UUID.fromString(td.getString("uuid").getValue()),
+                        td.containsKey("name") && td.get("name").isString() ? td.getString("name").getValue() : null));
+            }
+            buildings.add(nb);
         }
         s.buildings = List.copyOf(buildings);
+        s.place = readPlace(d);
         return s;
     }
 
@@ -750,14 +1258,80 @@ final class VillageLocks {
                         bd.put("sale", sd);
                     }
                     if (b.bought) bd.put("bought", new BsonBoolean(true));
+                    if (b.listed) bd.put("listed", new BsonBoolean(true));
+                    // the doors of the rooms are in the rooms: written once
+                    java.util.Set<GeneratedSettlement.Cell> roomDoors = new java.util.HashSet<>();
+                    for (GeneratedSettlement.Room r : b.rooms) roomDoors.addAll(r.door());
+                    BsonArray da = new BsonArray();
+                    for (int i = 0; i < b.doors.size(); i++) {
+                        GeneratedSettlement.Cell c = b.doors.get(i);
+                        if (roomDoors.contains(c)) {
+                            continue;
+                        }
+                        BsonDocument dd = cellDoc(c);
+                        GeneratedSettlement.Cell inside = b.insides.isEmpty() ? null : b.insides.get(i);
+                        if (inside != null) dd.put("inside", cellDoc(inside));
+                        da.add(dd);
+                    }
+                    if (!da.isEmpty()) {
+                        bd.put("doors", da);
+                    }
+                    if (!b.rooms.isEmpty()) {
+                        BsonArray ra = new BsonArray();
+                        for (GeneratedSettlement.Room r : b.rooms) {
+                            BsonDocument rd = new BsonDocument();
+                            rd.put("min", cellDoc(r.min()));
+                            rd.put("max", cellDoc(r.max()));
+                            BsonArray rdoor = new BsonArray();
+                            for (GeneratedSettlement.Cell c : r.door()) rdoor.add(cellDoc(c));
+                            rd.put("door", rdoor);
+                            if (r.sign() != null) rd.put("sign", cellDoc(r.sign()));
+                            rd.put("rotation", new BsonInt32(r.signRotation()));
+                            ra.add(rd);
+                        }
+                        bd.put("rooms", ra);
+                    }
+                    if (!b.tenants.isEmpty()) {
+                        BsonArray ta = new BsonArray();
+                        b.tenants.forEach((room, t) -> {
+                            BsonDocument td = new BsonDocument();
+                            td.put("room", new BsonInt32(room));
+                            td.put("uuid", new BsonString(t.uuid().toString()));
+                            if (t.name() != null) td.put("name", new BsonString(t.name()));
+                            ta.add(td);
+                        });
+                        bd.put("tenants", ta);
+                    }
                     buildings.add(bd);
                 }
                 d.put("buildings", buildings);
+                GeneratedSettlement.Place p = s.place;
+                if (p != null) {
+                    BsonDocument pd = new BsonDocument();
+                    pd.put("kind", new BsonString(p.kind()));
+                    pd.put("x", new BsonInt32(p.x()));
+                    pd.put("y", new BsonInt32(p.y()));
+                    pd.put("z", new BsonInt32(p.z()));
+                    pd.put("radius", new BsonInt32(p.radius()));
+                    if (p.station() != null) {
+                        BsonDocument sd = new BsonDocument();
+                        sd.put("x", new BsonInt32(p.station().x()));
+                        sd.put("y", new BsonInt32(p.station().y()));
+                        sd.put("z", new BsonInt32(p.station().z()));
+                        pd.put("station", sd);
+                    }
+                    d.put("place", pd);
+                }
                 arr.add(d);
             }
             BsonDocument doc = new BsonDocument();
             doc.put("version", new BsonInt32(1));
             doc.put("settlements", arr);
+            if (!BUYERS_ADOPTED.isEmpty()) {
+                BsonArray adopted = new BsonArray();
+                for (String w : new java.util.TreeSet<>(BUYERS_ADOPTED)) adopted.add(new BsonString(w));
+                doc.put("buyersAdopted", adopted);
+            }
             enqueue(f, doc.toJson());
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Cannot write %s", FILE_NAME);

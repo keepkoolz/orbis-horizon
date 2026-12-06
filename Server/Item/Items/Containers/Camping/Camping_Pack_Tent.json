@@ -5,7 +5,7 @@
   },
   "Icon": "Icons/ItemsGenerated/Camping_Pack_Tent.png",
   "Model": "Items/Back/BackpackBig.blockymodel",
-  "Texture": "Items/Camping/Camping_Pack_Tent_Texture.png",
+  "Texture": "Items/Back/BackpackBig_Texture.png",
   "PlayerAnimationsId": "Block",
   "MaxStack": 1,
   "ItemLevel": 2,

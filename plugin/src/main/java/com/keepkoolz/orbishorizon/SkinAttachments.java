@@ -44,6 +44,7 @@ import java.util.Set;
  */
 final class SkinAttachments {
     static final String BACK_MODEL = "Items/Back/BackpackBig.blockymodel";
+    static final String BACK_TEXTURE = "Items/Back/BackpackBig_Texture.png";
 
     private static volatile Set<String> skinModels;
 

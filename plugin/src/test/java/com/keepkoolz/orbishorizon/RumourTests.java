@@ -110,7 +110,7 @@ final class RumourTests {
 
     private static void mapVisiblePlacesAreNotDrawn() {
         UUID player = new UUID(7, 8);
-        for (String kind : List.of("temple")) {
+        for (String kind : List.of("temple", "village", "hamlet")) {
             check(RumourDraw.minDistance(kind) >= RumourDraw.MAP_VIEW_BLOCKS, kind + " is kept out of the map view distance");
             RumourPlace near = new RumourPlace(kind + ":near", kind, RumourDraw.MAP_VIEW_BLOCKS - 1, 0, 0, null);
             check(RumourDraw.pickPlace("v:1", 9, player, 0, 0, List.of(near), Set.of(), W) == null, kind + " inside the view distance is left out");
@@ -119,6 +119,8 @@ final class RumourTests {
         }
         RumourPlace camp = new RumourPlace("c:1", "mage_tower", RumourDraw.MIN_DISTANCE + 1, 0, 0, null);
         check(camp.equals(RumourDraw.pickPlace("v:1", 9, player, 0, 0, List.of(camp), Set.of(), W)), "other kinds keep the usual minimum");
+        RumourPlace cabin = new RumourPlace("c:2", "cabin", RumourDraw.MIN_DISTANCE + 1, 0, 0, null);
+        check(cabin.equals(RumourDraw.pickPlace("v:1", 9, player, 0, 0, List.of(cabin), Set.of(), W)), "a cabin keeps the usual minimum");
     }
 
     private static void revealedDaysArePurged() {

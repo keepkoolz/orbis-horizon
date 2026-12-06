@@ -691,7 +691,14 @@ public final class BalloonManager {
             f.driven = true;
             f.cruiseSpeed = defaultHorizontalSpeed(world, store);
             f.lastDescentMs = now;
-            BalloonVoyage v = new BalloonVoyage(d.name(), d.kind(), d.x(), d.z(),
+            double destX = d.x();
+            double destZ = d.z();
+            if (d.kind() == VoyagePlanner.Kind.SETTLEMENT) { // a big balloon lands outside the place
+                double[] a = VoyagePlanner.settlementArrival(d.x(), d.z(), d.reach(), origin.x + 0.5, origin.z + 0.5);
+                destX = a[0];
+                destZ = a[1];
+            }
+            BalloonVoyage v = new BalloonVoyage(d.name(), d.kind(), destX, destZ,
                     BalloonVoyage.cruiseY(origin.y, d.groundY(), WORLD_MAX_Y, top), captain.getUuid(), now);
             v.fromX = origin.x + 0.5;
             v.fromZ = origin.z + 0.5;
@@ -1043,6 +1050,7 @@ public final class BalloonManager {
         // 2. Remove the balloon's blocks.
         // First the objects placed on other blocks (ropes, chests, trapdoors...), then the
         // structure, to avoid an object losing its support, breaking and dropping an item.
+        RestingBlocks.clear(world, s, found.origin, found.rotation);
         int removed = removeBlocks(world, s, found.origin, found.rotation);
         if (groundCage > 0) {
             // the chain between the cage roof and the basket would be crossed by the basket: removed, the cage itself stays.
@@ -2000,6 +2008,7 @@ public final class BalloonManager {
         flight.modelId = modelId;
         if (fromBlocks) {
             BalloonRegistry.remove(world, origin, rotation, kind.id);
+            RestingBlocks.clear(world, s, origin, rotation);
             removeBlocks(world, s, origin, rotation);
         }
         flight.entityPos.set(origin.x + 0.5, origin.y, origin.z + 0.5);
@@ -3048,6 +3057,7 @@ public final class BalloonManager {
         }
         // The registry first (the plugin's removals do not go through the locking events).
         BalloonRegistry.remove(world, origin, rotation, kind.id);
+        RestingBlocks.clear(world, s, origin, rotation);
         removeBlocks(world, s, origin, rotation);
         if (cageEntry != null && cageEntry.crew() != null) {
             // The NPC pilot goes with the balloon (mirror of AirshipManager.despawnPosed).

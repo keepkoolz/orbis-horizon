@@ -7,6 +7,17 @@ final class ResidentLook {
     /** A seated resident turns only its head, by at most this angle from its body, in radians. */
     static final double MAX_HEAD_TURN = Math.toRadians(80);
 
+    /** A held resident (shop window, talk, crew pilot window) stays in place for at most this long. */
+    static final long HOLD_MAX_MS = 5 * 60_000;
+    /** A merchant or a crew pilot with a window open lets go of a player who walked farther than this from it, in blocks. */
+    static final double WINDOW_HOLD_DISTANCE = 8;
+    /** A resident that was talked to lets go of a player who walked farther than this from it, in blocks. */
+    static final double TALK_HOLD_DISTANCE = 4;
+    /** A resident that was talked to stays at least this long, even when the player walks away at once. */
+    static final long TALK_HOLD_MIN_MS = GAZE_HOLD_MS;
+    /** A held resident turns again towards a player only when the heading changes by more than this, in radians. */
+    static final double HOLD_TURN = Math.toRadians(5);
+
     private ResidentLook() {
     }
 
@@ -55,8 +66,30 @@ final class ResidentLook {
         return gazeHeld(current, now) ? current : now + GAZE_HOLD_MS;
     }
 
+    /**
+     * True when a hold on a resident is over. A player not found (infinite distance) or a distance that is not a number releases at
+     * once. A finite distance beyond {@code releaseDistance} releases only once the hold lasted {@code minMs}. The hold is released at
+     * the latest after {@link #HOLD_MAX_MS}. Pure.
+     */
+    static boolean holdStale(double distanceSq, double releaseDistance, long minMs, long sinceMs, long nowMs) {
+        if (Double.isNaN(distanceSq) || Double.isInfinite(distanceSq) || nowMs - sinceMs >= HOLD_MAX_MS) {
+            return true;
+        }
+        return distanceSq > releaseDistance * releaseDistance && nowMs - sinceMs >= minMs;
+    }
+
+    /** True when a held resident looking along {@code current} must turn to {@code wanted} (more than {@link #HOLD_TURN} apart). Pure. */
+    static boolean holdTurnNeeded(float current, float wanted) {
+        return yawDelta(current, wanted) > HOLD_TURN;
+    }
+
     /** True while a gaze taken at the player is held. */
     static boolean gazeHeld(Long until, long now) {
         return until != null && now < until;
+    }
+
+    /** True when the pose marks the resident as seated for the clients: Sit does, Sleep (an owner in its bed) does not. */
+    static boolean sitsDown(String animation) {
+        return VillageResidents.SIT_ANIMATION.equals(animation);
     }
 }

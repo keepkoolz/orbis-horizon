@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.keepkoolz.orbishorizon.api.GeneratedSettlement;
 import org.joml.Vector3i;
 
 import java.util.ArrayList;
@@ -42,7 +43,7 @@ final class BalloonVoyage {
     volatile boolean arrived;   // DESCEND because the destination was reached
     volatile long lastErrorMs;  // rate limit of the step exception warning
     volatile boolean stopped;   // sticky: the voyage was stopped once (dry, blocked, map, captain gone)
-    volatile boolean forced;    // no candidate column was clear of the station zones
+    volatile boolean forced;    // no candidate column was clear of the station zones (place areas are only avoided when a column allows it)
     /** Movement bookkeeping shared with TransitAutopilot (progress time, look-ahead, extent). */
     final TransitFlight motion;
 
@@ -108,14 +109,55 @@ final class BalloonVoyage {
         return new int[] {(int) Math.floor(x), (int) Math.floor(z)};
     }
 
+    /** Horizontal reach of the structure around its origin column, used to keep it out of a village or hamlet. */
+    static final int SHAPE_REACH = 18;
+
     /** First candidate whose shape at that column touches no zone (height ignored), else null. */
     static int[] firstClear(List<StationZone.Zone> zones, StructureShape s, Rotation rotation, List<int[]> candidates) {
+        return firstClear(zones, List.of(), s, rotation, candidates);
+    }
+
+    /**
+     * Same, and a column closer than area[2] + SHAPE_REACH to the centre (area[0], area[1]) of any area is refused as well.
+     */
+    static int[] firstClear(List<StationZone.Zone> zones, List<double[]> areas, StructureShape s, Rotation rotation, List<int[]> candidates) {
         for (int[] c : candidates) {
+            if (inAnyArea(areas, c[0], c[1])) {
+                continue;
+            }
             if (StationZone.blockingStationColumn(zones, s, c[0], c[1], rotation) == null) {
                 return c;
             }
         }
         return null;
+    }
+
+    /** The column a landing goes to and whether it was forced (no candidate was clear of the station zones). */
+    record Landing(int[] column, boolean forced) {
+    }
+
+    /**
+     * The landing column among the candidates, in this order: the first clear of the station zones and of the place areas, else the first
+     * clear of the station zones only, else the first candidate (forced).
+     */
+    static Landing chooseColumn(List<StationZone.Zone> zones, List<double[]> areas, StructureShape s, Rotation rotation, List<int[]> candidates) {
+        int[] c = firstClear(zones, areas, s, rotation, candidates);
+        if (c == null) {
+            c = firstClear(zones, List.of(), s, rotation, candidates);
+        }
+        return c == null ? new Landing(candidates.get(0), true) : new Landing(c, false);
+    }
+
+    private static boolean inAnyArea(List<double[]> areas, int x, int z) {
+        for (double[] a : areas) {
+            double r = a[2] + SHAPE_REACH;
+            double dx = x - a[0];
+            double dz = z - a[1];
+            if (dx * dx + dz * dz < r * r) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Cruise height of the entity origin: the ceiling is lowered by the top of the flight cells. */
@@ -324,7 +366,10 @@ final class BalloonVoyage {
         return climbing;
     }
 
-    /** First of the 9 columns whose shape touches no station zone, else the destination column (forced). */
+    /**
+     * The landing column among the 9 candidates: the first whose shape touches no station zone and no place area, else the first that
+     * touches no station zone, else the destination column (forced).
+     */
     private static void chooseLanding(World world, StructureShape s, BalloonFlight f, BalloonVoyage v) {
         List<StationZone.Zone> zones = new ArrayList<>();
         for (TransitNetwork.Station st : TransitNetwork.get().stations(world.getName())) {
@@ -333,13 +378,17 @@ final class BalloonVoyage {
             }
             zones.add(StationZone.zoneOf(st));
         }
-        List<int[]> candidates = landingCandidates(v.destX, v.destZ, v.fromX, v.fromZ);
-        int[] c = firstClear(zones, s, f.rotation, candidates);
-        if (c == null) {
-            c = candidates.get(0);
-            v.forced = true;
+        List<double[]> areas = new ArrayList<>();
+        for (VillageLocks.Settlement st : VillageLocks.places(world.getName())) {
+            GeneratedSettlement.Place p = st.place;
+            if (p != null) {
+                areas.add(new double[] {p.x() + 0.5, p.z() + 0.5, p.radius()});
+            }
         }
-        v.landing = c;
+        List<int[]> candidates = landingCandidates(v.destX, v.destZ, v.fromX, v.fromZ);
+        Landing l = chooseColumn(zones, areas, s, f.rotation, candidates);
+        v.forced = l.forced();
+        v.landing = l.column();
     }
 
     /** Contact (or y 1): the balloon is placed in blocks here, on the next world task. */

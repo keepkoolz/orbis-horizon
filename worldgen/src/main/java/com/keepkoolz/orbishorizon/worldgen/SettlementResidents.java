@@ -36,6 +36,10 @@ final class SettlementResidents {
     private static final String OWNER = "Village_Owner";
     /** Mixed into the seed of the settlement so that the day seats of the villagers do not repeat another draw. */
     private static final long OWNER_SALT = 0x2545F4914F6CDD1DL;
+    private static final String PEDDLER = "Village_Peddler";
+    /** Mixed into the resident seed of a tavern or an inn to draw the table of its peddler. */
+    private static final long PEDDLER_SALT = 0x7F4A7C15D1B54A32L;
+    private static final String PEDDLER_SHOP = "peddler";
     private static final String TAVERN_SHOP = "tavern";
     private static final String BAKERY_SHOP = "bakery";
     private static final String TRAPPER_SHOP = "trapper";
@@ -99,7 +103,7 @@ final class SettlementResidents {
         List<ResidentSpec> owners = new ArrayList<>();
         Map<Integer, Set<Integer>> taken = new HashMap<>();
         try {
-            owners(e, layouts, wanted, owners, taken);
+            owners(e, layouts, wanted, owners, taken, climates);
         } catch (RuntimeException | LinkageError ex) {
             // an older Orbis Horizon lacks the owner kind: the other residents are declared without the owners
             LOGGER.at(Level.WARNING).withCause(ex).log("Owners of %s not planned", village);
@@ -136,7 +140,8 @@ final class SettlementResidents {
      * index, the layout seats the owners took (every place of their cell), which the patrons of the building lose.
      */
     private static void owners(GeneratedVillages.Entry e, Function<String, ResidentLayout> layouts, List<SaleSigns.Wanted> wanted,
-                               List<ResidentSpec> out, Map<Integer, Set<Integer>> taken) {
+                               List<ResidentSpec> out, Map<Integer, Set<Integer>> taken,
+                               Map<String, Set<String>> climates) {
         List<SaleSigns.Wanted> houses = new ArrayList<>();
         List<ResidentLayout.Bed> beds = new ArrayList<>();
         for (SaleSigns.Wanted w : wanted) {
@@ -160,6 +165,12 @@ final class SettlementResidents {
                 ResidentLayout layout = layouts.apply(b.prefab());
                 if (layout != null) {
                     Set<Vector3i> seen = new HashSet<>();
+                    if ("tavern".equals(b.type()) || "inn".equals(b.type())) {
+                        ResidentLayout.Seat peddler = peddlerSeat(layout, residentSeed(e, i));
+                        if (peddler != null) {
+                            seen.add(peddler.cell());
+                        }
+                    }
                     for (int k = 0; k < layout.seats().size(); k++) {
                         ResidentLayout.Seat seat = layout.seats().get(k);
                         if (!seat.bar() && seen.add(seat.cell())) {
@@ -195,7 +206,20 @@ final class SettlementResidents {
                     }
                 }
             }
-            out.add(new ResidentSpec(placeId(village, w.index(), OWNER), OWNER, ResidentSpec.Kind.OWNER, points, null, residentSeed(e, w.index())));
+            out.add(owner(placeId(village, w.index(), OWNER), points, residentSeed(e, w.index()), VillagerOrderLists.current(VillagerOrderLists.climateOf(e.biome, climates))));
+        }
+    }
+
+    /** An owner spec with its orders. An Orbis Horizon without the orders lacks the seven-argument constructor: the owner then has none. */
+    private static ResidentSpec owner(String placeId, List<ResidentSpec.Point> points, long seed, List<VillagerOrderLists.Entry> orders) {
+        try {
+            List<ResidentSpec.Order> list = new ArrayList<>();
+            for (VillagerOrderLists.Entry o : orders) {
+                list.add(new ResidentSpec.Order(o.item(), o.quantity()));
+            }
+            return new ResidentSpec(placeId, OWNER, ResidentSpec.Kind.OWNER, points, null, seed, list);
+        } catch (RuntimeException | LinkageError ex) {
+            return new ResidentSpec(placeId, OWNER, ResidentSpec.Kind.OWNER, points, null, seed);
         }
     }
 
@@ -265,7 +289,28 @@ final class SettlementResidents {
                 standing(out, village, i, seed, b, origin, layout, PILOT, ResidentSpec.Kind.PILOT, null);
             }
             patrons(out, village, i, seed, b, origin, layout, true, pilotSeat, Set.of());
-            patrons(out, village, i, seed, b, origin, layout, false, null, taken);
+            Set<Integer> excluded = taken;
+            // A main mod without Kind.PEDDLER throws a LinkageError here: only the peddler is lost, and the patrons keep every seat.
+            // The owners still skip the cell of the peddler (peddlerSeat touches no API type), which is harmless.
+            try {
+                ResidentLayout.Seat peddlerSeat = peddlerSeat(layout, seed);
+                if (peddlerSeat != null) {
+                    Vector3i at = world(b.rotation(), origin, peddlerSeat.cell());
+                    ResidentSpec peddler = new ResidentSpec(placeId(village, i, PEDDLER), PEDDLER, ResidentSpec.Kind.PEDDLER,
+                            List.of(new ResidentSpec.Point(at.x, at.y, at.z, 0f)), PEDDLER_SHOP, seed);
+                    Set<Integer> withPeddler = new HashSet<>(taken);
+                    for (int k = 0; k < layout.seats().size(); k++) {
+                        if (layout.seats().get(k).cell().equals(peddlerSeat.cell())) {
+                            withPeddler.add(k);
+                        }
+                    }
+                    out.add(peddler);
+                    excluded = withPeddler;
+                }
+            } catch (LinkageError e) {
+                LOGGER.at(Level.WARNING).withCause(e).log("Peddler of %s not declared, the main mod does not know it", village);
+            }
+            patrons(out, village, i, seed, b, origin, layout, false, null, excluded);
             if ("inn".equals(b.type())) {
                 guests(out, village, i, seed, b, origin, layout);
             }
@@ -294,19 +339,34 @@ final class SettlementResidents {
     private static void barkeeper(List<ResidentSpec> out, String village, int i, long seed, GeneratedVillages.Built b, Vector3i origin,
                                   ResidentLayout layout) {
         List<ResidentLayout.Marker> marks = new ArrayList<>();
-        double cx = 0;
-        double cy = 0;
-        double cz = 0;
         for (ResidentLayout.Marker m : layout.markers()) {
             if (BARKEEPER.equals(m.role())) {
                 marks.add(m);
-                cx += m.cell().x;
-                cy += m.cell().y;
-                cz += m.cell().z;
             }
         }
         if (marks.isEmpty()) {
             return;
+        }
+        int best = middleIndex(marks);
+        List<ResidentSpec.Point> points = new ArrayList<>();
+        points.add(point(b.rotation(), origin, marks.get(best)));
+        for (int k = 0; k < marks.size(); k++) {
+            if (k != best) {
+                points.add(point(b.rotation(), origin, marks.get(k)));
+            }
+        }
+        out.add(new ResidentSpec(placeId(village, i, BARKEEPER), BARKEEPER, ResidentSpec.Kind.STANDING, points, TAVERN_SHOP, seed));
+    }
+
+    /** The index of the marker nearest to the centre of the markers, the first in list order on a tie. */
+    private static int middleIndex(List<ResidentLayout.Marker> marks) {
+        double cx = 0;
+        double cy = 0;
+        double cz = 0;
+        for (ResidentLayout.Marker m : marks) {
+            cx += m.cell().x;
+            cy += m.cell().y;
+            cz += m.cell().z;
         }
         cx /= marks.size();
         cy /= marks.size();
@@ -321,14 +381,41 @@ final class SettlementResidents {
                 best = k;
             }
         }
-        List<ResidentSpec.Point> points = new ArrayList<>();
-        points.add(point(b.rotation(), origin, marks.get(best)));
-        for (int k = 0; k < marks.size(); k++) {
-            if (k != best) {
-                points.add(point(b.rotation(), origin, marks.get(k)));
+        return best;
+    }
+
+    /** The middle barkeeper marker of a layout (the place of the barkeeper), or null without a barkeeper marker. */
+    static ResidentLayout.Marker barkeeperMiddle(ResidentLayout layout) {
+        List<ResidentLayout.Marker> marks = new ArrayList<>();
+        for (ResidentLayout.Marker m : layout.markers()) {
+            if (BARKEEPER.equals(m.role())) {
+                marks.add(m);
             }
         }
-        out.add(new ResidentSpec(placeId(village, i, BARKEEPER), BARKEEPER, ResidentSpec.Kind.STANDING, points, TAVERN_SHOP, seed));
+        return marks.isEmpty() ? null : marks.get(middleIndex(marks));
+    }
+
+    /**
+     * The table seat of the peddler: one seat per cell outside the bar on the floor of the barkeeper, in reading order (y, z, x),
+     * drawn by the seed. Null without a barkeeper marker or a candidate. Pure, so the owners and the declaration agree.
+     */
+    static ResidentLayout.Seat peddlerSeat(ResidentLayout layout, long seed) {
+        ResidentLayout.Marker middle = barkeeperMiddle(layout);
+        if (middle == null) {
+            return null;
+        }
+        List<ResidentLayout.Seat> candidates = new ArrayList<>();
+        Set<Vector3i> seen = new HashSet<>();
+        for (ResidentLayout.Seat s : layout.seats()) {
+            if (!s.bar() && s.cell().y == middle.cell().y && seen.add(s.cell())) {
+                candidates.add(s);
+            }
+        }
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        candidates.sort((a, c) -> readsBefore(a.cell(), c.cell()) ? -1 : readsBefore(c.cell(), a.cell()) ? 1 : 0);
+        return candidates.get((int) Long.remainderUnsigned(mix(seed ^ PEDDLER_SALT), candidates.size()));
     }
 
     /** The guests of the rooms of an inn: one point per guest marker, with the gaze of the marker. */

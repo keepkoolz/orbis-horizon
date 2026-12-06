@@ -1,0 +1,37 @@
+{
+  "temperate": [
+    { "item": "Wood_Oak_Trunk", "quantity": 12 },
+    { "item": "Wood_Birch_Trunk", "quantity": 12 },
+    { "item": "Wood_Ash_Trunk", "quantity": 10 },
+    { "item": "Ore_Copper", "quantity": 8 },
+    { "item": "Ore_Iron", "quantity": 5 },
+    { "item": "Food_Fish_Raw", "quantity": 4 },
+    { "item": "Food_Wildmeat_Raw", "quantity": 5 },
+    { "item": "Ingredient_Fibre", "quantity": 16 },
+    { "item": "Ingredient_Stick", "quantity": 20 },
+    { "item": "Ingredient_Tree_Sap", "quantity": 6 },
+    { "item": "Plant_Fruit_Apple", "quantity": 6 }
+  ],
+  "arid": [
+    { "item": "Wood_Palm_Trunk", "quantity": 10 },
+    { "item": "Wood_Dry_Trunk", "quantity": 12 },
+    { "item": "Wood_Palo_Trunk", "quantity": 10 },
+    { "item": "Ore_Iron", "quantity": 8 },
+    { "item": "Ore_Thorium", "quantity": 5 },
+    { "item": "Plant_Fruit_Coconut", "quantity": 5 },
+    { "item": "Food_Wildmeat_Raw", "quantity": 5 },
+    { "item": "Ingredient_Fibre", "quantity": 16 },
+    { "item": "Ingredient_Bone_Fragment", "quantity": 10 }
+  ],
+  "cold": [
+    { "item": "Wood_Fir_Trunk", "quantity": 12 },
+    { "item": "Wood_Cedar_Trunk", "quantity": 10 },
+    { "item": "Wood_Redwood_Trunk", "quantity": 10 },
+    { "item": "Ore_Thorium", "quantity": 8 },
+    { "item": "Ore_Cobalt", "quantity": 5 },
+    { "item": "Food_Fish_Raw", "quantity": 5 },
+    { "item": "Food_Wildmeat_Raw", "quantity": 5 },
+    { "item": "Ingredient_Fibre", "quantity": 16 },
+    { "item": "Ingredient_Stick", "quantity": 20 }
+  ]
+}

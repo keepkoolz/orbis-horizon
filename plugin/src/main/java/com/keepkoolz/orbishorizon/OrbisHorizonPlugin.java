@@ -67,6 +67,8 @@ public class OrbisHorizonPlugin extends JavaPlugin {
         getCodecRegistry(Interaction.CODEC)
                 .register(HouseSaleInteraction.TYPE_ID, HouseSaleInteraction.class, HouseSaleInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC)
+                .register(RoomRentalInteraction.TYPE_ID, RoomRentalInteraction.class, RoomRentalInteraction.CODEC);
+        getCodecRegistry(Interaction.CODEC)
                 .register(OwnerSignInteraction.TYPE_ID, OwnerSignInteraction.class, OwnerSignInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC)
                 .register(CageGateInteraction.TYPE_ID, CageGateInteraction.class, CageGateInteraction.CODEC);
@@ -116,6 +118,7 @@ public class OrbisHorizonPlugin extends JavaPlugin {
         // Transit: station network (stations.json).
         // Refunds file first: the load of the network gives back the tickets of the old sea queues through it.
         TransitFare.loadRefunds(getDataDirectory());
+        HousePayouts.init(getDataDirectory());
         TransitNetwork.get().load(getDataDirectory());
         LegacyBoatTransit.deleteChartFiles(getDataDirectory());
         deleteStoredRoutes(getDataDirectory());
@@ -126,9 +129,11 @@ public class OrbisHorizonPlugin extends JavaPlugin {
         PassengerProtection.load(getDataDirectory());
         CampRespawn.load(getDataDirectory());
         KnownStations.init(getDataDirectory());
+        KnownSettlements.init(getDataDirectory());
         VillageLocks.init(getDataDirectory());
         OwnerSigns.init(getDataDirectory());
         ResidentsRegistry.init(getDataDirectory());
+        VillagerTrust.init(getDataDirectory());
         RumourService.get().init(getDataDirectory());
         VillageShopStore.init(getDataDirectory());
         try {
@@ -137,6 +142,11 @@ public class OrbisHorizonPlugin extends JavaPlugin {
             getEntityStoreRegistry().registerSystem(new BalloonLockSystems.Place());
         } catch (RuntimeException e) {
             getLogger().at(Level.WARNING).withCause(e).log("Balloon locking disabled");
+        }
+        try {
+            getEntityStoreRegistry().registerSystem(new DoorLockSystem());
+        } catch (RuntimeException e) {
+            getLogger().at(Level.WARNING).withCause(e).log("Village door locking disabled");
         }
         // a pilot or passenger who dies in flight leaves the balloon, which descends on its own if it is the pilot.
         try {
@@ -170,6 +180,12 @@ public class OrbisHorizonPlugin extends JavaPlugin {
         } catch (RuntimeException e) {
             getLogger().at(Level.WARNING).withCause(e).log("Disabled recipes: bench tab hiding disabled");
         }
+        // the world map open or closed state of each player decides which markers are sent to the compass.
+        try {
+            MapVisibility.start();
+        } catch (RuntimeException e) {
+            getLogger().at(Level.WARNING).withCause(e).log("Compass range: map state unknown, every marker is sent");
+        }
         // a game mode change of a pilot or passenger makes them leave the vehicle (the game resets the movement settings).
         try {
             getEntityStoreRegistry().registerSystem(new GameModeSystem());
@@ -198,6 +214,7 @@ public class OrbisHorizonPlugin extends JavaPlugin {
             getEventRegistry().registerGlobal(com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent.class,
                     event -> {
                         TransitFare.onReady(event.getPlayerRef());
+                        HousePayouts.onReady(event.getPlayerRef());
                         StationContracts.onReady(event.getPlayerRef());
                     });
         } catch (RuntimeException e) {
@@ -219,6 +236,8 @@ public class OrbisHorizonPlugin extends JavaPlugin {
                     VehicleNamePage.onPlayerGone(event.getPlayerRef().getUuid());
                     HeldCratePreview.onPlayerGone(event.getPlayerRef().getUuid());
                     DiscoveryStore.forget(event.getPlayerRef().getUuid());
+                    MapVisibility.forget(event.getPlayerRef().getUuid());
+                    CompassFollow.forget(event.getPlayerRef().getUuid());
                 });
         // a passenger left in the air when a flight was resumed is put down on their next arrival.
         getEventRegistry().registerGlobal(AddPlayerToWorldEvent.class,
@@ -246,6 +265,11 @@ public class OrbisHorizonPlugin extends JavaPlugin {
                 StationMarkerProvider.register(event.getWorld());
             } catch (RuntimeException e) {
                 getLogger().at(Level.WARNING).withCause(e).log("Station map markers not registered");
+            }
+            try {
+                SettlementMarkerProvider.register(event.getWorld());
+            } catch (RuntimeException e) {
+                getLogger().at(Level.WARNING).withCause(e).log("Settlement map markers not registered");
             }
             try {
                 RumourMarkerProvider.register(event.getWorld());
@@ -324,6 +348,11 @@ public class OrbisHorizonPlugin extends JavaPlugin {
                 getLogger().at(Level.WARNING).withCause(e).log("Station map markers not registered for %s", world.getName());
             }
             try {
+                SettlementMarkerProvider.register(world);
+            } catch (RuntimeException e) {
+                getLogger().at(Level.WARNING).withCause(e).log("Settlement map markers not registered for %s", world.getName());
+            }
+            try {
                 RumourMarkerProvider.register(world);
             } catch (RuntimeException e) {
                 getLogger().at(Level.WARNING).withCause(e).log("Rumour map markers not registered for %s", world.getName());
@@ -391,11 +420,14 @@ public class OrbisHorizonPlugin extends JavaPlugin {
         VillageLocks.flush();
         OwnerSigns.flush();
         ResidentsRegistry.flush();
+        VillagerTrust.flush();
         RumourService.get().flush();
         VillageShopStore.flush();
         DiscoveryStore.flush();
         SkiffRentals.stop();
         BenchTabs.unregister();
+        MapVisibility.stop();
+        CompassFollow.clearAll();
         Telemetry.stop();
     }
 

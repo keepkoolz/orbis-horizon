@@ -35,13 +35,16 @@ final class VillageLockTests {
                 VillageLockTests::boughtBuildingIsEditable, VillageLockTests::fileKeepsSaleAndBought, VillageLockTests::fileWithoutSaleFields,
                 VillageLockTests::saleAtFindsTheSignCell, VillageLockTests::saleAtSeesThroughOverlappingBoxes, VillageLockTests::markBoughtMarksTheLiveBuilding,
                 VillageLockTests::houseSaleStates, VillageLockTests::housePriceChoice, VillageLockTests::houseSaleTexts, VillageLockTests::forSaleSignOpensTheSale, VillageLockTests::saleResidentRoundTrip,
-                VillageLockTests::buybackPriceIsDouble, VillageLockTests::buybackStates, VillageLockTests::buybackTexts};
+                VillageLockTests::buybackPriceIsDouble, VillageLockTests::buybackStates, VillageLockTests::buybackTexts,
+                VillageLockTests::placeRoundTrip, VillageLockTests::fileWithoutPlace, VillageLockTests::placesAndStationOwner,
+                VillageLockTests::forgottenSettlementLeavesThePlaces};
         String[] names = {"markersOutFillersAndFluidsIn", "rotationsFollowThePaste", "mirroredPrefabIsTheMirrorImage", "indexFindsCellsAcrossAColumnBorder",
                 "ruleCombinesSettingUnlockAndOwner", "registeredBuildingIsLockedForOthers", "fileKeepsUnlockAndOwners", "malformedRecordIsSkipped", "otherWorldIdentityIsDropped",
                 "settingDefaultsOff", "containersAndDoorsLockedAgainstBreakOnly", "textsInBothLanguages", "namedAndNearest",
                 "boughtBuildingIsEditable", "fileKeepsSaleAndBought", "fileWithoutSaleFields", "saleAtFindsTheSignCell", "saleAtSeesThroughOverlappingBoxes", "markBoughtMarksTheLiveBuilding",
                 "houseSaleStates", "housePriceChoice", "houseSaleTexts", "forSaleSignOpensTheSale", "saleResidentRoundTrip",
-                "buybackPriceIsDouble", "buybackStates", "buybackTexts"};
+                "buybackPriceIsDouble", "buybackStates", "buybackTexts",
+                "placeRoundTrip", "fileWithoutPlace", "placesAndStationOwner", "forgottenSettlementLeavesThePlaces"};
         int n = 0;
         for (int i = 0; i < tests.length; i++) {
             try {
@@ -223,19 +226,19 @@ final class VillageLockTests {
     static void ruleCombinesSettingUnlockAndOwner() {
         UUID owner = UUID.randomUUID();
         UUID other = UUID.randomUUID();
-        eq(false, VillageLocks.editableFor(false, false, false, null, other));
-        eq(false, VillageLocks.editableFor(false, false, false, null, null));
-        eq(true, VillageLocks.editableFor(true, false, false, null, other));
-        eq(true, VillageLocks.editableFor(false, true, false, null, other));
-        eq(true, VillageLocks.editableFor(false, false, false, owner, owner));
-        eq(false, VillageLocks.editableFor(false, false, false, owner, other));
-        eq(false, VillageLocks.editableFor(false, false, false, owner, null));
+        eq(false, VillageLocks.editableFor(false, false, false, false, null, other));
+        eq(false, VillageLocks.editableFor(false, false, false, false, null, null));
+        eq(true, VillageLocks.editableFor(true, false, false, false, null, other));
+        eq(true, VillageLocks.editableFor(false, true, false, false, null, other));
+        eq(true, VillageLocks.editableFor(false, false, false, false, owner, owner));
+        eq(false, VillageLocks.editableFor(false, false, false, false, owner, other));
+        eq(false, VillageLocks.editableFor(false, false, false, false, owner, null));
         // an owned building stays the owner's only, whatever the setting and the unlock
-        eq(false, VillageLocks.editableFor(false, true, false, owner, other));
-        eq(false, VillageLocks.editableFor(true, false, false, owner, other));
-        eq(false, VillageLocks.editableFor(true, true, false, owner, other));
-        eq(false, VillageLocks.editableFor(true, true, false, owner, null));
-        eq(true, VillageLocks.editableFor(true, true, false, owner, owner));
+        eq(false, VillageLocks.editableFor(false, true, false, false, owner, other));
+        eq(false, VillageLocks.editableFor(true, false, false, false, owner, other));
+        eq(false, VillageLocks.editableFor(true, true, false, false, owner, other));
+        eq(false, VillageLocks.editableFor(true, true, false, false, owner, null));
+        eq(true, VillageLocks.editableFor(true, true, false, false, owner, owner));
     }
 
     /** One cell at the origin of each building, whatever the prefab. */
@@ -411,8 +414,8 @@ final class VillageLockTests {
             }
         }
         check(doors > 0 && chests > 0, "the bakery has doors and chests");
-        // the lock listens to breaking, break damage and placing only: using a block (door, chest, bed) and talking to an NPC go through
-        // other events that it never cancels
+        // the break lock listens to breaking, break damage and placing only: using a block and talking to an NPC go through other events
+        // that it never cancels (doors have their own system, DoorLockSystem)
         String systems = Files.readString(Path.of("plugin/src/main/java/com/keepkoolz/orbishorizon/BalloonLockSystems.java"));
         for (String other : List.of("UseBlockEvent", "UseEntityEvent", "InteractivelyPickupItemEvent", "DropItemEvent")) {
             check(!systems.contains(other), "the lock leaves " + other + " alone");
@@ -489,9 +492,9 @@ final class VillageLockTests {
     static void boughtBuildingIsEditable() {
         UUID owner = UUID.randomUUID();
         UUID other = UUID.randomUUID();
-        eq(true, VillageLocks.editableFor(false, false, true, null, other));
-        eq(true, VillageLocks.editableFor(false, false, true, null, null));
-        eq(false, VillageLocks.editableFor(false, false, true, owner, other));
+        eq(true, VillageLocks.editableFor(false, false, true, false, null, other));
+        eq(true, VillageLocks.editableFor(false, false, true, false, null, null));
+        eq(false, VillageLocks.editableFor(false, false, true, false, owner, other));
     }
 
     static void fileKeepsSaleAndBought() throws Exception {
@@ -507,9 +510,11 @@ final class VillageLockTests {
             eq(false, b.bought);
             UUID q = UUID.randomUUID();
             check(VillageLocks.lockingBuilding("w", 0, 64, 0, q) != null, "for sale and not bought: locked");
-            eq(true, VillageLocks.markBought(b));
-            check(VillageLocks.lockingBuilding("w", 0, 64, 0, q) == null, "bought: open to everyone");
-            eq(false, VillageLocks.markBought(b));
+            UUID buyer = UUID.randomUUID();
+            eq(true, VillageLocks.markBought(b, buyer));
+            check(VillageLocks.lockingBuilding("w", 0, 64, 0, buyer) == null, "bought: open to the buyer");
+            check(VillageLocks.lockingBuilding("w", 0, 64, 0, q) != null, "bought: closed to another");
+            eq(false, VillageLocks.markBought(b, buyer));
             VillageLocks.flush();
             VillageLocks.init(dir);
             VillageLocks.setSource(ONE_CELL);
@@ -519,7 +524,7 @@ final class VillageLockTests {
             // registered again at the same place: bought stays
             VillageLocks.register("w", world, List.of(forSale("village:1:2", "Brume", sale)));
             eq(true, VillageLocks.settlements("w").get(0).buildings.get(0).bought);
-            eq(false, VillageLocks.markBought(VillageLocks.settlements("w").get(0).buildings.get(0)));
+            eq(false, VillageLocks.markBought(VillageLocks.settlements("w").get(0).buildings.get(0), buyer));
         } finally {
             VillageLocks.init(dir);
             deleteTree(dir);
@@ -546,6 +551,102 @@ final class VillageLockTests {
             check(!Files.readString(dir.resolve(VillageLocks.FILE_NAME)).contains("resident"), "no resident field for a house for sale");
             VillageLocks.init(dir);
             eq(false, VillageLocks.settlements("w").get(0).buildings.get(0).sale.resident());
+        } finally {
+            VillageLocks.init(dir);
+            deleteTree(dir);
+        }
+    }
+
+    private static final GeneratedSettlement.Place VILLAGE_PLACE =
+            new GeneratedSettlement.Place("village", 100, 70, 200, 88, new GeneratedSettlement.Origin(90, 70, 190));
+    private static final GeneratedSettlement.Place HAMLET_PLACE = new GeneratedSettlement.Place("hamlet", 300, 68, 400, 40, null);
+
+    private static GeneratedSettlement withPlace(String id, String name, GeneratedSettlement.Place place) {
+        return new GeneratedSettlement(id, name, village(id, name, 0).buildings(), place);
+    }
+
+    static void placeRoundTrip() throws Exception {
+        Path dir = Files.createTempDirectory("village-locks");
+        try {
+            VillageLocks.init(dir);
+            VillageLocks.setSource(ONE_CELL);
+            UUID world = UUID.randomUUID();
+            VillageLocks.register("w", world, List.of(withPlace("village:1:2", "Brume", VILLAGE_PLACE)));
+            VillageLocks.flush();
+            VillageLocks.init(dir);
+            eq(VILLAGE_PLACE, VillageLocks.byId("w", "village:1:2").place);
+            VillageLocks.register("w", world, List.of(withPlace("hamlet:3:4", "Cendre", HAMLET_PLACE)));
+            VillageLocks.flush();
+            VillageLocks.init(dir);
+            eq(HAMLET_PLACE, VillageLocks.byId("w", "hamlet:3:4").place);
+            eq(null, VillageLocks.byId("w", "hamlet:3:4").place.station());
+            // a file with a hamlet only has no station key at all
+            VillageLocks.forget("w", "village:1:2");
+            VillageLocks.flush();
+            check(!Files.readString(dir.resolve(VillageLocks.FILE_NAME)).contains("\"station\""), "no station key for a hamlet");
+        } finally {
+            VillageLocks.init(dir);
+            deleteTree(dir);
+        }
+    }
+
+    static void fileWithoutPlace() throws Exception {
+        Path dir = Files.createTempDirectory("village-locks");
+        try {
+            VillageLocks.init(dir);
+            VillageLocks.setSource(ONE_CELL);
+            UUID world = UUID.randomUUID();
+            VillageLocks.register("w", world, List.of(withPlace("village:1:2", "Brume", null)));
+            VillageLocks.flush();
+            check(!Files.readString(dir.resolve(VillageLocks.FILE_NAME)).contains("\"place\""), "no place key written");
+            VillageLocks.init(dir);
+            eq(null, VillageLocks.byId("w", "village:1:2").place);
+            VillageLocks.register("w", world, List.of(withPlace("village:1:2", "Brume", VILLAGE_PLACE)));
+            VillageLocks.flush();
+            check(Files.readString(dir.resolve(VillageLocks.FILE_NAME)).contains("\"radius\""), "place written");
+        } finally {
+            VillageLocks.init(dir);
+            deleteTree(dir);
+        }
+    }
+
+    static void placesAndStationOwner() throws Exception {
+        Path dir = Files.createTempDirectory("village-locks");
+        try {
+            VillageLocks.init(dir);
+            VillageLocks.setSource(ONE_CELL);
+            UUID world = UUID.randomUUID();
+            VillageLocks.register("w", world, List.of(withPlace("village:1:2", "Brume", VILLAGE_PLACE), withPlace("hamlet:3:4", "Cendre", HAMLET_PLACE),
+                    withPlace("cabin:5:6", null, null), withPlace("village:7:8", "Sans lieu", null), withPlace("village:9:9", null, VILLAGE_PLACE)));
+            eq(2, VillageLocks.places("w").size());
+            eq("village:1:2", VillageLocks.ownerOfStation("w", 90, 70, 190).id);
+            eq(null, VillageLocks.ownerOfStation("w", 0, 0, 0));
+            eq("village:1:2", VillageLocks.placeAt("w", 100, 200).id);
+            eq("hamlet:3:4", VillageLocks.placeAt("w", 300, 400).id);
+            eq(null, VillageLocks.placeAt("w", 1, 1));
+            eq(0, VillageLocks.places("other").size());
+            // the snapshot follows a reload too
+            VillageLocks.flush();
+            VillageLocks.init(dir);
+            eq(2, VillageLocks.places("w").size());
+            eq("village:1:2", VillageLocks.ownerOfStation("w", 90, 70, 190).id);
+        } finally {
+            VillageLocks.init(dir);
+            deleteTree(dir);
+        }
+    }
+
+    static void forgottenSettlementLeavesThePlaces() throws Exception {
+        Path dir = Files.createTempDirectory("village-locks");
+        try {
+            VillageLocks.init(dir);
+            VillageLocks.setSource(ONE_CELL);
+            VillageLocks.register("w", UUID.randomUUID(), List.of(withPlace("village:1:2", "Brume", VILLAGE_PLACE), withPlace("hamlet:3:4", "Cendre", HAMLET_PLACE)));
+            eq(2, VillageLocks.places("w").size());
+            VillageLocks.forget("w", "village:1:2");
+            eq(1, VillageLocks.places("w").size());
+            eq("hamlet:3:4", VillageLocks.places("w").get(0).id);
+            eq(null, VillageLocks.ownerOfStation("w", 90, 70, 190));
         } finally {
             VillageLocks.init(dir);
             deleteTree(dir);
@@ -628,12 +729,14 @@ final class VillageLockTests {
             VillageLocks.register("w", world, List.of(forSale("village:1:2", "Brume", new GeneratedSettlement.Sale(500, 3, 66, -4))));
             VillageLocks.Building live = VillageLocks.settlements("w").get(0).buildings.get(0);
             check(stale != live, "the objects were replaced");
-            eq(true, VillageLocks.markBought(stale));
+            UUID buyer = UUID.randomUUID();
+            eq(true, VillageLocks.markBought(stale, buyer));
             eq(true, live.bought);
-            eq(false, VillageLocks.markBought(stale));
+            eq(buyer, live.owner);
+            eq(false, VillageLocks.markBought(stale, buyer));
             // the settlement is gone: nothing to mark
             VillageLocks.init(dir);
-            eq(false, VillageLocks.markBought(stale));
+            eq(false, VillageLocks.markBought(stale, buyer));
         } finally {
             VillageLocks.init(dir);
             deleteTree(dir);
@@ -663,7 +766,7 @@ final class VillageLockTests {
             b.owner = UUID.randomUUID();
             eq(HouseSale.State.NOT_FOR_SALE, HouseSale.state(b, false));
             b.owner = null;
-            check(VillageLocks.markBought(b), "first purchase");
+            check(VillageLocks.markBought(b, UUID.randomUUID()), "first purchase");
             eq(HouseSale.State.BOUGHT, HouseSale.state(b, false));
             eq(HouseSale.State.BOUGHT, HouseSale.state(b, true));
         } finally {
@@ -746,9 +849,9 @@ final class VillageLockTests {
             b.owner = UUID.randomUUID();
             eq(HouseSale.State.NOT_FOR_SALE, HouseSale.buybackState(b, false));
             b.owner = null;
-            check(VillageLocks.markBought(b), "first buyback");
+            check(VillageLocks.markBought(b, UUID.randomUUID()), "first buyback");
             eq(HouseSale.State.BOUGHT, HouseSale.buybackState(b, false));
-            check(!VillageLocks.markBought(b), "the second buyer does not mark it again");
+            check(!VillageLocks.markBought(b, UUID.randomUUID()), "the second buyer does not mark it again");
         } finally {
             VillageLocks.init(dir);
             deleteTree(dir);
@@ -761,6 +864,7 @@ final class VillageLockTests {
         expected.put("village.owner.buy.title", Set.of("name"));
         expected.put("village.owner.buy.body", Set.of("name", "settlement"));
         expected.put("village.owner.free", Set.of());
+        expected.put("village.owner.buy.untrusted", Set.of());
         for (int n = 1; n <= 3; n++) {
             expected.put("village.resident.owner.line" + n, Set.of());
         }

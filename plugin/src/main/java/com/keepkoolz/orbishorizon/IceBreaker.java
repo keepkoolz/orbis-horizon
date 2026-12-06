@@ -37,14 +37,29 @@ final class IceBreaker {
      * an iceberg: it blocks the hull and the pathfinding avoids it.
      */
     static final int MAX_FLOE_HEIGHT = 2;
+    private static final String THIN_ICE = "thin_ice";
     private static final Set<String> BREAKABLE = Set.of("Rock_Ice", "Rock_Ice_Permafrost");
 
     private IceBreaker() {
     }
 
-    /** True for the ice blocks the boat breaks (sea ice and permafrost ice, not icicles). */
+    /**
+     * True for the ice blocks the boat breaks: sea ice and permafrost ice (not icicles), and the thin ice other mods add, any id
+     * containing "thin_ice" whatever its case or mod prefix. The set is tested first, the substring scan only runs on other ids.
+     */
     static boolean isBreakableIce(String blockId) {
-        return blockId != null && BREAKABLE.contains(blockId);
+        if (blockId == null) {
+            return false;
+        }
+        if (BREAKABLE.contains(blockId)) {
+            return true;
+        }
+        for (int i = blockId.length() - THIN_ICE.length(); i >= 0; i--) {
+            if (blockId.regionMatches(true, i, THIN_ICE, 0, THIN_ICE.length())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

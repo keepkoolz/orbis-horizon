@@ -18,6 +18,9 @@ import java.util.Random;
 
 /** Pure rules of the shops of the villages, on the trades and trade slots of the game's barter shops. */
 final class VillageShopLogic {
+    /** The currency of every village shop. */
+    static final String CURRENCY = "Ingredient_Life_Essence";
+
     private static final BarterTrade[] NO_TRADES = new BarterTrade[0];
 
     private VillageShopLogic() {
@@ -110,5 +113,49 @@ final class VillageShopLogic {
             most = Math.min(most, held / e.getValue());
         }
         return Math.max(0, most);
+    }
+
+    /**
+     * The trade whose stock gets back what a player sells through a buyback trade, or -1. A trade is a buyback when it pays the
+     * currency and asks for exactly one item: its target is the first other trade that outputs that item. A trade that is not a
+     * buyback (the shop's own sale, paid in the currency) has no target, so buying never changes the stock of a buyback.
+     */
+    static int restockTarget(BarterTrade[] trades, int index) {
+        if (trades == null || index < 0 || index >= trades.length) {
+            return -1;
+        }
+        BarterTrade trade = trades[index];
+        if (trade.getOutput() == null || !CURRENCY.equals(trade.getOutput().getItemId())) {
+            return -1;
+        }
+        Map<String, Integer> price = price(trade);
+        if (price.size() != 1) {
+            return -1;
+        }
+        String item = price.keySet().iterator().next();
+        for (int i = 0; i < trades.length; i++) {
+            BarterTrade other = trades[i];
+            if (i != index && other.getOutput() != null && item.equals(other.getOutput().getItemId())) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * The units that go back on the shelf of the target trade after {@code n} units of a buyback trade: what the buyback takes in,
+     * divided by the output quantity of the target (integer division). 0 when the trade has no target.
+     */
+    static int restockUnits(BarterTrade[] trades, int index, int n) {
+        int target = restockTarget(trades, index);
+        if (target < 0 || n <= 0) {
+            return 0;
+        }
+        int per = trades[target].getOutput().getQuantity();
+        if (per <= 0) {
+            return 0;
+        }
+        long taken = (long) price(trades[index]).values().iterator().next() * n;
+        return (int) Math.min(Integer.MAX_VALUE, taken / per);
     }
 }

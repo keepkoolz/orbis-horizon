@@ -24,15 +24,16 @@ final class RumourDraw {
     static final int MIN_DISTANCE = 300;
     static final int MAX_DISTANCE = 2000;
     /**
-     * Distance in blocks within which the world map already shows the block marker of a portal temple. The game shows a marker added without {@code addIgnoreViewDistance} when its chunk is within round(view radius * 0.5)
+     * Distance in blocks within which the world map already shows the block marker of a portal temple, or the nearby marker of a
+     * village or a hamlet. The game shows a marker added without {@code addIgnoreViewDistance} when its chunk is within round(view radius * 0.5)
      * chunks of the player (at most 16 with the default maximum view radius of 32), so 16 chunks of 32 blocks plus the chunk rounding
      * on each side.
      */
     static final int MAP_VIEW_BLOCKS = 576;
 
-    /** The nearest a place of this kind may be drawn: the map shows portal temples within its view distance already. Pure. */
+    /** The nearest a place of this kind may be drawn: the map shows portal temples, villages and hamlets within its view distance already. Pure. */
     static int minDistance(String kind) {
-        return "temple".equals(kind) ? Math.max(MIN_DISTANCE, MAP_VIEW_BLOCKS) : MIN_DISTANCE;
+        return "temple".equals(kind) || "village".equals(kind) || "hamlet".equals(kind) ? Math.max(MIN_DISTANCE, MAP_VIEW_BLOCKS) : MIN_DISTANCE;
     }
     /** Radius of the zone drawn around a place told without its exact point, in blocks. */
     static final int ZONE_RADIUS = 120;

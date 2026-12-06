@@ -54,7 +54,7 @@ final class BalloonLockSystems {
         TransitNetwork.Station clearance = entry == null && village == null && placing
                 ? StationClearance.blocking(world, target.x, target.y, target.z) : null;
         if (entry == null && village == null && clearance == null) {
-            return false;
+            return inRoom(world, player, target, placing);
         }
         if (player != null) {
             long now = System.currentTimeMillis();
@@ -77,6 +77,79 @@ final class BalloonLockSystems {
     /** The text key of the refusal for a building without a settlement name: a witch house or a trapper cabin. */
     static String cabinKey(VillageLocks.Building b, boolean placing) {
         return (VillageLocks.isWitchHouse(b) ? "lock.witch." : "lock.cabin.") + (placing ? "place" : "break");
+    }
+
+    /**
+     * The rule of an inn room, applied when nothing else refused: the tenant places and breaks freely, nobody else touches a rented room,
+     * and nobody places in a free one. True when refused.
+     */
+    private static boolean inRoom(World world, PlayerRef player, Vector3i target, boolean placing) {
+        try {
+            VillageLocks.RoomRef r = VillageLocks.roomAt(world.getName(), target.x, target.y, target.z);
+            if (r == null) {
+                return false;
+            }
+            VillageLocks.Tenant tenant = VillageLocks.tenantOf(r.building(), r.room());
+            RoomRental.Change change = RoomRental.change(tenant == null ? null : tenant.uuid(), player == null ? null : player.getUuid(), placing);
+            if (change == RoomRental.Change.ALLOWED) {
+                return false;
+            }
+            tellRefusal(player, change == RoomRental.Change.INN ? roomPlaceKey() : roomOtherKey());
+            return true;
+        } catch (RuntimeException e) {
+            Telemetry.error("village-room", e, null, "event");
+            return true;
+        }
+    }
+
+    /** Message key of the refusal to place a block inside a free inn room. */
+    static String roomPlaceKey() {
+        return "lock.village.room.place";
+    }
+
+    /** Message key of the refusal to change a room let to someone else. */
+    static String roomOtherKey() {
+        return "lock.village.room.other";
+    }
+
+    /** Sends a refusal to the player, at most every 2 s. */
+    private static void tellRefusal(PlayerRef player, String key) {
+        if (player == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        Long last = LAST_MESSAGE.get(player.getUuid());
+        if (last == null || now - last >= MESSAGE_INTERVAL_MS) {
+            LAST_MESSAGE.put(player.getUuid(), now);
+            player.sendMessage(Texts.t(key));
+        }
+    }
+
+    /** True for the block of an inn room sign, free or rented. Pure. */
+    static boolean isRoomSignBlock(String id) {
+        return "Orbis_Village_Sign_Room".equals(id) || "Orbis_Village_Sign_Room_Rented".equals(id);
+    }
+
+    /**
+     * The sign of an inn room belongs to the inn: nobody may hit or break it. True when the block is a room sign and the cell is the sign
+     * cell of a room (refused). Any other block in a sign cell is left to the other rules.
+     */
+    private static boolean roomSignDenied(Store<EntityStore> store, ArchetypeChunk<EntityStore> chunk, int index, Vector3i target,
+                                          BlockType broken) {
+        try {
+            if (broken == null || !isRoomSignBlock(broken.getId())) {
+                return false;
+            }
+            World world = store.getExternalData().getWorld();
+            if (VillageLocks.roomSignAt(world.getName(), target.x, target.y, target.z) == null) {
+                return false;
+            }
+            tellRefusal(chunk.getComponent(index, PlayerRef.getComponentType()), "lock.village.room.sign");
+            return true;
+        } catch (RuntimeException e) {
+            Telemetry.error("village-room", e, null, "event");
+            return true;
+        }
     }
 
     /** The refusal for a building of a generated settlement: the settlement by its name, a dwelling without one. */
@@ -214,6 +287,10 @@ final class BalloonLockSystems {
         @Override
         public void handle(int index, ArchetypeChunk<EntityStore> chunk, Store<EntityStore> store,
                            CommandBuffer<EntityStore> commandBuffer, BreakBlockEvent event) {
+            if (roomSignDenied(store, chunk, index, event.getTargetBlock(), event.getBlockType())) {
+                event.setCancelled(true);
+                return;
+            }
             if (ownerSignDenied(store, chunk, index, event.getTargetBlock(), event.getBlockType(), true)) {
                 event.setCancelled(true);
                 return;
@@ -240,6 +317,10 @@ final class BalloonLockSystems {
         @Override
         public void handle(int index, ArchetypeChunk<EntityStore> chunk, Store<EntityStore> store,
                            CommandBuffer<EntityStore> commandBuffer, DamageBlockEvent event) {
+            if (roomSignDenied(store, chunk, index, event.getTargetBlock(), event.getBlockType())) {
+                event.setCancelled(true);
+                return;
+            }
             if (ownerSignDenied(store, chunk, index, event.getTargetBlock(), event.getBlockType(), false)) {
                 event.setCancelled(true);
                 return;

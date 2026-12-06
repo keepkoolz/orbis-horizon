@@ -1,7 +1,10 @@
 package com.keepkoolz.orbishorizon.worldgen;
 
 import com.hypixel.hytale.logger.HytaleLogger;
+import com.hypixel.hytale.server.core.prefab.PrefabRotation;
 import com.keepkoolz.orbishorizon.api.GeneratedSettlement;
+
+import org.joml.Vector3i;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -57,9 +60,115 @@ final class SettlementLocks {
             }
             SaleSigns.Wanted w = sales.get(i);
             GeneratedSettlement.Sale sale = w == null ? null : sale(w);
-            out.add(new GeneratedSettlement.Building(b.prefab(), b.x(), b.y(), b.z(), b.rotation(), sale));
+            LodgingLayout lodging = assets.lodging(b.prefab());
+            boolean locked = w != null || !lodging.rooms().isEmpty();
+            out.add(building(b, sale, locked ? lodging.doors() : List.of(), lodging.rooms(), locked ? lodging.insides() : List.of()));
         }
-        return new GeneratedSettlement(id(e), e.kind == GeneratedVillages.Kind.CABIN ? null : e.name, out);
+        String name = e.kind == GeneratedVillages.Kind.CABIN ? null : e.name;
+        try {
+            return new GeneratedSettlement(id(e), name, out, place(e));
+        } catch (LinkageError ex) {
+            return new GeneratedSettlement(id(e), name, out);
+        }
+    }
+
+    /** The world cell of a prefab cell of a pasted building: turned with the building, then moved to its origin. */
+    static GeneratedSettlement.Cell cell(Vector3i paste, GeneratedVillages.Built b) {
+        Vector3i at = b.rotation().rotateYaw(paste, new Vector3i()).add(b.x(), b.y(), b.z());
+        return new GeneratedSettlement.Cell(at.x, at.y, at.z);
+    }
+
+    /**
+     * One building. The doors of a priced house go with it, with the inside cell of each, and the rooms of an inn with the cells of their
+     * doors. An Orbis Horizon without the inside cells lacks the nine-argument constructor: the building then gets the eight-argument one,
+     * and one without the door records gets the six-argument one, without doors.
+     */
+    private static GeneratedSettlement.Building building(GeneratedVillages.Built b, GeneratedSettlement.Sale sale, List<Vector3i> doors,
+                                                         List<InnRoom> innRooms, List<Vector3i> insides) {
+        if (!doors.isEmpty()) {
+            List<GeneratedSettlement.Cell> cells;
+            List<GeneratedSettlement.Room> rooms;
+            try {
+                cells = new ArrayList<>();
+                for (Vector3i d : doors) {
+                    cells.add(cell(d, b));
+                }
+                rooms = new ArrayList<>();
+                for (InnRoom r : innRooms) {
+                    rooms.add(room(r, b));
+                }
+            } catch (RuntimeException ex) {
+                return fallback(b, sale, ex);
+            }
+            if (!insides.isEmpty()) {
+                try {
+                    List<GeneratedSettlement.Cell> in = new ArrayList<>();
+                    for (Vector3i i : insides) {
+                        in.add(i == null ? null : cell(i, b));
+                    }
+                    return new GeneratedSettlement.Building(b.prefab(), b.x(), b.y(), b.z(), b.rotation(), sale, cells, rooms, in);
+                } catch (RuntimeException ex) {
+                    LOGGER.at(Level.WARNING).withCause(ex).log("Inside cells of %s not handed over, the doors go without them", b.prefab());
+                    WorldgenApi.telemetry().error("worldgen", ex, null, "village.doors");
+                } catch (LinkageError ex) {
+                    // an Orbis Horizon without the inside cells: the doors go without them
+                }
+            }
+            try {
+                return new GeneratedSettlement.Building(b.prefab(), b.x(), b.y(), b.z(), b.rotation(), sale, cells, rooms);
+            } catch (RuntimeException | LinkageError ex) {
+                return fallback(b, sale, ex);
+            }
+        }
+        return new GeneratedSettlement.Building(b.prefab(), b.x(), b.y(), b.z(), b.rotation(), sale);
+    }
+
+    /** The building without doors, after the doors could not be handed over. A missing constructor stays quiet, any other error is reported. */
+    private static GeneratedSettlement.Building fallback(GeneratedVillages.Built b, GeneratedSettlement.Sale sale, Throwable ex) {
+        if (ex instanceof RuntimeException) {
+            LOGGER.at(Level.WARNING).withCause(ex).log("Doors of %s not handed over, the building is locked without them", b.prefab());
+            WorldgenApi.telemetry().error("worldgen", ex, null, "village.doors");
+        }
+        return new GeneratedSettlement.Building(b.prefab(), b.x(), b.y(), b.z(), b.rotation(), sale);
+    }
+
+    /** A room of an inn in the world: its box turned and moved like the building, its door and sign cells and the sign rotation. */
+    private static GeneratedSettlement.Room room(InnRoom r, GeneratedVillages.Built b) {
+        GeneratedSettlement.Cell a = cell(r.min(), b);
+        GeneratedSettlement.Cell c = cell(r.max(), b);
+        List<GeneratedSettlement.Cell> door = new ArrayList<>();
+        for (Vector3i d : r.door()) {
+            door.add(cell(d, b));
+        }
+        return new GeneratedSettlement.Room(
+                new GeneratedSettlement.Cell(Math.min(a.x(), c.x()), Math.min(a.y(), c.y()), Math.min(a.z(), c.z())),
+                new GeneratedSettlement.Cell(Math.max(a.x(), c.x()), Math.max(a.y(), c.y()), Math.max(a.z(), c.z())),
+                door, cell(r.sign(), b), PrefabRotation.fromRotation(b.rotation()).getRotation(r.signRotation()));
+    }
+
+    /**
+     * Where a village or hamlet stands, built or whose station was removed by an operator (its buildings stay): its kind, the centre of
+     * its active site at the height of its first building, the reach of its area and, for a built village that builds its own station, the
+     * origin of that station building (always null once the station is removed). Null for a cabin and for any other state. Pure.
+     */
+    static GeneratedSettlement.Place place(GeneratedVillages.Entry e) {
+        if (e.state != GeneratedVillages.State.BUILT && e.state != GeneratedVillages.State.REMOVED || e.buildings.isEmpty() || e.sites.isEmpty()
+                || e.kind != GeneratedVillages.Kind.VILLAGE && e.kind != GeneratedVillages.Kind.HAMLET) {
+            return null;
+        }
+        int[] site = e.sites.get(Math.max(0, Math.min(e.active, e.sites.size() - 1)));
+        boolean village = e.kind == GeneratedVillages.Kind.VILLAGE;
+        GeneratedSettlement.Origin station = null;
+        if (e.state == GeneratedVillages.State.BUILT && GeneratedVillages.ownStation(e)) {
+            for (GeneratedVillages.Built b : e.buildings) {
+                if (STATION.equals(b.type())) {
+                    station = new GeneratedSettlement.Origin(b.x(), b.y(), b.z());
+                    break;
+                }
+            }
+        }
+        return new GeneratedSettlement.Place(village ? "village" : "hamlet", site[0], e.buildings.get(0).y(), site[1],
+                village ? RumourSpots.VILLAGE_REACH : RumourSpots.HAMLET_REACH, station);
     }
 
     /**

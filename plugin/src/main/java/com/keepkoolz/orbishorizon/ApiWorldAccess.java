@@ -51,6 +51,35 @@ final class ApiWorldAccess implements WorldAccess {
     }
 
     @Override
+    public boolean closeDoor(World world, int x, int y, int z) {
+        try {
+            BlockType type = SectionBlocks.typeAt(new SectionReader(world.getChunkStore()), x, y, z);
+            if (type == null || !DoorLocks.isDoorBlock(type.getId())) {
+                return false;
+            }
+            String id = type.getId().startsWith("*") ? type.getId().substring(1) : type.getId();
+            String state = type.getCurrentInteractionState();
+            // DoorInteraction closes a door opened inward by the Out close state and the reverse
+            String close;
+            if (id.endsWith("_State_Definitions_" + OPEN_IN) || OPEN_IN.equals(state)) {
+                close = "CloseDoorOut";
+            } else if (id.endsWith("_State_Definitions_" + OPEN_OUT) || OPEN_OUT.equals(state)) {
+                close = "CloseDoorIn";
+            } else {
+                // already closed
+                return true;
+            }
+            return SectionBlocks.setStateAt(world.getChunkStore(), x, y, z, type, close);
+        } catch (RuntimeException | LinkageError e) {
+            Telemetry.error("village-door", e, null, "close");
+            return false;
+        }
+    }
+
+    private static final String OPEN_IN = "OpenDoorIn";
+    private static final String OPEN_OUT = "OpenDoorOut";
+
+    @Override
     public boolean setFluid(ChunkStore store, int x, int y, int z, int fluidId, byte level) {
         return SectionBlocks.setFluidAt(store, x, y, z, fluidId, level);
     }

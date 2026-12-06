@@ -52,6 +52,54 @@
         ],
         "Stock": 12
       }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Ingredient_Life_Essence",
+          "Quantity": 2
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Hide_Light",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 40
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Ingredient_Life_Essence",
+          "Quantity": 4
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Hide_Medium",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 40
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Ingredient_Life_Essence",
+          "Quantity": 6
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Hide_Heavy",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 40
+      }
     }
   ]
 }

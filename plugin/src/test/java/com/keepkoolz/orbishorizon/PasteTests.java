@@ -41,11 +41,15 @@ final class PasteTests {
                 PasteTests::resumeWritesTheSameFinalBlocks, PasteTests::variationAndLookAreFoldedIn, PasteTests::lastCellIsWrittenLast,
                 PasteTests::fillerCellsKeepOnlyFluidAndComponents, PasteTests::unloadedSectionHoldsThePasteThenSkips,
                 PasteTests::attachedBlocksFollowTheBlocksThatHoldThem, PasteTests::anotherBlockTypeDropsTheComponents, PasteTests::droplistsGoToContainersWithComponents,
-                PasteTests::liquidsGoAfterTheBlocks, PasteTests::keptCellsSkipTheSwap, PasteTests::skippedCellsAreNotPasted};
+                PasteTests::liquidsGoAfterTheBlocks, PasteTests::keptCellsSkipTheSwap, PasteTests::skippedCellsAreNotPasted,
+                PasteTests::smallChestBecomesLootChest, PasteTests::unlistedChestStaysAndNoLootrChangesNothing, PasteTests::largeChestFreesItsFillerCell,
+                PasteTests::largeChestFreesItsFillerCellTurned, PasteTests::lootrCompatNeverThrowsOutsideTheGame};
         String[] names = {"planWritesTheRotatedPrefab", "slicesWriteTheSameCellsOnce", "budgetsAreRespected", "resumeWritesTheSameFinalBlocks",
                 "variationAndLookAreFoldedIn", "lastCellIsWrittenLast", "fillerCellsKeepOnlyFluidAndComponents",
                 "unloadedSectionHoldsThePasteThenSkips", "attachedBlocksFollowTheBlocksThatHoldThem", "anotherBlockTypeDropsTheComponents", "droplistsGoToContainersWithComponents",
-                "liquidsGoAfterTheBlocks", "keptCellsSkipTheSwap", "skippedCellsAreNotPasted"};
+                "liquidsGoAfterTheBlocks", "keptCellsSkipTheSwap", "skippedCellsAreNotPasted",
+                "smallChestBecomesLootChest", "unlistedChestStaysAndNoLootrChangesNothing", "largeChestFreesItsFillerCell",
+                "largeChestFreesItsFillerCellTurned", "lootrCompatNeverThrowsOutsideTheGame"};
         for (int i = 0; i < tests.length; i++) {
             try {
                 tests[i].run();
@@ -65,6 +69,7 @@ final class PasteTests {
     private static final class Names implements PastePlan.Blocks {
         final Map<String, Integer> ids = new HashMap<>();
         final List<String> names = new ArrayList<>();
+        int loot = -1;
 
         Names() {
             id0("Empty");
@@ -92,6 +97,11 @@ final class PasteTests {
         public boolean attached(int id) {
             String n = names.get(id);
             return n.contains("Window") || n.startsWith("Orbis_Chimney");
+        }
+
+        @Override
+        public int lootChest(int chest, Object holder) {
+            return holder != null ? loot : -1;
         }
     }
 
@@ -625,6 +635,102 @@ final class PasteTests {
         for (PastePlan.Entry e : PastePlan.plan(raw, n, null, BuildingVariation.NONE, Rotation.None, null)) {
             check(e.droplist() == null, "no variation, no list");
         }
+    }
+
+    private static BuildingVariation listed(Vector3i... cells) {
+        Map<Vector3i, String> lists = new HashMap<>();
+        for (Vector3i c : cells) {
+            lists.put(c, "List");
+        }
+        return new BuildingVariation(null, Map.of(), Set.of(), lists);
+    }
+
+    private static PastePlan.Entry at(List<PastePlan.Entry> plan, int x, int y, int z) {
+        for (PastePlan.Entry e : plan) {
+            if (e.x() == x && e.y() == y && e.z() == z) {
+                return e;
+            }
+        }
+        throw new AssertionError("no entry at " + x + "," + y + "," + z);
+    }
+
+    static void smallChestBecomesLootChest() {
+        Names n = new Names();
+        int chest = n.id0("Chest");
+        n.loot = n.id0("Loot");
+        Object holder = "h";
+        List<PastePlan.Raw> raw = List.of(new PastePlan.Raw(0, 0, 0, chest, 3, 0, 5, 0, 0, holder));
+        PastePlan.Entry e = at(PastePlan.plan(raw, n, null, listed(new Vector3i(0, 0, 0)), Rotation.None, null), 0, 0, 0);
+        eq(n.loot, e.block());
+        eq(3, e.rotation());
+        eq(5, e.support());
+        check(e.holder() == holder, "the prefab components stay");
+        eq("List", e.droplist());
+        eq(chest, e.lootOf());
+        check(e.writes(), "the loot chest is written");
+    }
+
+    static void unlistedChestStaysAndNoLootrChangesNothing() {
+        Names n = new Names();
+        int chest = n.id0("Chest");
+        n.loot = n.id0("Loot");
+        List<PastePlan.Raw> raw = List.of(new PastePlan.Raw(0, 0, 0, chest, 0, 0, 0, 0, 0, "a"), new PastePlan.Raw(1, 0, 0, chest, 0, 0, 0, 0, 0, "b"));
+        List<PastePlan.Entry> plan = PastePlan.plan(raw, n, null, listed(new Vector3i(0, 0, 0)), Rotation.None, null);
+        eq(chest, at(plan, 1, 0, 0).block());
+        eq(-1, at(plan, 1, 0, 0).lootOf());
+        n.loot = -1;
+        List<PastePlan.Entry> without = PastePlan.plan(raw, n, null, listed(new Vector3i(0, 0, 0)), Rotation.None, null);
+        eq(chest, at(without, 0, 0, 0).block());
+        eq("List", at(without, 0, 0, 0).droplist());
+        for (PastePlan.Entry e : without) {
+            eq(-1, e.lootOf());
+        }
+    }
+
+    static void largeChestFreesItsFillerCell() {
+        Names n = new Names();
+        int chest = n.id0("Chest");
+        n.loot = n.id0("Loot");
+        // the origin cell (0,0,0) and its filler cell at (-1,0,0): the filler holds the offset of the cell from its origin
+        int filler = com.hypixel.hytale.server.core.util.FillerBlockUtil.pack(-1, 0, 0);
+        List<PastePlan.Raw> raw = List.of(new PastePlan.Raw(0, 0, 0, chest, 0, 0, 0, 0, 0, "h"),
+                new PastePlan.Raw(-1, 0, 0, chest, 0, filler, 0, 7, 2, null));
+        List<PastePlan.Entry> plan = PastePlan.plan(raw, n, null, listed(new Vector3i(0, 0, 0)), Rotation.None, null);
+        PastePlan.Entry freed = at(plan, -1, 0, 0);
+        eq(PastePlan.EMPTY_ID, freed.block());
+        check(freed.writes(), "the freed cell is written");
+        check(freed.holder() == null && freed.droplist() == null, "the freed cell has no components");
+        eq(chest, freed.lootOf());
+        eq(7, freed.fluid());
+        eq(2, freed.level());
+        n.loot = -1;
+        PastePlan.Entry kept = at(PastePlan.plan(raw, n, null, listed(new Vector3i(0, 0, 0)), Rotation.None, null), -1, 0, 0);
+        check(!kept.writes(), "without Lootr the filler cell only gets its fluid and components");
+        eq(chest, kept.block());
+    }
+
+    static void largeChestFreesItsFillerCellTurned() {
+        Names n = new Names();
+        int chest = n.id0("Chest");
+        n.loot = n.id0("Loot");
+        // the prefab frame holds the origin (2,0,3) and its filler cell at (1,0,3); the game turns both cells and the filler offset
+        Vector3i origin = Rotation.Ninety.rotateYaw(new Vector3i(2, 0, 3), new Vector3i());
+        Vector3i cell = Rotation.Ninety.rotateYaw(new Vector3i(1, 0, 3), new Vector3i());
+        Vector3i offset = new Vector3i(cell).sub(origin);
+        int filler = com.hypixel.hytale.server.core.util.FillerBlockUtil.pack(offset.x, offset.y, offset.z);
+        List<PastePlan.Raw> raw = List.of(new PastePlan.Raw(origin.x, origin.y, origin.z, chest, 1, 0, 0, 0, 0, "h"),
+                new PastePlan.Raw(cell.x, cell.y, cell.z, chest, 1, filler, 0, 0, 0, null));
+        List<PastePlan.Entry> plan = PastePlan.plan(raw, n, null, listed(new Vector3i(2, 0, 3)), Rotation.Ninety, null);
+        eq(n.loot, at(plan, origin.x, origin.y, origin.z).block());
+        PastePlan.Entry freed = at(plan, cell.x, cell.y, cell.z);
+        eq(PastePlan.EMPTY_ID, freed.block());
+        eq(chest, freed.lootOf());
+        check(freed.writes(), "the freed cell is written");
+    }
+
+    static void lootrCompatNeverThrowsOutsideTheGame() {
+        eq(-1, LootrCompat.chestFor(1, "x"));
+        eq(-1, LootrCompat.chestFor(1, null));
     }
 
     private static void eq(Object expected, Object actual) {

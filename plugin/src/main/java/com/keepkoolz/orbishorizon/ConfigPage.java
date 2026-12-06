@@ -9,9 +9,7 @@ import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
 import com.hypixel.hytale.server.core.Message;
-import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.entity.entities.player.pages.InteractiveCustomUIPage;
-import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.ui.DropdownEntryInfo;
 import com.hypixel.hytale.server.core.ui.LocalizableString;
 import com.hypixel.hytale.server.core.ui.builder.EventData;
@@ -161,7 +159,7 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
         List<ConfigRow> rows = Extensions.configRows();
         Map<String, List<ConfigRow>> bySection = new LinkedHashMap<>();
         for (ConfigRow r : rows) {
-            if (ConfigSearch.matches(translate(lang, r.labelKey()), query) || ConfigSearch.matches(r.key(), query)) {
+            if (ConfigSearch.matches(ItemNames.translate(lang, r.labelKey()), query) || ConfigSearch.matches(r.key(), query)) {
                 bySection.computeIfAbsent(r.sectionKey(), k -> new ArrayList<>()).add(r);
             }
         }
@@ -175,7 +173,7 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
     }
 
     private boolean settingVisible(String key, String lang) {
-        return ConfigSearch.matches(translate(lang, UI + key), query) || ConfigSearch.matches(key, query);
+        return ConfigSearch.matches(ItemNames.translate(lang, UI + key), query) || ConfigSearch.matches(key, query);
     }
 
     private static void section(UICommandBuilder cmd, int[] index, String key) {
@@ -292,39 +290,12 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
         }
     }
 
-    /** Translation key of the name an item declares in its JSON, or the key of its id when the item has none. */
     private static String recipeKey(String itemId) {
-        try {
-            Item item = Item.getAssetMap().getAsset(itemId);
-            if (item != null && item.getTranslationProperties() != null && item.getTranslationProperties().getName() != null) {
-                return item.getTranslationProperties().getName();
-            }
-        } catch (RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Item name %s not read", itemId);
-        }
-        return "server.items." + itemId + ".name";
+        return ItemNames.key(itemId);
     }
 
     /** Name of a recipe in the player's language, the item id when no translation is found. */
     private static String recipeLabel(String itemId, String lang) {
-        String text = translate(lang, recipeKey(itemId));
-        return text != null ? text : itemId;
-    }
-
-    /** Text of a key in a language (English as fallback, handled by I18nModule), null when unknown. Keys with and without the "server." prefix are tried. */
-    private static String translate(String lang, String key) {
-        try {
-            I18nModule i18n = I18nModule.get();
-            if (i18n == null) {
-                return null;
-            }
-            String text = i18n.getMessage(lang, key);
-            if (text == null && key.startsWith("server.")) {
-                text = i18n.getMessage(lang, key.substring("server.".length()));
-            }
-            return text;
-        } catch (RuntimeException e) {
-            return null;
-        }
+        return ItemNames.label(lang, itemId);
     }
 }

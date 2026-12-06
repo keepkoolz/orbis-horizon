@@ -171,6 +171,39 @@ final class BalloonRegistry {
         return list;
     }
 
+    /**
+     * The entries of this world whose box can meet the given box (generous: the entry's shape box turned around its origin is
+     * widened to a cube of the shape's largest extent). No side effect.
+     */
+    static java.util.List<Entry> near(World world, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        java.util.List<Entry> list = new java.util.ArrayList<>();
+        for (Entry e : allIn(world)) {
+            StructureShape shape = shapeOf(e);
+            if (shape == null) {
+                continue;
+            }
+            int[] b = shape.bounds();
+            int reach = 0;
+            for (int v : b) {
+                reach = Math.max(reach, Math.abs(v));
+            }
+            if (e.x - reach <= maxX && e.x + reach >= minX && e.y + b[1] <= maxY && e.y + b[4] >= minY
+                    && e.z - reach <= maxZ && e.z + reach >= minZ) {
+                list.add(e);
+            }
+        }
+        return list;
+    }
+
+    /** True if the entry's shape (given) has a block at this world cell. No side effect. */
+    static boolean hasCellAt(Entry e, StructureShape shape, int x, int y, int z) {
+        if (shape == null) {
+            return false;
+        }
+        Vector3i local = e.rotation.toInverse().rotateYaw(new Vector3i(x - e.x, y - e.y, z - e.z), new Vector3i());
+        return shape.inBounds(local.x, local.y, local.z) && shape.cellAt(local.x, local.y, local.z) != null;
+    }
+
     /** The deployed structures of exactly this type registered for this world (airship despawn). */
     static java.util.List<Entry> entriesOfKind(World world, String kindId) {
         java.util.List<Entry> list = new java.util.ArrayList<>();

@@ -111,10 +111,26 @@
         "Input": [
           {
             "ItemId": "Ingredient_Life_Essence",
-            "Quantity": 3
+            "Quantity": 2
           }
         ],
         "Stock": 16
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Plant_Seeds_Wheat_Eternal",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 34
+          }
+        ],
+        "Stock": 4
       }
     },
     {
@@ -127,10 +143,26 @@
         "Input": [
           {
             "ItemId": "Ingredient_Life_Essence",
-            "Quantity": 3
+            "Quantity": 2
           }
         ],
         "Stock": 16
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Plant_Seeds_Carrot_Eternal",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 50
+          }
+        ],
+        "Stock": 4
       }
     },
     {
@@ -143,10 +175,26 @@
         "Input": [
           {
             "ItemId": "Ingredient_Life_Essence",
-            "Quantity": 3
+            "Quantity": 8
           }
         ],
         "Stock": 16
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Plant_Seeds_Potato_Eternal",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 168
+          }
+        ],
+        "Stock": 4
       }
     },
     {
@@ -159,10 +207,26 @@
         "Input": [
           {
             "ItemId": "Ingredient_Life_Essence",
-            "Quantity": 3
+            "Quantity": 2
           }
         ],
         "Stock": 16
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Plant_Seeds_Lettuce_Eternal",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 34
+          }
+        ],
+        "Stock": 4
       }
     },
     {
@@ -175,10 +239,26 @@
         "Input": [
           {
             "ItemId": "Ingredient_Life_Essence",
-            "Quantity": 3
+            "Quantity": 2
           }
         ],
         "Stock": 16
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Plant_Seeds_Corn_Eternal",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 50
+          }
+        ],
+        "Stock": 4
       }
     },
     {
@@ -191,10 +271,26 @@
         "Input": [
           {
             "ItemId": "Ingredient_Life_Essence",
-            "Quantity": 3
+            "Quantity": 5
           }
         ],
         "Stock": 16
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Plant_Seeds_Pumpkin_Eternal",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Ingredient_Life_Essence",
+            "Quantity": 125
+          }
+        ],
+        "Stock": 4
       }
     },
     {
@@ -275,6 +371,198 @@
           }
         ],
         "Stock": 48
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Ingredient_Life_Essence",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Plant_Seeds_Wheat",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 40
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Ingredient_Life_Essence",
+          "Quantity": 20
+        },
+        "Input": [
+          {
+            "ItemId": "Plant_Seeds_Wheat_Eternal",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 10
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Ingredient_Life_Essence",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Plant_Seeds_Carrot",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 40
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Ingredient_Life_Essence",
+          "Quantity": 30
+        },
+        "Input": [
+          {
+            "ItemId": "Plant_Seeds_Carrot_Eternal",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 10
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Ingredient_Life_Essence",
+          "Quantity": 5
+        },
+        "Input": [
+          {
+            "ItemId": "Plant_Seeds_Potato",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 40
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Ingredient_Life_Essence",
+          "Quantity": 101
+        },
+        "Input": [
+          {
+            "ItemId": "Plant_Seeds_Potato_Eternal",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 10
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Ingredient_Life_Essence",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Plant_Seeds_Lettuce",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 40
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Ingredient_Life_Essence",
+          "Quantity": 20
+        },
+        "Input": [
+          {
+            "ItemId": "Plant_Seeds_Lettuce_Eternal",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 10
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Ingredient_Life_Essence",
+          "Quantity": 1
+        },
+        "Input": [
+          {
+            "ItemId": "Plant_Seeds_Corn",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 40
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Ingredient_Life_Essence",
+          "Quantity": 30
+        },
+        "Input": [
+          {
+            "ItemId": "Plant_Seeds_Corn_Eternal",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 10
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Ingredient_Life_Essence",
+          "Quantity": 3
+        },
+        "Input": [
+          {
+            "ItemId": "Plant_Seeds_Pumpkin",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 40
+      }
+    },
+    {
+      "Type": "Fixed",
+      "Trade": {
+        "Output": {
+          "ItemId": "Ingredient_Life_Essence",
+          "Quantity": 75
+        },
+        "Input": [
+          {
+            "ItemId": "Plant_Seeds_Pumpkin_Eternal",
+            "Quantity": 1
+          }
+        ],
+        "Stock": 10
       }
     }
   ]

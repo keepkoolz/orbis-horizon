@@ -9,13 +9,14 @@ import java.util.List;
 import java.util.SplittableRandom;
 
 /**
- * Draw of the day for the residents of a settlement: which seats of a tavern and rooms of an inn are taken and whether the pilot is there.
+ * Draw of the day for the residents of a settlement: which seats of a tavern and rooms of an inn are taken and whether the pilot and the peddler are there.
  * Pure functions of the settlement seed and the day number, so every call of the same day gives the same answer.
  */
 final class ResidentDraw {
     private static final long SALT_PATRONS = 0x5061_7472_6F6EL;
     private static final long SALT_GUESTS = 0x4775_6573_7473L;
     private static final long SALT_PILOT = 0x5069_6C6F_7400L;
+    private static final long SALT_PEDDLER = 0x5065_6464_6C65L;
     private static final long SALT_SEED = 0x5365_6564_0000L;
     private static final long SALT_HOME = 0x486F_6D65_0000L;
 
@@ -123,6 +124,11 @@ final class ResidentDraw {
             out.add(pool.remove(rnd.nextInt(pool.size())));
         }
         return out;
+    }
+
+    /** True when the peddler of a building sits at its table on the day: one day in three, on days of its own. */
+    static boolean peddlerPresent(long seed, long day) {
+        return new SplittableRandom(mix(seed, day, SALT_PEDDLER)).nextInt(3) == 0;
     }
 
     /** True once in three days. Never on the day the pilot was hired. */

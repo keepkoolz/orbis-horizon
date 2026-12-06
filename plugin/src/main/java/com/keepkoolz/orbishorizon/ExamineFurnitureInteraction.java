@@ -12,7 +12,6 @@ import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
-import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHandler;
@@ -138,17 +137,8 @@ public class ExamineFurnitureInteraction extends SimpleInstantInteraction {
         };
     }
 
-    /** Translation key of the name an item declares in its JSON, or the key of its id when the item has none. */
     static String nameKey(String itemId) {
-        try {
-            Item item = Item.getAssetMap().getAsset(itemId);
-            if (item != null && item.getTranslationProperties() != null && item.getTranslationProperties().getName() != null) {
-                return item.getTranslationProperties().getName();
-            }
-        } catch (RuntimeException e) {
-            LOGGER.at(Level.WARNING).withCause(e).log("Item name %s not read", itemId);
-        }
-        return "server.items." + itemId + ".name";
+        return ItemNames.key(itemId);
     }
 
     private static void play(Store<EntityStore> store, Ref<EntityStore> player, String soundId, int x, int y, int z) {

@@ -39,15 +39,30 @@ final class PastePlan {
 
         /** True for a block that needs a support (torch, sign, door): written after the blocks that hold them. */
         boolean attached(int id);
+
+        /**
+         * Block id of the per-player loot chest of another mod that replaces a chest given a drop list, negative to keep the chest.
+         * The holder is the prefab block components of the chest.
+         */
+        default int lootChest(int chest, Object holder) {
+            return -1;
+        }
     }
 
     /**
      * One write. block is the block id of the cell. writes is false for the filler cell of a multi-cell block, which only gets its
      * fluid and components (the block and its fillers come with the origin cell: BlockOperations writes them).
+     * lootOf is the block id of the chest that a loot chest replaces, -1 otherwise. On a converted origin cell, block is the loot chest,
+     * holder the prefab components and droplist the list. On a freed cell of a converted multi-cell chest, block is EMPTY_ID, writes is
+     * true, holder and droplist are null and lootOf is the chest id.
      */
-    record Entry(int x, int y, int z, int block, int rotation, int support, int fluid, int level, Object holder, boolean writes, String droplist) {
+    record Entry(int x, int y, int z, int block, int rotation, int support, int fluid, int level, Object holder, boolean writes, String droplist, int lootOf) {
         Entry(int x, int y, int z, int block, int rotation, int support, int fluid, int level, Object holder, boolean writes) {
-            this(x, y, z, block, rotation, support, fluid, level, holder, writes, null);
+            this(x, y, z, block, rotation, support, fluid, level, holder, writes, null, -1);
+        }
+
+        Entry(int x, int y, int z, int block, int rotation, int support, int fluid, int level, Object holder, boolean writes, String droplist) {
+            this(x, y, z, block, rotation, support, fluid, level, holder, writes, droplist, -1);
         }
 
         /** True when the entry writes a block. */
@@ -81,8 +96,10 @@ final class PastePlan {
         }
         List<Entry> entries = new ArrayList<>(raw.size());
         Map<Long, Integer> byCell = new HashMap<>();
+        Map<Long, Integer> fillers = new HashMap<>();
         for (Raw r : raw) {
             if (r.filler() != 0) {
+                fillers.put(key(r.x(), r.y(), r.z()), r.filler());
                 // the filler cell of a multi-cell block: its block comes with the origin cell, it only gets its fluid and components
                 entries.add(new Entry(r.x(), r.y(), r.z(), r.block(), r.rotation(), 0, r.fluid(), r.level(), r.holder(), false));
                 byCell.put(key(r.x(), r.y(), r.z()), entries.size() - 1);
@@ -124,13 +141,35 @@ final class PastePlan {
             entries.set(at, new Entry(old.x(), old.y(), old.z(), EMPTY_ID, 0, 0, old.fluid(), old.level(), null, true));
         }
         // the containers that get a drop list: the game rolls it once when the container enters the world. Only a cell that has block components.
+        // A chest that another mod replaces by a per-player loot chest keeps its rotation, components and list, and frees the other cells of a large chest.
+        Map<Long, Integer> converted = new HashMap<>();
         for (Map.Entry<Vector3i, String> d : v.droplists().entrySet()) {
             Vector3i p = rotation.rotateYaw(new Vector3i(d.getKey()), new Vector3i());
             Integer at = byCell.get(key(p.x, p.y, p.z));
             if (at != null) {
                 Entry old = entries.get(at);
                 if (old.holder() != null && old.writes()) {
-                    entries.set(at, new Entry(old.x(), old.y(), old.z(), old.block(), old.rotation(), old.support(), old.fluid(), old.level(), old.holder(), true, d.getValue()));
+                    int loot = blocks.lootChest(old.block(), old.holder());
+                    if (loot >= 0) {
+                        entries.set(at, new Entry(old.x(), old.y(), old.z(), loot, old.rotation(), old.support(), old.fluid(), old.level(), old.holder(), true, d.getValue(), old.block()));
+                        converted.put(key(p.x, p.y, p.z), old.block());
+                    } else {
+                        entries.set(at, new Entry(old.x(), old.y(), old.z(), old.block(), old.rotation(), old.support(), old.fluid(), old.level(), old.holder(), true, d.getValue()));
+                    }
+                }
+            }
+        }
+        if (!converted.isEmpty()) {
+            for (Map.Entry<Long, Integer> f : fillers.entrySet()) {
+                int at = byCell.get(f.getKey());
+                Entry cell = entries.get(at);
+                int packed = f.getValue();
+                int ox = cell.x() - com.hypixel.hytale.server.core.util.FillerBlockUtil.unpackX(packed);
+                int oy = cell.y() - com.hypixel.hytale.server.core.util.FillerBlockUtil.unpackY(packed);
+                int oz = cell.z() - com.hypixel.hytale.server.core.util.FillerBlockUtil.unpackZ(packed);
+                Integer chest = converted.get(key(ox, oy, oz));
+                if (chest != null) {
+                    entries.set(at, new Entry(cell.x(), cell.y(), cell.z(), EMPTY_ID, 0, 0, cell.fluid(), cell.level(), null, true, null, chest));
                 }
             }
         }

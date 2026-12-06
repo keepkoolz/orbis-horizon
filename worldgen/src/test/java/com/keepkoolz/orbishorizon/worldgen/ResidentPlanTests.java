@@ -69,6 +69,11 @@ final class ResidentPlanTests {
         run("ownerSpecs", ResidentPlanTests::ownerSpecs);
         run("hamletWithoutPlaceKeepsOwnersHome", ResidentPlanTests::hamletWithoutPlaceKeepsOwnersHome);
         run("ownerDrawIsStable", ResidentPlanTests::ownerDrawIsStable);
+        run("peddlerSitsAtATableOfTheBarkeeperFloor", ResidentPlanTests::peddlerSitsAtATableOfTheBarkeeperFloor);
+        run("peddlerBenchLeavesBothPlaces", ResidentPlanTests::peddlerBenchLeavesBothPlaces);
+        run("noPeddlerWithoutTableOnTheBarkeeperFloor", ResidentPlanTests::noPeddlerWithoutTableOnTheBarkeeperFloor);
+        run("peddlerSeatIsStable", ResidentPlanTests::peddlerSeatIsStable);
+        run("ownersNeverTakeThePeddlerSeat", ResidentPlanTests::ownersNeverTakeThePeddlerSeat);
         return passed;
     }
 
@@ -352,7 +357,7 @@ final class ResidentPlanTests {
             System.out.println("shopItemsExist: Assets.zip not on this machine, game items not checked");
         }
         int trades = 0;
-        for (String shop : new String[] {"Orbis_Village_Tavern", "Orbis_Village_Bakery", "Orbis_Village_Trapper", "Orbis_Village_Farmer", "Orbis_Village_Farmer_Warm", "Orbis_Village_Farmer_Cold", "Orbis_Village_Witch"}) {
+        for (String shop : new String[] {"Orbis_Village_Tavern", "Orbis_Village_Bakery", "Orbis_Village_Trapper", "Orbis_Village_Farmer", "Orbis_Village_Farmer_Warm", "Orbis_Village_Farmer_Cold", "Orbis_Village_Witch", "Orbis_Village_Peddler"}) {
             BsonDocument o = json(java.nio.file.Path.of("worldgen/Server/BarterShops/" + shop + ".json"));
             java.util.List<BsonDocument> all = new java.util.ArrayList<>();
             for (org.bson.BsonValue slot : o.getArray("TradeSlots")) {
@@ -375,12 +380,12 @@ final class ResidentPlanTests {
                 trades++;
             }
         }
-        eq(128, trades);
+        eq(246, trades);
     }
 
     private static void rolesNotSuppressed() throws Exception {
         java.util.List<java.nio.file.Path> roles = files(ROLES);
-        eq(10, roles.size());
+        eq(11, roles.size());
         for (java.nio.file.Path r : roles) {
             String text = java.nio.file.Files.readString(r);
             for (String banned : new String[] {"Aggressive", "Outlander", "Scarak"}) {
@@ -457,7 +462,8 @@ final class ResidentPlanTests {
 
     private static void specsForTavernAndBakery() {
         List<com.keepkoolz.orbishorizon.api.ResidentSpec> all = SettlementResidents.specs(entry(), ResidentPlanTests::layoutOf);
-        eq(6, all.size());
+        // the barkeeper, one waiter spec, the pilot, the patrons, the peddler, the shopkeeper and the baker
+        eq(7, all.size());
         String v = "village:4:-7:";
         com.keepkoolz.orbishorizon.api.ResidentSpec bar = spec(all, v + "1:barkeeper");
         eq(com.keepkoolz.orbishorizon.api.ResidentSpec.Kind.STANDING, bar.kind());
@@ -474,8 +480,11 @@ final class ResidentPlanTests {
         eq(null, pilot.shop());
         com.keepkoolz.orbishorizon.api.ResidentSpec patrons = spec(all, v + "1:patron");
         eq(com.keepkoolz.orbishorizon.api.ResidentSpec.Kind.PATRONS, patrons.kind());
-        eq(4, patrons.points().size());
-        eq(patrons.points().get(1), patrons.points().get(2));
+        // the peddler takes the cell (3, 0, 5), so three table places remain (the settle counts twice, at indices 0 and 1)
+        eq(new Vector3i(3, 0, 5), SettlementResidents.peddlerSeat(tavernLayout(), SettlementResidents.residentSeed(entry(), 1)).cell());
+        eq(new Vector3i(3, 0, 5), peddlerCell(spec(all, v + "1:peddler")));
+        eq(3, patrons.points().size());
+        eq(patrons.points().get(0), patrons.points().get(1));
         // the bakery turned a quarter: (x, z) becomes (-z, x) or (z, -x) from its origin
         com.keepkoolz.orbishorizon.api.ResidentSpec shop = spec(all, v + "2:shopkeeper");
         eq("bakery", shop.shop());
@@ -543,7 +552,8 @@ final class ResidentPlanTests {
         com.keepkoolz.orbishorizon.api.ResidentSpec bar = spec(all, "village:4:-7:0:patron_bar");
         com.keepkoolz.orbishorizon.api.ResidentSpec room = spec(all, "village:4:-7:0:patron");
         eq(2, bar.points().size());
-        eq(3, room.points().size());
+        // three table places, one of them is the seat of the peddler
+        eq(2, room.points().size());
         eq(com.keepkoolz.orbishorizon.api.ResidentSpec.Kind.PATRONS, bar.kind());
         eq("Village_Patron", bar.role());
         // no empty spec: seats of one group only
@@ -559,7 +569,8 @@ final class ResidentPlanTests {
                         new ResidentLayout.Seat(new Vector3i(5, 0, 5), 1))));
         eq(1, spec(floors, "village:4:-7:0:patron_bar").points().size());
         eq(70, spec(floors, "village:4:-7:0:patron_bar").points().get(0).y());
-        eq(2, spec(floors, "village:4:-7:0:patron").points().size());
+        // the only table place of the barkeeper's floor is the seat of the peddler: the upstairs stool remains
+        eq(1, spec(floors, "village:4:-7:0:patron").points().size());
         check(spec(floors, "village:4:-7:0:patron").points().stream().anyMatch(p -> p.y() == 75), "upstairs stool among the table seats");
     }
 
@@ -759,6 +770,7 @@ final class ResidentPlanTests {
                 if (t[0].equals("tavern") || t[0].equals("inn")) {
                     long bars = layout.seats().stream().filter(s -> s.bar() && s.cell().y == 0).count();
                     check(bars >= 2, where + " has at least two bar seats on the barkeeper's floor, so its pilot sits at the bar");
+                    check(SettlementResidents.peddlerSeat(layout, 0L) != null, where + " has a table seat on the barkeeper's floor for its peddler");
                 }
                 check(!layout.markers().isEmpty(), where + " has role markers");
                 java.util.Map<String, Integer> byCell = new java.util.HashMap<>();
@@ -1478,5 +1490,86 @@ final class ResidentPlanTests {
     private static void ownerDrawIsStable() throws Exception {
         VillageAssets.Loaded assets = realAssets();
         eq(planOwners(ownersVillage(true), assets), planOwners(ownersVillage(true), assets));
+    }
+
+    private static final String PEDDLER_ID = "village:4:-7:1:peddler";
+
+    private static Vector3i peddlerCell(com.keepkoolz.orbishorizon.api.ResidentSpec peddler) {
+        com.keepkoolz.orbishorizon.api.ResidentSpec.Point p = peddler.points().get(0);
+        return new Vector3i(p.x() - 100, p.y() - 70, p.z() - 200);
+    }
+
+    private static void peddlerSitsAtATableOfTheBarkeeperFloor() {
+        List<com.keepkoolz.orbishorizon.api.ResidentSpec> all = SettlementResidents.specs(entry(), ResidentPlanTests::layoutOf);
+        com.keepkoolz.orbishorizon.api.ResidentSpec peddler = spec(all, PEDDLER_ID);
+        eq(com.keepkoolz.orbishorizon.api.ResidentSpec.Kind.PEDDLER, peddler.kind());
+        eq("Village_Peddler", peddler.role());
+        eq("peddler", peddler.shop());
+        eq(spec(all, "village:4:-7:1:barkeeper").seed(), peddler.seed());
+        eq(1, peddler.points().size());
+        eq(0f, peddler.points().get(0).yaw());
+        com.keepkoolz.orbishorizon.api.ResidentSpec.Point at = peddler.points().get(0);
+        check(List.of(new Vector3i(3, 0, 5), new Vector3i(6, 0, 5), new Vector3i(7, 0, 2)).contains(peddlerCell(peddler)),
+                "the peddler sits at a table seat of the tavern: " + at);
+        for (com.keepkoolz.orbishorizon.api.ResidentSpec s : all) {
+            if (s.kind() == com.keepkoolz.orbishorizon.api.ResidentSpec.Kind.PATRONS) {
+                check(!s.points().contains(at), "no patron spec keeps the peddler seat: " + s.placeId());
+            }
+        }
+    }
+
+    private static void peddlerBenchLeavesBothPlaces() {
+        ResidentLayout l = barLayout(tavernLayout().markers(), List.of(new ResidentLayout.Seat(new Vector3i(5, 0, 5), 1),
+                new ResidentLayout.Seat(new Vector3i(5, 0, 5), 1), new ResidentLayout.Seat(new Vector3i(6, 5, 5), 1)));
+        List<com.keepkoolz.orbishorizon.api.ResidentSpec> all = specsOf(entryAt(4, -7, "tavern", "Tavern_001"), l);
+        com.keepkoolz.orbishorizon.api.ResidentSpec peddler = spec(all, "village:4:-7:0:peddler");
+        eq(new com.keepkoolz.orbishorizon.api.ResidentSpec.Point(105, 70, 205, 0f), peddler.points().get(0));
+        for (com.keepkoolz.orbishorizon.api.ResidentSpec s : all) {
+            if (s.kind() == com.keepkoolz.orbishorizon.api.ResidentSpec.Kind.PATRONS) {
+                check(!s.points().contains(peddler.points().get(0)), "the bench is no patron place");
+            }
+        }
+        eq(1, spec(all, "village:4:-7:0:patron").points().size());
+    }
+
+    private static void noPeddlerWithoutTableOnTheBarkeeperFloor() {
+        ResidentLayout l = barLayout(tavernLayout().markers(), List.of(new ResidentLayout.Seat(new Vector3i(1, 0, 4), 0, true),
+                new ResidentLayout.Seat(new Vector3i(2, 0, 4), 0, true), new ResidentLayout.Seat(new Vector3i(6, 5, 5), 1)));
+        for (com.keepkoolz.orbishorizon.api.ResidentSpec s : specsOf(entryAt(4, -7, "tavern", "Tavern_001"), l)) {
+            check(!s.placeId().endsWith(":peddler"), "no peddler spec: " + s.placeId());
+        }
+    }
+
+    private static void peddlerSeatIsStable() {
+        eq(spec(SettlementResidents.specs(entry(), ResidentPlanTests::layoutOf), PEDDLER_ID).points(),
+                spec(SettlementResidents.specs(entry(), ResidentPlanTests::layoutOf), PEDDLER_ID).points());
+        java.util.Set<Vector3i> cells = new java.util.HashSet<>();
+        for (long seed = 0; seed < 200; seed++) {
+            cells.add(SettlementResidents.peddlerSeat(tavernLayout(), seed).cell());
+        }
+        check(cells.size() >= 2, "the seed moves the peddler between tables: " + cells);
+    }
+
+    private static void ownersNeverTakeThePeddlerSeat() throws Exception {
+        VillageAssets.Loaded assets = realAssets();
+        for (int n = 0; n < 50; n++) {
+            GeneratedVillages.Entry e = ownersVillage(true);
+            GeneratedVillages.Entry e2 = new GeneratedVillages.Entry("w", n, -n * 3, 77L + n, GeneratedVillages.Kind.VILLAGE, List.<int[]>of(new int[] {100, 200}));
+            e2.state = GeneratedVillages.State.BUILT;
+            e2.buildings.addAll(e.buildings);
+            List<com.keepkoolz.orbishorizon.api.ResidentSpec> all = planOwners(e2, assets);
+            java.util.Set<com.keepkoolz.orbishorizon.api.ResidentSpec.Point> peddlers = new java.util.HashSet<>();
+            for (com.keepkoolz.orbishorizon.api.ResidentSpec s : all) {
+                if (s.kind() == com.keepkoolz.orbishorizon.api.ResidentSpec.Kind.PEDDLER) {
+                    peddlers.add(s.points().get(0));
+                }
+            }
+            eq(1, peddlers.size());
+            for (com.keepkoolz.orbishorizon.api.ResidentSpec s : all) {
+                if (s.kind() == com.keepkoolz.orbishorizon.api.ResidentSpec.Kind.OWNER && s.points().size() == 3) {
+                    check(!peddlers.contains(s.points().get(2)), "owner day seat is not the peddler seat, cell " + n);
+                }
+            }
+        }
     }
 }

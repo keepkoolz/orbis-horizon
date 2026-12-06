@@ -31,6 +31,7 @@ public class WorldgenTests {
         TestSupport.installApi();
         run("nextSiteSkipsTooClose", WorldgenTests::nextSiteSkipsTooClose);
         run("settlementLockLeavesTheStationOut", WorldgenTests::settlementLockLeavesTheStationOut);
+        run("settlementPlaceByKind", WorldgenTests::settlementPlaceByKind);
         run("namesDeterministic", WorldgenTests::namesDeterministic);
         run("namesKindPrefix", WorldgenTests::namesKindPrefix);
         run("namesTooClose", WorldgenTests::namesTooClose);
@@ -520,6 +521,7 @@ public class WorldgenTests {
         run("spawnPortalFindsThePlainBehindRoughRings", VillageTests::spawnPortalFindsThePlainBehindRoughRings);
         passed += ResidentPlanTests.runAll();
         passed += RumourSpotTests.runAll();
+        passed += LodgingTests.runAll();
         System.out.println("WorldgenTests: " + passed + " OK");
     }
 
@@ -549,7 +551,7 @@ public class WorldgenTests {
     static void worldgenLangKeysComplete() throws Exception {
         Set<String> en = langKeys(Path.of("worldgen/Server/Languages/en-US/server.lang"));
         Set<String> fr = langKeys(Path.of("worldgen/Server/Languages/fr-FR/server.lang"));
-        eq(160, en.size());
+        eq(162, en.size());
         check(en.contains("orbis_horizon.chat." + WorldgenCommands.stateKey("village") + "abandoned"), "masculine state key exists");
         check(en.contains("orbis_horizon.chat." + WorldgenCommands.stateKey("boat") + "abandoned"), "feminine state key exists");
         eq(en, fr);
@@ -564,18 +566,25 @@ public class WorldgenTests {
     }
 
     /** The shop signs, the tavern paintings and the trophies are in the creative inventory with the game's signs, have no recipe, share the model of their kind and use their own texture and icon of worldgen/Common. */
-    /** The tavern armchairs and settles, in their three colours, sit in the creative inventory with the game's furniture, have no recipe, one seat per block (the settle's second seat on the block to the left) and the texture they share in worldgen/Common. */
+    /** The tavern armchairs and settles, in their three colours, sit in the creative inventory with the game's furniture, are made at the furniture bench with a free recipe, one seat per block (the settle's second seat on the block to the left) and the texture they share in worldgen/Common. */
     static void tavernSeats() throws Exception {
+        String planks = "Wood_Darkwood_Planks";
+        String fibre = "Ingredient_Fibre";
+        String leather = "Ingredient_Leather_Light";
+        // id, hitbox, seats, texture suffix, then recipe as alternating item id and quantity
         String[][] seats = {
-            {"Orbis_Tavern_Armchair", "Chair", "1", ""}, {"Orbis_Tavern_Settle", "Bench_Backrest", "2", ""},
-            {"Orbis_Tavern_Armchair_Brown", "Chair", "1", "_Brown"}, {"Orbis_Tavern_Settle_Brown", "Bench_Backrest", "2", "_Brown"},
-            {"Orbis_Tavern_Armchair_Emerald", "Chair", "1", "_Emerald"}, {"Orbis_Tavern_Settle_Emerald", "Bench_Backrest", "2", "_Emerald"},
+            {"Orbis_Tavern_Armchair", "Chair", "1", "", planks, "3", "Cloth_Block_Wool_Red", "1", fibre, "2"},
+            {"Orbis_Tavern_Settle", "Bench_Backrest", "2", "", planks, "6", "Cloth_Block_Wool_Red", "2", fibre, "4"},
+            {"Orbis_Tavern_Armchair_Brown", "Chair", "1", "_Brown", planks, "3", leather, "1", fibre, "2"},
+            {"Orbis_Tavern_Settle_Brown", "Bench_Backrest", "2", "_Brown", planks, "6", leather, "2", fibre, "4"},
+            {"Orbis_Tavern_Armchair_Emerald", "Chair", "1", "_Emerald", planks, "3", "Cloth_Block_Wool_Green", "1", fibre, "2"},
+            {"Orbis_Tavern_Settle_Emerald", "Bench_Backrest", "2", "_Emerald", planks, "6", "Cloth_Block_Wool_Green", "2", fibre, "4"},
         };
         for (String[] entry : seats) {
             String id = entry[0];
             var root = org.bson.BsonDocument.parse(Files.readString(Path.of("worldgen/Server/Item/Items/Furniture/" + id + ".json")));
             eq("Furniture.Furniture", root.getArray("Categories").get(0).asString().getValue());
-            check(!root.containsKey("Recipe"), "no Recipe " + id);
+            furnitureBenchRecipe(id, root, Arrays.copyOfRange(entry, 4, entry.length));
             check(!root.containsKey("Quality"), "no Quality " + id);
             eq("server.orbis_horizon.items." + id.toLowerCase() + ".name",
                     root.getDocument("TranslationProperties").getString("Name").getValue());
@@ -597,14 +606,14 @@ public class WorldgenTests {
         }
     }
 
-    /** The tavern coffee table, all of wood, sits in the creative inventory with the game's furniture, has no recipe and no seat, the low two-block hitbox Bench, its model and the first colour's texture. */
+    /** The tavern coffee table, all of wood, sits in the creative inventory with the game's furniture, is made at the furniture bench with a free recipe, has no seat, the low two-block hitbox Bench, its model and the first colour's texture. */
     static void tavernCoffeeTables() throws Exception {
         for (String colour : new String[] {""}) {
             String id = "Orbis_Tavern_Coffee_Table" + colour;
             check(!Files.exists(Path.of("worldgen/Server/Item/Items/Furniture/" + id + "_Brown.json")), "a single table");
             var root = org.bson.BsonDocument.parse(Files.readString(Path.of("worldgen/Server/Item/Items/Furniture/" + id + ".json")));
             eq("Furniture.Furniture", root.getArray("Categories").get(0).asString().getValue());
-            check(!root.containsKey("Recipe"), "no Recipe " + id);
+            furnitureBenchRecipe(id, root, "Wood_Darkwood_Planks", "4");
             eq("server.orbis_horizon.items." + id.toLowerCase() + ".name",
                     root.getDocument("TranslationProperties").getString("Name").getValue());
             var block = root.getDocument("BlockType");
@@ -619,12 +628,12 @@ public class WorldgenTests {
         }
     }
 
-    /** The tavern side table fills one block a block high (hitbox Full), carries what is set on it (Supporting Up), has no recipe and no seat, its model and the coffee table's texture. */
+    /** The tavern side table fills one block a block high (hitbox Full), carries what is set on it (Supporting Up), is made at the furniture bench with a free recipe, has no seat, its model and the coffee table's texture. */
     static void tavernSideTable() throws Exception {
         String id = "Orbis_Tavern_Side_Table";
         var root = org.bson.BsonDocument.parse(Files.readString(Path.of("worldgen/Server/Item/Items/Furniture/" + id + ".json")));
         eq("Furniture.Furniture", root.getArray("Categories").get(0).asString().getValue());
-        check(!root.containsKey("Recipe"), "no Recipe " + id);
+        furnitureBenchRecipe(id, root, "Wood_Darkwood_Planks", "2");
         eq("server.orbis_horizon.items." + id.toLowerCase() + ".name", root.getDocument("TranslationProperties").getString("Name").getValue());
         var block = root.getDocument("BlockType");
         eq("Full", block.getString("HitboxType").getValue());
@@ -764,6 +773,8 @@ public class WorldgenTests {
         String[][] signs = {
             {"Orbis_Village_Sign_Owner_Player", "Owner sign", "Pancarte de propri\u00e9taire"},
             {"Orbis_Village_Sign_Owner_Villager", "Villager's house sign", "Pancarte de maison de villageois"},
+            {"Orbis_Village_Sign_Room", "Room sign", "Pancarte de chambre"},
+            {"Orbis_Village_Sign_Room_Rented", "Rented room sign", "Pancarte de chambre lou\u00e9e"},
         };
         for (String[] sign : signs) {
             String id = sign[0];
@@ -828,6 +839,41 @@ public class WorldgenTests {
         eq(1, SettlementLocks.lockable(List.of(v, cabin)).size());
     }
 
+    static void settlementPlaceByKind() {
+        GeneratedVillages.Entry v = new GeneratedVillages.Entry("w", 3, -2, 1L, GeneratedVillages.Kind.VILLAGE, List.<int[]>of(new int[] {100, 200}));
+        v.name = "Brume";
+        v.state = GeneratedVillages.State.BUILT;
+        v.buildings.add(new GeneratedVillages.Built("station", "Village/Station/Station_001.prefab.json", 90, 70, 190, Rotation.None, List.of()));
+        v.buildings.add(new GeneratedVillages.Built("inn", "Village/Inn/Inn_002.prefab.json", 110, 70, 210, Rotation.Ninety, List.of()));
+        eq(new com.keepkoolz.orbishorizon.api.GeneratedSettlement.Place("village", 100, 70, 200, 88,
+                new com.keepkoolz.orbishorizon.api.GeneratedSettlement.Origin(90, 70, 190)),
+                SettlementLocks.of(v, VillageAssets.current()).place());
+        GeneratedVillages.Entry h = new GeneratedVillages.Entry("w", 4, 0, 1L, GeneratedVillages.Kind.HAMLET, List.<int[]>of(new int[] {600, 0}));
+        h.name = "Brindille";
+        h.state = GeneratedVillages.State.BUILT;
+        h.buildings.add(new GeneratedVillages.Built("inn", "Village/Inn/Inn_002.prefab.json", 610, 65, 10, Rotation.None, List.of()));
+        com.keepkoolz.orbishorizon.api.GeneratedSettlement.Place hp = SettlementLocks.of(h, VillageAssets.current()).place();
+        eq("hamlet", hp.kind());
+        eq(56, hp.radius());
+        check(hp.station() == null, "a hamlet has no station");
+        GeneratedVillages.Entry cabin = new GeneratedVillages.Entry("w", 3, -2, 1L, GeneratedVillages.Kind.CABIN, List.<int[]>of(new int[] {100, 200}));
+        cabin.state = GeneratedVillages.State.BUILT;
+        cabin.buildings.add(new GeneratedVillages.Built("cabin", "Village/House_Small/House_Small_001.prefab.json", 100, 70, 200, Rotation.None, List.of()));
+        check(SettlementLocks.of(cabin, VillageAssets.current()).place() == null, "a cabin has no place");
+        v.state = GeneratedVillages.State.REMOVED;
+        com.keepkoolz.orbishorizon.api.GeneratedSettlement.Place rp = SettlementLocks.of(v, VillageAssets.current()).place();
+        check(rp != null, "a village whose station was removed keeps its place");
+        eq("village", rp.kind());
+        eq(100, rp.x());
+        eq(200, rp.z());
+        eq(88, rp.radius());
+        check(rp.station() == null, "a removed station leaves no station origin");
+        v.state = GeneratedVillages.State.BUILT;
+        v.serving = new int[] {0, 0};
+        com.keepkoolz.orbishorizon.api.GeneratedSettlement.Place sp = SettlementLocks.of(v, VillageAssets.current()).place();
+        check(sp != null && sp.station() == null, "a village served by another station has a place without station");
+    }
+
     private static void run(String name, Test t) {
         try {
             t.run();
@@ -866,6 +912,50 @@ public class WorldgenTests {
 
     private static Terrain terrain() {
         return OrbisHorizonApi.get().terrain();
+    }
+
+    private static final Path ASSETS_ZIP = Path.of(System.getProperty("user.home"), "repositories/hytale/server-ref/Assets.zip");
+
+    /** Checks the free recipe of a furniture piece: exact inputs (alternating item id and quantity), furniture bench, Furniture_Misc tab, 2 seconds, no knowledge required, and, with Assets.zip, that every input and the tab exist in the game. */
+    private static void furnitureBenchRecipe(String id, org.bson.BsonDocument root, String... expected) throws Exception {
+        check(root.containsKey("Recipe"), "Recipe " + id);
+        var recipe = root.getDocument("Recipe");
+        var input = recipe.getArray("Input");
+        eq(expected.length / 2, input.size());
+        for (int i = 0; i < input.size(); i++) {
+            var in = input.get(i).asDocument();
+            eq(expected[2 * i], in.getString("ItemId").getValue());
+            eq(Integer.parseInt(expected[2 * i + 1]), in.getInt32("Quantity").getValue());
+        }
+        var bench = recipe.getArray("BenchRequirement");
+        eq(1, bench.size());
+        var req = bench.get(0).asDocument();
+        eq("Crafting", req.getString("Type").getValue());
+        eq("Furniture_Bench", req.getString("Id").getValue());
+        eq(1, req.getArray("Categories").size());
+        eq("Furniture_Misc", req.getArray("Categories").get(0).asString().getValue());
+        eq(2, recipe.get("TimeSeconds").asNumber().intValue());
+        check(!recipe.containsKey("KnowledgeRequired") || !recipe.getBoolean("KnowledgeRequired").getValue(), "free recipe " + id);
+        if (!Files.exists(ASSETS_ZIP)) {
+            System.out.println("furnitureBenchRecipe " + id + ": Assets.zip not on this machine, inputs and bench tab not checked");
+            return;
+        }
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(ASSETS_ZIP.toFile())) {
+            Set<String> names = new java.util.HashSet<>();
+            zip.stream().map(java.util.zip.ZipEntry::getName).filter(n -> n.startsWith("Server/Item/Items/") && n.endsWith(".json")).forEach(names::add);
+            for (int i = 0; i < expected.length; i += 2) {
+                String item = expected[i];
+                check(names.stream().anyMatch(n -> n.endsWith("/" + item + ".json")), "game item " + item + " for " + id);
+            }
+            var entry = zip.getEntry("Server/Item/Items/Bench/Bench_Furniture.json");
+            check(entry != null, "Bench_Furniture.json in Assets.zip");
+            var benchDoc = org.bson.BsonDocument.parse(new String(zip.getInputStream(entry).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            boolean tab = false;
+            for (var c : benchDoc.getDocument("BlockType").getDocument("Bench").getArray("Categories")) {
+                tab |= "Furniture_Misc".equals(c.asDocument().getString("Id").getValue());
+            }
+            check(tab, "Furniture_Bench declares Furniture_Misc");
+        }
     }
 
     private static void eq(Object expected, Object actual) {

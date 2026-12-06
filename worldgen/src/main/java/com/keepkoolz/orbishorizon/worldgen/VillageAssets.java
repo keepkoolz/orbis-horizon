@@ -21,6 +21,7 @@ import java.util.logging.Level;
 final class VillageAssets {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
     private static final String CATALOG_PATH = "Server/Villages/catalog.json";
+    private static final String ORDERS_PATH = "Server/Villages/orders.json";
     private static final String TROPHY_ITEMS = "Server/Item/Items/Furniture";
     private static final String STATION_TYPE = "station";
     private static final Loaded EMPTY = new Loaded(new VillageCatalog(List.of(), java.util.Set.of(), Map.of()), Map.of(), List.of());
@@ -37,23 +38,34 @@ final class VillageAssets {
      */
     record Loaded(VillageCatalog catalog, Map<String, BuildingTemplate> templates, List<String> warnings,
                   Map<String, VillageTrees.Template> trees, Map<String, ResidentLayout> layouts,
-                  Map<String, List<org.joml.Vector3i>> roleCells, Map<String, SaleSign> saleSigns) {
+                  Map<String, List<org.joml.Vector3i>> roleCells, Map<String, SaleSign> saleSigns,
+                  Map<String, LodgingLayout> lodging) {
+        Loaded(VillageCatalog catalog, Map<String, BuildingTemplate> templates, List<String> warnings, Map<String, VillageTrees.Template> trees,
+               Map<String, ResidentLayout> layouts, Map<String, List<org.joml.Vector3i>> roleCells, Map<String, SaleSign> saleSigns) {
+            this(catalog, templates, warnings, trees, layouts, roleCells, saleSigns, Map.of());
+        }
+
         Loaded(VillageCatalog catalog, Map<String, BuildingTemplate> templates, List<String> warnings, Map<String, VillageTrees.Template> trees,
                Map<String, ResidentLayout> layouts, Map<String, List<org.joml.Vector3i>> roleCells) {
-            this(catalog, templates, warnings, trees, layouts, roleCells, Map.of());
+            this(catalog, templates, warnings, trees, layouts, roleCells, Map.of(), Map.of());
         }
 
         Loaded(VillageCatalog catalog, Map<String, BuildingTemplate> templates, List<String> warnings, Map<String, VillageTrees.Template> trees) {
-            this(catalog, templates, warnings, trees, Map.of(), Map.of(), Map.of());
+            this(catalog, templates, warnings, trees, Map.of(), Map.of(), Map.of(), Map.of());
         }
 
         Loaded(VillageCatalog catalog, Map<String, BuildingTemplate> templates, List<String> warnings) {
-            this(catalog, templates, warnings, Map.of(), Map.of(), Map.of(), Map.of());
+            this(catalog, templates, warnings, Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
         }
 
         /** The "for sale" sign of a house prefab, null when the prefab has none or its type is not for sale. */
         SaleSign saleSign(String prefab) {
             return saleSigns.get(prefab);
+        }
+
+        /** The doors and rooms of the building of a prefab, NONE when it has none. */
+        LodgingLayout lodging(String prefab) {
+            return lodging.getOrDefault(prefab, LodgingLayout.NONE);
         }
 
         /** The residents of the building of a prefab: its role markers and seats, empty when it has none or its layout is not valid. */
@@ -110,6 +122,7 @@ final class VillageAssets {
         Map<String, ResidentLayout> layouts = new LinkedHashMap<>();
         Map<String, List<org.joml.Vector3i>> roleCells = new LinkedHashMap<>();
         Map<String, SaleSign> saleSigns = new LinkedHashMap<>();
+        Map<String, LodgingLayout> lodging = new LinkedHashMap<>();
         List<String> warnings = new ArrayList<>();
         List<VillageCatalog.BuildingType> types = new ArrayList<>();
         for (VillageCatalog.BuildingType t : c.types()) {
@@ -140,8 +153,12 @@ final class VillageAssets {
                     warnings.add("Village building " + t.id() + ", variant " + v.prefab() + " dropped: " + problem);
                     continue;
                 }
+                if ("inn".equals(t.id())) {
+                    lodging.put(v.prefab(), innLodging(v.prefab(), prefabJson));
+                }
                 if (sign != null) {
                     saleSigns.put(v.prefab(), sign);
+                    lodging.put(v.prefab(), houseLodging(v.prefab(), prefabJson));
                 }
                 templates.put(v.prefab(), template.keepingDecor(java.util.Set.copyOf(t.keepDecor())));
                 layouts.put(v.prefab(), layoutOf(t.id(), v.prefab(), prefabJson, c.seatBlocks(), warnings, roleCells));
@@ -211,7 +228,47 @@ final class VillageAssets {
             warnings.add("Village trees: " + lost.size() + " prefab(s) not found or unreadable and not used (" + String.join(", ", lost.stream().limit(3).toList()) + ")");
         }
         return new Loaded(new VillageCatalog(List.copyOf(types), c.biomes(), c.styles(), swaps, c.trees(), c.forestBiomes(), List.copyOf(cabins), c.seatBlocks(), List.copyOf(witchHouses), c.swampBiomes()),
-                Map.copyOf(templates), List.copyOf(warnings), Map.copyOf(trees), Map.copyOf(layouts), Map.copyOf(roleCells), Map.copyOf(saleSigns));
+                Map.copyOf(templates), List.copyOf(warnings), Map.copyOf(trees), Map.copyOf(layouts), Map.copyOf(roleCells), Map.copyOf(saleSigns), Map.copyOf(lodging));
+    }
+
+    /** The lodging of an inn prefab: its rooms and the cells of their doors, none when it cannot be read again. */
+    private static LodgingLayout innLodging(String prefab, Function<String, String> prefabJson) {
+        try {
+            String json = prefabJson.apply(prefab);
+            if (json == null) {
+                return LodgingLayout.NONE;
+            }
+            List<InnRoom> rooms = InnRooms.of(json);
+            List<org.joml.Vector3i> doors = new ArrayList<>();
+            for (InnRoom r : rooms) {
+                doors.addAll(r.door());
+            }
+            return new LodgingLayout(List.copyOf(doors), List.copyOf(rooms));
+        } catch (RuntimeException e) {
+            return LodgingLayout.NONE;
+        }
+    }
+
+    /** The door cells of a priced house and the inside cell of each, none when the prefab cannot be read again. */
+    private static LodgingLayout houseLodging(String prefab, Function<String, String> prefabJson) {
+        try {
+            String json = prefabJson.apply(prefab);
+            if (json == null) {
+                return LodgingLayout.NONE;
+            }
+            List<org.joml.Vector3i> doors = HouseDoors.of(json);
+            List<org.joml.Vector3i> insides;
+            try {
+                insides = HouseDoors.insides(json);
+            } catch (RuntimeException e) {
+                LOGGER.at(Level.WARNING).withCause(e).log("Inside cells of %s not read, its doors stay locked without them", prefab);
+                WorldgenApi.telemetry().error("worldgen", e, null, "village.doors");
+                insides = List.of();
+            }
+            return new LodgingLayout(List.copyOf(doors), List.of(), insides);
+        } catch (RuntimeException e) {
+            return LodgingLayout.NONE;
+        }
     }
 
     /** The sale signs of a prefab, none when it cannot be read again. */
@@ -300,11 +357,27 @@ final class VillageAssets {
                 LOGGER.at(Level.WARNING).log("%s", w);
             }
             current = loaded;
+            loadOrders(pack.getRoot().resolve(ORDERS_PATH));
         } catch (Exception e) {
             current = EMPTY;
             LOGGER.at(Level.WARNING).withCause(e).log("Villages: catalog not loaded, no village will be generated");
             try {
                 WorldgenApi.telemetry().error("worldgen", e, null, "village.catalog");
+            } catch (RuntimeException ignored) {
+                // Telemetry is not available either.
+            }
+        }
+    }
+
+    /** Reads the order lists of the villagers. A file that cannot be read leaves no list: the villagers then ask for nothing. */
+    private static void loadOrders(Path file) {
+        try {
+            VillagerOrderLists.set(VillagerOrderLists.parse(Files.readString(file, StandardCharsets.UTF_8)));
+        } catch (Exception e) {
+            VillagerOrderLists.set(Map.of());
+            LOGGER.at(Level.WARNING).withCause(e).log("Villages: order lists not loaded, villagers will ask for nothing");
+            try {
+                WorldgenApi.telemetry().error("worldgen", e, null, "village.orders");
             } catch (RuntimeException ignored) {
                 // Telemetry is not available either.
             }

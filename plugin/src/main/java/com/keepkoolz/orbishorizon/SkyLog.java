@@ -118,13 +118,18 @@ final class SkyLog {
 
     /** True if a visited cell is within MARKER_REACH blocks of the point (nearest point of the cell square, horizontal distance). */
     boolean markerVisited(double x, double z) {
+        return areaVisited(x, z, MARKER_REACH);
+    }
+
+    /** True if a visited cell is within radius blocks of the point (nearest point of the cell square, horizontal distance). */
+    boolean areaVisited(double x, double z, double radius) {
         if (cells.isEmpty()) {
             return false;
         }
-        int minGx = gridOf(x - MARKER_REACH - GRID);
-        int maxGx = gridOf(x + MARKER_REACH);
-        int minGz = gridOf(z - MARKER_REACH - GRID);
-        int maxGz = gridOf(z + MARKER_REACH);
+        int minGx = gridOf(x - radius - GRID);
+        int maxGx = gridOf(x + radius);
+        int minGz = gridOf(z - radius - GRID);
+        int maxGz = gridOf(z + radius);
         for (int gx = minGx; gx <= maxGx; gx++) {
             for (int gz = minGz; gz <= maxGz; gz++) {
                 if (!contains(gx, gz)) {
@@ -132,7 +137,7 @@ final class SkyLog {
                 }
                 double nx = Math.max((double) gx * GRID, Math.min(x, (double) gx * GRID + GRID));
                 double nz = Math.max((double) gz * GRID, Math.min(z, (double) gz * GRID + GRID));
-                if (Math.hypot(x - nx, z - nz) <= MARKER_REACH) {
+                if (Math.hypot(x - nx, z - nz) <= radius) {
                     return true;
                 }
             }

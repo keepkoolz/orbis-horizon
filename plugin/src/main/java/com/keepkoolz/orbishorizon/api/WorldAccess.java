@@ -45,6 +45,14 @@ public interface WorldAccess {
         return false;
     }
 
+    /**
+     * Closes the door in a cell. True when the door is closed after the call (it was, or it has just been closed), false when the
+     * section is not loaded, the cell holds no door or the plugin cannot close doors. World thread.
+     */
+    default boolean closeDoor(World world, int x, int y, int z) {
+        return false;
+    }
+
     /** Sets a fluid. False when the section is not loaded. */
     boolean setFluid(ChunkStore store, int x, int y, int z, int fluidId, byte level);
 

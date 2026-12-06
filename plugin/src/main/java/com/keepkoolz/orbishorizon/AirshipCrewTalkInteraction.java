@@ -53,10 +53,12 @@ public class AirshipCrewTalkInteraction extends SimpleInstantInteraction {
                 }
                 if (e.owner() == null || !e.owner().equals(pr.getUuid())) {
                     pr.sendMessage(Texts.pilot("crew.talk.notCaptain", e.crew()));
+                    AirshipCrew.holdForTalk(id.getUuid(), pr.getUuid());
                     return;
                 }
                 if (AirshipCrew.state(world, e) == AirshipCrew.CrewState.WALKING) {
                     pr.sendMessage(Texts.pilot("crew.talk.busy", e.crew()));
+                    AirshipCrew.holdForTalk(id.getUuid(), pr.getUuid());
                     return;
                 }
                 UUID pilot = id.getUuid();
@@ -64,6 +66,7 @@ public class AirshipCrewTalkInteraction extends SimpleInstantInteraction {
                     try {
                         if (player.isValid()) {
                             p.getPageManager().openCustomPage(player, store, new AirshipVoyagePage(pr, pilot));
+                            AirshipCrew.holdForWindow(pilot, pr.getUuid()); // the pilot stays in place, facing the captain, while the window is open
                         }
                     } catch (RuntimeException ex) {
                         LOGGER.at(java.util.logging.Level.WARNING).withCause(ex).log("Pilot: dialogue not opened");

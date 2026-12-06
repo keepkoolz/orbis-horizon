@@ -36,7 +36,7 @@ final class ResidentTests {
     static int runAll() {
         T[] tests = {ResidentTests::oldServicesConstructorsGiveResidents, ResidentTests::specCopiesPoints,
                 ResidentTests::dayChangesAtSix, ResidentTests::drawStableAcrossCalls, ResidentTests::patronsBounds,
-                ResidentTests::pilotOneDayInThree,
+                ResidentTests::pilotOneDayInThree, ResidentTests::peddlerPresentOneDayInThree, ResidentTests::peddlerWantedOnItsDays,
                 ResidentTests::registryRoundTrip, ResidentTests::registrySkipsMalformed,
                 ResidentTests::forgottenPlacesKeptUntilCleared,
                 ResidentTests::wantedByKind, ResidentTests::duplicatePlanKeepsOne, ResidentTests::waiterRoute,
@@ -52,20 +52,21 @@ final class ResidentTests {
                 ResidentTests::shopStoreKeepsUnreadableCopy, ResidentTests::restockWhenTimeWentBack, ResidentTests::stockStartsAgainWhenThePlaceChangesShop, ResidentTests::forgottenGivenUpAfterTenMinutes,
                 ResidentTests::guestsBounds, ResidentTests::barkeeperCycle, ResidentTests::barkeeperHomeMovesForward,
                 ResidentTests::retainPlacesForgetsTheOthers, ResidentTests::guestsWanted,
-                ResidentTests::lookSeedsDiffer, ResidentTests::hairColoursMatch, ResidentTests::namesFollowGender, ResidentTests::gazeHold,
+                ResidentTests::lookSeedsDiffer, ResidentTests::hairColoursMatch, ResidentTests::namesFollowGender, ResidentTests::gazeHold, ResidentTests::holdStale, ResidentTests::seatedStateFollowsThePose,
                 ResidentTests::protectsNeighboursOfTheSameRole, ResidentTests::incompleteDeclarationPrunesNothing,
                 ResidentTests::trapperShop, ResidentTests::trapperOutfitAndRound,
-                ResidentTests::farmerOutfitExistsInAssets, ResidentTests::farmerShopItemsExist, ResidentTests::farmerLanguageKeys,
+                ResidentTests::farmerOutfitExistsInAssets, ResidentTests::farmerShopItemsExist, ResidentTests::farmerSeedPrices, ResidentTests::buybackRestocksTheSale, ResidentTests::farmerLanguageKeys,
                 ResidentTests::witchOutfitExistsInAssets, ResidentTests::witchShopItemsExist, ResidentTests::shopRowShowsTheSecondPriceItem, ResidentTests::witchLanguageKeys,
                 ResidentTests::witchIsAlwaysFemale, ResidentTests::witchHaircutIsWitch,
                 ResidentTests::animalReturnsAfterOneGameDay, ResidentTests::animalWantedEveryDay, ResidentTests::registryKeepsDeathTimes,
                 ResidentTests::registryWithoutDeathTimesStillReads, ResidentTests::replacedAnimalUuidIsForgotten,
                 ResidentTests::animalPlacesNeverRemoveForeignAnimals, ResidentTests::animalPlacesAreKept,
-                ResidentTests::animalCountedDeadAfterAnAbsence, ResidentTests::tamedAnimalLeavesItsPlace, ResidentTests::tamedAnimalIsNeverForgotten,
+                ResidentTests::animalCountedDeadAfterAnAbsence, ResidentTests::poultryWindowBounds, ResidentTests::coopRoles, ResidentTests::animalStepDecisions, ResidentTests::tamedAnimalLeavesItsPlace, ResidentTests::tamedAnimalIsNeverForgotten,
                 ResidentTests::homeHoursStayInTheirWindows, ResidentTests::ownerIsInOnePlaceAtATime, ResidentTests::ownerWithoutDayPlaceStaysHome,
-                ResidentTests::departedOwnerIsGone, ResidentTests::ownerSignNamesNoDepartedOwner, ResidentTests::ownerTexts, ResidentTests::namesDifferInASettlement};
+                ResidentTests::departedOwnerIsGone, ResidentTests::ownerSignNamesNoDepartedOwner, ResidentTests::ownerTexts, ResidentTests::namesDifferInASettlement,
+                ResidentTests::peddlerOutfitAndShop, ResidentTests::peddlerShopItemsExist, ResidentTests::peddlerLanguageKeys, ResidentTests::peddlerRoleShipped};
         String[] names = {"oldServicesConstructorsGiveResidents", "specCopiesPoints",
-                "dayChangesAtSix", "drawStableAcrossCalls", "patronsBounds", "pilotOneDayInThree",
+                "dayChangesAtSix", "drawStableAcrossCalls", "patronsBounds", "pilotOneDayInThree", "peddlerPresentOneDayInThree", "peddlerWantedOnItsDays",
                 "registryRoundTrip", "registrySkipsMalformed", "forgottenPlacesKeptUntilCleared",
                 "wantedByKind", "duplicatePlanKeepsOne", "waiterRoute", "nearFilter", "barPatronsFaceTheBar", "patronsHaveNoName", "pilotOutfitsExistInTheGame", "genderGivesTheHaircutAColour", "pilotHiringFlag",
                 "lineIndexRange", "langHasResidentKeys", "pilotReservation",
@@ -76,14 +77,15 @@ final class ResidentTests {
                 "pilotNameFollowsTheDay", "hireRefusesAbsentPilot", "registryKeepsUnreadableCopy", "shopStoreKeepsUnreadableCopy",
                 "restockWhenTimeWentBack", "stockStartsAgainWhenThePlaceChangesShop", "forgottenGivenUpAfterTenMinutes",
                 "guestsBounds", "barkeeperCycle", "barkeeperHomeMovesForward", "retainPlacesForgetsTheOthers", "guestsWanted",
-                "lookSeedsDiffer", "hairColoursMatch", "namesFollowGender", "gazeHold",
+                "lookSeedsDiffer", "hairColoursMatch", "namesFollowGender", "gazeHold", "holdStale", "seatedStateFollowsThePose",
                 "protectsNeighboursOfTheSameRole", "incompleteDeclarationPrunesNothing", "trapperShop", "trapperOutfitAndRound",
-                "farmerOutfitExistsInAssets", "farmerShopItemsExist", "farmerLanguageKeys",
+                "farmerOutfitExistsInAssets", "farmerShopItemsExist", "farmerSeedPrices", "buybackRestocksTheSale", "farmerLanguageKeys",
                 "witchOutfitExistsInAssets", "witchShopItemsExist", "shopRowShowsTheSecondPriceItem", "witchLanguageKeys", "witchIsAlwaysFemale", "witchHaircutIsWitch",
                 "animalReturnsAfterOneGameDay", "animalWantedEveryDay", "registryKeepsDeathTimes", "registryWithoutDeathTimesStillReads",
                 "replacedAnimalUuidIsForgotten", "animalPlacesNeverRemoveForeignAnimals", "animalPlacesAreKept",
-                "animalCountedDeadAfterAnAbsence", "tamedAnimalLeavesItsPlace", "tamedAnimalIsNeverForgotten",
-                "homeHoursStayInTheirWindows", "ownerIsInOnePlaceAtATime", "ownerWithoutDayPlaceStaysHome", "departedOwnerIsGone", "ownerSignNamesNoDepartedOwner", "ownerTexts", "namesDifferInASettlement"};
+                "animalCountedDeadAfterAnAbsence", "poultryWindowBounds", "coopRoles", "animalStepDecisions", "tamedAnimalLeavesItsPlace", "tamedAnimalIsNeverForgotten",
+                "homeHoursStayInTheirWindows", "ownerIsInOnePlaceAtATime", "ownerWithoutDayPlaceStaysHome", "departedOwnerIsGone", "ownerSignNamesNoDepartedOwner", "ownerTexts", "namesDifferInASettlement",
+                "peddlerOutfitAndShop", "peddlerShopItemsExist", "peddlerLanguageKeys", "peddlerRoleShipped"};
         int n = 0;
         for (int i = 0; i < tests.length; i++) {
             try {
@@ -157,6 +159,42 @@ final class ResidentTests {
         ResidentsRegistry.setUuid("w", "a:0", old);
         ResidentsRegistry.markDead("w", "a:0", old, 10L);
         check(ResidentsRegistry.forgotten("w").equals(Set.of(old)), "forgotten after death");
+    }
+
+    private static void poultryWindowBounds() {
+        check(!ResidentPlan.poultryOut(7), "hour 7 is before the window");
+        check(ResidentPlan.poultryOut(8), "hour 8 opens the window");
+        check(ResidentPlan.poultryOut(16), "hour 16 is inside");
+        check(!ResidentPlan.poultryOut(17), "hour 17 closes the window");
+        check(!ResidentPlan.poultryOut(0) && !ResidentPlan.poultryOut(23), "night is outside");
+    }
+
+    private static void coopRoles() {
+        check(ResidentPlan.coopRole("Chicken"), "hen");
+        check(ResidentPlan.coopRole("Chicken_Chick"), "chick");
+        check(!ResidentPlan.coopRole("Cow") && !ResidentPlan.coopRole("Sheep") && !ResidentPlan.coopRole("Calf"), "other animals");
+        check(!ResidentPlan.coopRole("Chicken_Desert") && !ResidentPlan.coopRole(null), "other roles");
+    }
+
+    private static void animalStepDecisions() {
+        long day = ResidentPlan.ANIMAL_RETURN_SECONDS;
+        // Registered, no entity.
+        check(ResidentPlan.animalStep(true, true, false, true, null, 0) == ResidentPlan.AnimalStep.CLEAR, "hen at night is presumed in the coop");
+        check(ResidentPlan.animalStep(true, true, true, false, null, 0) == ResidentPlan.AnimalStep.WAIT, "hen by day waits");
+        check(ResidentPlan.animalStep(true, true, true, true, null, 0) == ResidentPlan.AnimalStep.ADOPT_OR_DIE, "hen by day looks first");
+        check(ResidentPlan.animalStep(true, false, false, false, null, 0) == ResidentPlan.AnimalStep.WAIT, "cow waits at night");
+        check(ResidentPlan.animalStep(true, false, false, true, null, 0) == ResidentPlan.AnimalStep.DIE, "cow dies at night as before");
+        check(ResidentPlan.animalStep(true, false, true, true, null, 0) == ResidentPlan.AnimalStep.DIE, "cow dies by day without search");
+        // No UUID.
+        check(ResidentPlan.animalStep(false, true, false, false, null, 0) == ResidentPlan.AnimalStep.SPAWN, "first creation at night is immediate");
+        check(ResidentPlan.animalStep(false, false, false, false, null, 0) == ResidentPlan.AnimalStep.SPAWN, "first creation of a cow");
+        check(ResidentPlan.animalStep(false, true, true, true, 100L, 100L + day - 1) == ResidentPlan.AnimalStep.CLEAR, "not yet a day");
+        check(ResidentPlan.animalStep(false, true, false, true, 100L, 100L + day) == ResidentPlan.AnimalStep.CLEAR, "hen does not return at night");
+        check(ResidentPlan.animalStep(false, true, true, false, 100L, 100L + day) == ResidentPlan.AnimalStep.WAIT, "hen waits by day");
+        check(ResidentPlan.animalStep(false, true, true, true, 100L, 100L + day) == ResidentPlan.AnimalStep.ADOPT_OR_SPAWN, "hen looks then spawns");
+        check(ResidentPlan.animalStep(false, false, false, false, 100L, 100L + day) == ResidentPlan.AnimalStep.SPAWN, "cow returns at once, whatever the hour");
+        check(ResidentPlan.adoptsOrphans(animal("Chicken", "a:0")) == false, "no generic adoption of a hen");
+        check(ResidentPlan.removesDuplicates(animal("Chicken", "a:0")) == false, "no duplicate removal of a hen");
     }
 
     private static void animalCountedDeadAfterAnAbsence() {
@@ -296,6 +334,35 @@ final class ResidentTests {
             List<String> faces = PilotLook.gender(look) == PilotLook.Gender.FEMALE ? PilotLook.FEMALE_FACES : PilotLook.MALE_FACES;
             check(faces.contains(skin.face), "face of the gender of the name");
         }
+    }
+
+    private static void holdStale() {
+        long t = 1_000_000;
+        double win = ResidentLook.WINDOW_HOLD_DISTANCE;
+        double talk = ResidentLook.TALK_HOLD_DISTANCE;
+        long min = ResidentLook.TALK_HOLD_MIN_MS;
+        check(!ResidentLook.holdStale(0, win, 0, t, t), "a player at the merchant, just started: held");
+        check(!ResidentLook.holdStale(64, win, 0, t, t + 1000), "exactly 8 blocks: still held");
+        check(ResidentLook.holdStale(64.5, win, 0, t, t + 1000), "past 8 blocks, no minimum: released");
+        check(!ResidentLook.holdStale(16, talk, min, t, t + min), "exactly 4 blocks after the minimum: still held");
+        check(ResidentLook.holdStale(16.5, talk, min, t, t + min), "past 4 blocks after the minimum: released");
+        check(!ResidentLook.holdStale(16.5, talk, min, t, t + min - 1), "past 4 blocks before the minimum: held");
+        check(!ResidentLook.holdStale(10_000, talk, min, t, t + 1000), "a player who walked far at once: held for the minimum");
+        check(!ResidentLook.holdStale(4, win, 0, t, t + ResidentLook.HOLD_MAX_MS - 1), "just under 5 minutes: held");
+        check(ResidentLook.holdStale(4, win, 0, t, t + ResidentLook.HOLD_MAX_MS), "5 minutes: released");
+        check(ResidentLook.holdStale(4, talk, min, t, t + ResidentLook.HOLD_MAX_MS), "a talk hold is capped at 5 minutes too");
+        check(ResidentLook.holdStale(Double.POSITIVE_INFINITY, talk, min, t, t), "a player not found: released at once");
+        check(ResidentLook.holdStale(Double.NaN, win, 0, t, t), "a distance that is not a number: released");
+        check(!ResidentLook.holdTurnNeeded(0f, (float) Math.toRadians(4)), "4 degrees: no turn");
+        check(ResidentLook.holdTurnNeeded(0f, (float) Math.toRadians(6)), "6 degrees: turn");
+        check(!ResidentLook.holdTurnNeeded((float) Math.toRadians(179), (float) Math.toRadians(-179)), "across the wrap, 2 degrees apart: no turn");
+        check(ResidentLook.holdTurnNeeded((float) Math.toRadians(170), (float) Math.toRadians(-170)), "across the wrap, 20 degrees apart: turn");
+    }
+
+    private static void seatedStateFollowsThePose() {
+        check(ResidentLook.sitsDown(VillageResidents.SIT_ANIMATION), "a seated pose marks the resident as seated");
+        check(!ResidentLook.sitsDown(VillageResidents.SLEEP_ANIMATION), "an owner in its bed is not marked seated");
+        check(!ResidentLook.sitsDown(null), "no pose, not seated");
     }
 
     private static void gazeHold() {
@@ -649,6 +716,8 @@ final class ResidentTests {
         BarterShopAsset asset = singleShop("Malformed_Shop", 4);
         check(VillageShopStore.current("w", "good:1", asset, now).stock()[0] == 1, "good record kept");
         check(VillageShopStore.current("w", "bad:1", asset, now).stock()[0] == 4, "malformed record ignored");
+        // The new record queued a save: wait for the writer thread, or its valid text could replace the broken file below.
+        VillageShopStore.flush();
         Files.writeString(dir.resolve("village-shops.json"), "not json");
         VillageShopStore.init(dir);
         check(VillageShopStore.current("w", "good:1", asset, now).stock()[0] == 4, "unreadable file starts empty");
@@ -676,19 +745,41 @@ final class ResidentTests {
             z.stream().map(java.util.zip.ZipEntry::getName).filter(n -> n.startsWith("Server/Item/Items/") && n.endsWith(".json"))
                     .forEach(n -> game.add(n.substring(n.lastIndexOf('/') + 1, n.length() - 5)));
         }
-        int trades = 0;
-        for (org.bson.BsonValue slot : shopDoc.getArray("TradeSlots")) {
-            org.bson.BsonDocument trade = slot.asDocument().getDocument("Trade");
-            String out = trade.getDocument("Output").getString("ItemId").getValue();
-            check(java.util.Set.of("Ingredient_Hide_Light", "Ingredient_Hide_Medium", "Ingredient_Hide_Heavy").contains(out) && game.contains(out),
-                    "basic raw hide only: " + out);
-            for (org.bson.BsonValue in : trade.getArray("Input")) {
-                String id = in.asDocument().getString("ItemId").getValue();
-                check(id.equals("Ingredient_Life_Essence") && game.contains(id), "payment exists: " + id);
+        java.util.List<String> hides = java.util.List.of("Ingredient_Hide_Light", "Ingredient_Hide_Medium", "Ingredient_Hide_Heavy");
+        org.bson.BsonArray slots = shopDoc.getArray("TradeSlots");
+        check(slots.size() == 6, "three sales and three buybacks");
+        BarterTrade[] parsed = new BarterTrade[slots.size()];
+        int[] prices = new int[3];
+        for (int i = 0; i < slots.size(); i++) {
+            org.bson.BsonDocument trade = slots.get(i).asDocument().getDocument("Trade");
+            org.bson.BsonDocument out = trade.getDocument("Output");
+            org.bson.BsonArray ins = trade.getArray("Input");
+            check(ins.size() == 1, "one payment item in row " + i);
+            org.bson.BsonDocument in = ins.get(0).asDocument();
+            String outId = out.getString("ItemId").getValue();
+            String inId = in.getString("ItemId").getValue();
+            int outQty = out.getInt32("Quantity").getValue();
+            int inQty = in.getInt32("Quantity").getValue();
+            int stock = trade.getInt32("Stock").getValue();
+            check(game.contains(outId) && game.contains(inId), "items exist in row " + i);
+            parsed[i] = trade(outId, outQty, inId, inQty, stock);
+            if (i < 3) {
+                prices[i] = inQty;
+                check(outId.equals(hides.get(i)), "basic raw hide sold: " + outId);
+                check(inId.equals("Ingredient_Life_Essence"), "a hide is paid in essence only");
+            } else {
+                String hide = hides.get(i - 3);
+                int salePrice = prices[i - 3];
+                check(outId.equals("Ingredient_Life_Essence"), "a buyback pays essence only: " + i);
+                check(inId.equals(hide) && inQty == 1, "a buyback takes one " + hide);
+                check(outQty == Math.round(0.6 * salePrice), "buyback price is 60 percent of the sale: " + hide);
+                check(outQty < salePrice, "buyback below the sale price: " + hide);
+                check(stock == 40, "buyback stock is 40: " + hide);
             }
-            trades++;
         }
-        check(trades == 3, "three basic raw hides");
+        for (int i = 3; i < 6; i++) {
+            check(VillageShopLogic.restockTarget(parsed, i) == i - 3, "buyback " + i + " restocks its own sale row");
+        }
         check(Files.exists(Path.of("worldgen/Server/NPC/Roles/Village/Village_Trapper.json")), "trapper role shipped");
         check(Files.exists(Path.of("worldgen/Server/Item/Items/Village/Orbis_Village_Npc_Trapper.json")), "trapper marker shipped");
     }
@@ -725,29 +816,45 @@ final class ResidentTests {
         check(Files.exists(Path.of("worldgen/Server/Item/Items/Village/Orbis_Village_Npc_Farmer.json")), "farmer marker shipped");
     }
 
-    /** The three farmer shops trade the common base plus the crops of their climate, in order, for essence, and every item exists in Assets.zip. */
+    /**
+     * The three farmer shops trade the common base plus the crops of their climate, in order, for essence, then buy back each seed they sell
+     * (normal and eternal) for essence, and every item exists in Assets.zip.
+     */
     private static void farmerShopItemsExist() throws Exception {
         java.util.List<String> tail = List.of("Food_Egg:2:24", "Food_Cheese:5:24", "Ingredient_Fabric_Scrap_Wool:3:24", "Ingredient_Flour:3:32", "Ingredient_Hay:1:48");
         farmerShop("Orbis_Village_Farmer", List.of("Plant_Crop_Wheat_Item:2:32", "Plant_Crop_Carrot_Item:2:32", "Plant_Crop_Potato_Item:2:32",
                 "Plant_Crop_Lettuce_Item:2:32", "Plant_Crop_Corn_Item:2:32", "Plant_Crop_Pumpkin_Item:3:24",
-                "Plant_Seeds_Wheat:3:16", "Plant_Seeds_Carrot:3:16", "Plant_Seeds_Potato:3:16", "Plant_Seeds_Lettuce:3:16",
-                "Plant_Seeds_Corn:3:16", "Plant_Seeds_Pumpkin:3:16"), tail);
+                "Plant_Seeds_Wheat:2:16", "Plant_Seeds_Wheat_Eternal:34:4", "Plant_Seeds_Carrot:2:16", "Plant_Seeds_Carrot_Eternal:50:4", "Plant_Seeds_Potato:8:16", "Plant_Seeds_Potato_Eternal:168:4", "Plant_Seeds_Lettuce:2:16", "Plant_Seeds_Lettuce_Eternal:34:4",
+                "Plant_Seeds_Corn:2:16", "Plant_Seeds_Corn_Eternal:50:4", "Plant_Seeds_Pumpkin:5:16", "Plant_Seeds_Pumpkin_Eternal:125:4"), tail,
+                List.of("Plant_Seeds_Wheat:1", "Plant_Seeds_Wheat_Eternal:20", "Plant_Seeds_Carrot:1", "Plant_Seeds_Carrot_Eternal:30", "Plant_Seeds_Potato:5", "Plant_Seeds_Potato_Eternal:101", "Plant_Seeds_Lettuce:1", "Plant_Seeds_Lettuce_Eternal:20",
+                        "Plant_Seeds_Corn:1", "Plant_Seeds_Corn_Eternal:30", "Plant_Seeds_Pumpkin:3", "Plant_Seeds_Pumpkin_Eternal:75"));
         farmerShop("Orbis_Village_Farmer_Warm", List.of("Plant_Crop_Wheat_Item:2:32", "Plant_Crop_Carrot_Item:2:32", "Plant_Crop_Potato_Item:2:32",
                 "Plant_Crop_Lettuce_Item:2:32", "Plant_Crop_Chilli_Item:2:32", "Plant_Crop_Tomato_Item:2:32", "Plant_Crop_Cotton_Item:2:32",
                 "Plant_Crop_Onion_Item:2:32",
-                "Plant_Seeds_Wheat:3:16", "Plant_Seeds_Carrot:3:16", "Plant_Seeds_Potato:3:16", "Plant_Seeds_Lettuce:3:16",
-                "Plant_Seeds_Chilli:3:16", "Plant_Seeds_Tomato:3:16", "Plant_Seeds_Cotton:3:16", "Plant_Seeds_Onion:3:16"), tail);
+                "Plant_Seeds_Wheat:2:16", "Plant_Seeds_Wheat_Eternal:34:4", "Plant_Seeds_Carrot:2:16", "Plant_Seeds_Carrot_Eternal:50:4", "Plant_Seeds_Potato:8:16", "Plant_Seeds_Potato_Eternal:168:4", "Plant_Seeds_Lettuce:2:16", "Plant_Seeds_Lettuce_Eternal:34:4",
+                "Plant_Seeds_Chilli:5:16", "Plant_Seeds_Chilli_Eternal:101:4", "Plant_Seeds_Tomato:5:16", "Plant_Seeds_Tomato_Eternal:101:4", "Plant_Seeds_Cotton:6:16", "Plant_Seeds_Cotton_Eternal:134:4", "Plant_Seeds_Onion:8:16", "Plant_Seeds_Onion_Eternal:168:4"), tail,
+                List.of("Plant_Seeds_Wheat:1", "Plant_Seeds_Wheat_Eternal:20", "Plant_Seeds_Carrot:1", "Plant_Seeds_Carrot_Eternal:30", "Plant_Seeds_Potato:5", "Plant_Seeds_Potato_Eternal:101", "Plant_Seeds_Lettuce:1", "Plant_Seeds_Lettuce_Eternal:20",
+                        "Plant_Seeds_Chilli:3", "Plant_Seeds_Chilli_Eternal:61", "Plant_Seeds_Tomato:3", "Plant_Seeds_Tomato_Eternal:61", "Plant_Seeds_Cotton:4", "Plant_Seeds_Cotton_Eternal:80", "Plant_Seeds_Onion:5", "Plant_Seeds_Onion_Eternal:101"));
         farmerShop("Orbis_Village_Farmer_Cold", List.of("Plant_Crop_Wheat_Item:2:32", "Plant_Crop_Carrot_Item:2:32", "Plant_Crop_Potato_Item:2:32",
                 "Plant_Crop_Lettuce_Item:2:32", "Plant_Crop_Turnip_Item:2:32", "Plant_Crop_Cauliflower_Item:3:24", "Plant_Crop_Aubergine_Item:3:24",
                 "Plant_Crop_Pumpkin_Item:3:24",
-                "Plant_Seeds_Wheat:3:16", "Plant_Seeds_Carrot:3:16", "Plant_Seeds_Potato:3:16", "Plant_Seeds_Lettuce:3:16",
-                "Plant_Seeds_Turnip:3:16", "Plant_Seeds_Cauliflower:3:16", "Plant_Seeds_Aubergine:3:16", "Plant_Seeds_Pumpkin:3:16"), tail);
+                "Plant_Seeds_Wheat:2:16", "Plant_Seeds_Wheat_Eternal:34:4", "Plant_Seeds_Carrot:2:16", "Plant_Seeds_Carrot_Eternal:50:4", "Plant_Seeds_Potato:8:16", "Plant_Seeds_Potato_Eternal:168:4", "Plant_Seeds_Lettuce:2:16", "Plant_Seeds_Lettuce_Eternal:34:4",
+                "Plant_Seeds_Turnip:4:16", "Plant_Seeds_Turnip_Eternal:84:4", "Plant_Seeds_Cauliflower:4:16", "Plant_Seeds_Cauliflower_Eternal:104:4", "Plant_Seeds_Aubergine:5:16", "Plant_Seeds_Aubergine_Eternal:125:4", "Plant_Seeds_Pumpkin:5:16", "Plant_Seeds_Pumpkin_Eternal:125:4"), tail,
+                List.of("Plant_Seeds_Wheat:1", "Plant_Seeds_Wheat_Eternal:20", "Plant_Seeds_Carrot:1", "Plant_Seeds_Carrot_Eternal:30", "Plant_Seeds_Potato:5", "Plant_Seeds_Potato_Eternal:101", "Plant_Seeds_Lettuce:1", "Plant_Seeds_Lettuce_Eternal:20",
+                        "Plant_Seeds_Turnip:2", "Plant_Seeds_Turnip_Eternal:50", "Plant_Seeds_Cauliflower:2", "Plant_Seeds_Cauliflower_Eternal:62", "Plant_Seeds_Aubergine:3", "Plant_Seeds_Aubergine_Eternal:75", "Plant_Seeds_Pumpkin:3", "Plant_Seeds_Pumpkin_Eternal:75"));
     }
 
-    /** One farmer shop asset: the expected rows (item:essence:stock) in order, one payment each, every item in the game, the shared title. */
-    private static void farmerShop(String assetName, List<String> products, List<String> tail) throws Exception {
+    /**
+     * One farmer shop asset: the expected sale rows (item:essence:stock) in order, then the buyback rows (seed:essence, one seed for
+     * essence, stock 40), one payment each, every item in the game, the shared title.
+     */
+    private static void farmerShop(String assetName, List<String> products, List<String> tail, List<String> buybacks) throws Exception {
         java.util.List<String> expected = new java.util.ArrayList<>(products);
         expected.addAll(tail);
+        for (String b : buybacks) {
+            String seed = b.substring(0, b.indexOf(':'));
+            expected.add("Ingredient_Life_Essence:" + b.substring(b.indexOf(':') + 1) + ":" + seed + ":1:" + (seed.endsWith("_Eternal") ? 10 : 40));
+        }
         org.bson.BsonDocument shopDoc = org.bson.BsonDocument.parse(Files.readString(Path.of("worldgen/Server/BarterShops/" + assetName + ".json")));
         check("server.orbis_horizon.chat.village.shop.farmer.title".equals(shopDoc.getString("DisplayNameKey").getValue()), assetName + " title key");
         check(shopDoc.getDocument("RefreshInterval").getNumber("Days").intValue() == 1 && shopDoc.getNumber("RestockHour").intValue() == 6, assetName + " restocks daily at 6");
@@ -758,19 +865,171 @@ final class ResidentTests {
                     .forEach(n -> game.add(n.substring(n.lastIndexOf('/') + 1, n.length() - 5)));
         }
         java.util.List<String> actual = new java.util.ArrayList<>();
+        int sales = products.size() + tail.size();
+        int row = 0;
         for (org.bson.BsonValue slot : shopDoc.getArray("TradeSlots")) {
             org.bson.BsonDocument trade = slot.asDocument().getDocument("Trade");
             org.bson.BsonDocument out = trade.getDocument("Output");
             String id = out.getString("ItemId").getValue();
             check(game.contains(id), assetName + " output exists: " + id);
-            check(out.getNumber("Quantity").intValue() == 1, assetName + " one item per trade: " + id);
             org.bson.BsonArray in = trade.getArray("Input");
             check(in.size() == 1, assetName + " one payment: " + id);
             String pay = in.get(0).asDocument().getString("ItemId").getValue();
-            check(pay.equals("Ingredient_Life_Essence") && game.contains(pay), assetName + " payment exists: " + pay);
-            actual.add(id + ":" + in.get(0).asDocument().getNumber("Quantity").intValue() + ":" + trade.getNumber("Stock").intValue());
+            int payQty = in.get(0).asDocument().getNumber("Quantity").intValue();
+            int stock = trade.getNumber("Stock").intValue();
+            if (row++ < sales) {
+                check(out.getNumber("Quantity").intValue() == 1, assetName + " one item per trade: " + id);
+                check(pay.equals("Ingredient_Life_Essence") && game.contains(pay), assetName + " payment exists: " + pay);
+                actual.add(id + ":" + payQty + ":" + stock);
+            } else {
+                check(id.equals("Ingredient_Life_Essence"), assetName + " a buyback pays essence");
+                check(payQty == 1 && game.contains(pay), assetName + " a buyback takes one seed that exists: " + pay);
+                actual.add(id + ":" + out.getNumber("Quantity").intValue() + ":" + pay + ":" + payQty + ":" + stock);
+            }
         }
         check(expected.equals(actual), assetName + " trades " + actual);
+    }
+
+    /** The seed prices of the three farmer shops follow the Farming bench: sale at 80 %, buyback at 60 % of the sale, rounded to nearest. */
+    private static void farmerSeedPrices() throws Exception {
+        Path zip = Path.of(System.getProperty("user.home"), "repositories/hytale/server-ref/Assets.zip");
+        java.util.Map<String, String> entries = new java.util.HashMap<>();
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(zip.toFile())) {
+            z.stream().map(java.util.zip.ZipEntry::getName).filter(n -> n.startsWith("Server/Item/Items/") && n.endsWith(".json"))
+                    .forEach(n -> entries.put(n.substring(n.lastIndexOf('/') + 1, n.length() - 5), n));
+            for (String assetName : List.of("Orbis_Village_Farmer", "Orbis_Village_Farmer_Warm", "Orbis_Village_Farmer_Cold")) {
+                org.bson.BsonDocument shopDoc = org.bson.BsonDocument.parse(Files.readString(Path.of("worldgen/Server/BarterShops/" + assetName + ".json")));
+                java.util.List<String> soldSeeds = new java.util.ArrayList<>();
+                java.util.List<String> boughtSeeds = new java.util.ArrayList<>();
+                java.util.Map<String, Integer> cropPrice = new java.util.HashMap<>();
+                for (org.bson.BsonValue slot : shopDoc.getArray("TradeSlots")) {
+                    org.bson.BsonDocument trade = slot.asDocument().getDocument("Trade");
+                    String out = trade.getDocument("Output").getString("ItemId").getValue();
+                    if (out.startsWith("Plant_Crop_")) {
+                        cropPrice.put(out, trade.getArray("Input").get(0).asDocument().getNumber("Quantity").intValue());
+                    }
+                }
+                String previousSale = "";
+                for (org.bson.BsonValue slot : shopDoc.getArray("TradeSlots")) {
+                    org.bson.BsonDocument trade = slot.asDocument().getDocument("Trade");
+                    String out = trade.getDocument("Output").getString("ItemId").getValue();
+                    org.bson.BsonDocument in = trade.getArray("Input").get(0).asDocument();
+                    int stock = trade.getNumber("Stock").intValue();
+                    if (out.startsWith("Plant_Seeds_")) {
+                        String entry = entries.get(out);
+                        check(entry != null, assetName + " seed in the game: " + out);
+                        int sale = in.getNumber("Quantity").intValue();
+                        if (out.endsWith("_Eternal")) {
+                            String normal = out.substring(0, out.length() - "_Eternal".length());
+                            check(previousSale.equals(normal), assetName + " " + out + " follows " + normal);
+                            check(stock == 4, assetName + " eternal sale stock 4: " + out);
+                            int cost = eternalCost(z, entry, normal, cropPrice, entries);
+                            check(cost > 0, assetName + " full cost of " + out);
+                            check(sale == Math.round(0.8 * cost), assetName + " sale of " + out + " is 80 % of " + cost + ": " + sale);
+                        } else {
+                            int bench = benchEssence(z, entry);
+                            check(bench > 0, assetName + " bench price of " + out);
+                            check(sale == Math.round(0.8 * bench), assetName + " sale of " + out + " is 80 % of " + bench + ": " + sale);
+                        }
+                        previousSale = out;
+                        soldSeeds.add(out + ":" + sale);
+                    } else if (in.getString("ItemId").getValue().startsWith("Plant_Seeds_")) {
+                        String seed = in.getString("ItemId").getValue();
+                        boughtSeeds.add(seed + ":" + out + ":" + trade.getDocument("Output").getNumber("Quantity").intValue());
+                        check(stock == (seed.endsWith("_Eternal") ? 10 : 40), assetName + " buyback stock of " + seed + ": " + stock);
+                    }
+                }
+                check(soldSeeds.size() == boughtSeeds.size(), assetName + " one buyback per seed sold");
+                for (int i = 0; i < Math.min(soldSeeds.size(), boughtSeeds.size()); i++) {
+                    String[] sold = soldSeeds.get(i).split(":");
+                    String[] bought = boughtSeeds.get(i).split(":");
+                    int sale = Integer.parseInt(sold[1]);
+                    int back = Integer.parseInt(bought[2]);
+                    check(sold[0].equals(bought[0]), assetName + " buyback in the order of the seeds: " + bought[0]);
+                    check("Ingredient_Life_Essence".equals(bought[1]), assetName + " buyback paid in essence");
+                    check(back == Math.round(0.6 * sale), assetName + " buyback of " + sold[0] + " is 60 % of " + sale + ": " + back);
+                    check(back < sale, assetName + " buyback below sale for " + sold[0]);
+                }
+            }
+        }
+    }
+
+    /**
+     * The full cost of an eternal seed in essence: the essence of its bench recipe, plus its crops at the shop's sale price of the crop,
+     * plus one normal seed at its bench essence. Zero when the recipe or the crop price is missing.
+     */
+    private static int eternalCost(java.util.zip.ZipFile z, String entry, String normalSeed, java.util.Map<String, Integer> cropPrice,
+            java.util.Map<String, String> entries) throws Exception {
+        org.bson.BsonDocument doc;
+        try (java.io.InputStream in = z.getInputStream(z.getEntry(entry))) {
+            doc = org.bson.BsonDocument.parse(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        }
+        if (!doc.containsKey("Recipe") || !doc.getDocument("Recipe").containsKey("Input") || !entries.containsKey(normalSeed)) {
+            return 0;
+        }
+        int cost = benchEssence(z, entries.get(normalSeed));
+        for (org.bson.BsonValue v : doc.getDocument("Recipe").getArray("Input")) {
+            org.bson.BsonDocument item = v.asDocument();
+            String id = item.getString("ItemId").getValue();
+            int qty = item.getNumber("Quantity").intValue();
+            if (id.equals("Ingredient_Life_Essence")) {
+                cost += qty;
+            } else if (id.startsWith("Plant_Crop_")) {
+                Integer price = cropPrice.get(id);
+                if (price == null) {
+                    return 0;
+                }
+                cost += qty * price;
+            }
+        }
+        return cost;
+    }
+
+    /** The essence the Farming bench asks for one seed: the {@code Ingredient_Life_Essence} entry of {@code Recipe.Input}, or 0. */
+    private static int benchEssence(java.util.zip.ZipFile z, String entry) throws Exception {
+        org.bson.BsonDocument doc;
+        try (java.io.InputStream in = z.getInputStream(z.getEntry(entry))) {
+            doc = org.bson.BsonDocument.parse(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        }
+        if (!doc.containsKey("Recipe") || !doc.getDocument("Recipe").containsKey("Input")) {
+            return 0;
+        }
+        for (org.bson.BsonValue v : doc.getDocument("Recipe").getArray("Input")) {
+            org.bson.BsonDocument item = v.asDocument();
+            if (item.containsKey("ItemId") && "Ingredient_Life_Essence".equals(item.getString("ItemId").getValue())) {
+                return item.getNumber("Quantity").intValue();
+            }
+        }
+        return 0;
+    }
+
+    /** A buyback trade points to the first sale row of the item it takes, a sale paid in essence points nowhere. */
+    private static void buybackRestocksTheSale() {
+        BarterTrade[] trades = {
+                trade("Plant_Seeds_Wheat", 1, "Ingredient_Life_Essence", 2, 16),
+                trade("Plant_Seeds_Corn", 2, "Ingredient_Life_Essence", 3, 16),
+                trade("Food_Egg", 1, "Ingredient_Life_Essence", 2, 24),
+                trade("Ingredient_Life_Essence", 1, "Plant_Seeds_Wheat", 1, 40),
+                trade("Ingredient_Life_Essence", 2, "Plant_Seeds_Corn", 3, 40),
+                trade("Ingredient_Life_Essence", 1, "Plant_Seeds_Pumpkin", 1, 40)};
+        check(VillageShopLogic.restockTarget(trades, 3) == 0, "a buyback points to its sale row");
+        check(VillageShopLogic.restockTarget(trades, 4) == 1, "the second buyback points to its own sale row");
+        check(VillageShopLogic.restockUnits(trades, 3, 5) == 5, "5 seeds sold, 5 back");
+        check(VillageShopLogic.restockUnits(trades, 4, 4) == 6, "4 buybacks of 3 seeds into rows of 2: 6 units");
+        check(VillageShopLogic.restockUnits(trades, 4, 1) == 1, "integer division of 3 by 2");
+        check(VillageShopLogic.restockTarget(trades, 0) == -1 && VillageShopLogic.restockTarget(trades, 2) == -1, "a sale paid in essence points nowhere");
+        check(VillageShopLogic.restockUnits(trades, 0, 3) == 0, "buying a seed gives nothing back");
+        check(VillageShopLogic.restockTarget(trades, 5) == -1 && VillageShopLogic.restockUnits(trades, 5, 3) == 0, "a buyback of an item the shop does not sell points nowhere");
+        check(VillageShopLogic.restockTarget(trades, -1) == -1 && VillageShopLogic.restockTarget(trades, 6) == -1, "an index out of range points nowhere");
+        BarterTrade[] eternal = {trade("Plant_Seeds_Wheat", 1, "Ingredient_Life_Essence", 2, 16),
+                trade("Plant_Seeds_Wheat_Eternal", 1, "Ingredient_Life_Essence", 34, 4),
+                trade("Ingredient_Life_Essence", 20, "Plant_Seeds_Wheat_Eternal", 1, 10),
+                trade("Ingredient_Life_Essence", 1, "Plant_Seeds_Wheat", 1, 40)};
+        check(VillageShopLogic.restockTarget(eternal, 2) == 1 && VillageShopLogic.restockTarget(eternal, 3) == 0,
+                "a normal and an eternal seed restock their own sale row");
+        BarterTrade[] two = {trade("Plant_Seeds_Wheat", 1, "Ingredient_Life_Essence", 2, 16),
+                new BarterTrade(stack("Ingredient_Life_Essence", 1), new BarterItemStack[] {stack("Plant_Seeds_Wheat", 1), stack("Food_Egg", 1)}, 40)};
+        check(VillageShopLogic.restockTarget(two, 1) == -1, "a buyback asks for exactly one item");
     }
 
     /** The name (with {name}), the title (plain) and the shop title of the farmer exist in English and in French. */
@@ -785,6 +1044,123 @@ final class ResidentTests {
             String marker = Files.readString(Path.of("worldgen/Server/Languages/" + lang + "/server.lang"));
             check(marker.contains("orbis_horizon.items.orbis_village_npc_farmer.name = "), lang + " has the farmer marker name");
         }
+    }
+
+    /** The peddler wears the merchant outfit, changes look with the day, and opens the shop "peddler". */
+    private static void peddlerOutfitAndShop() {
+        check("Orbis_Village_Peddler".equals(VillageShopPage.assetId("peddler")), "peddler shop maps to its asset");
+        check("peddler".equals(VillageShopPage.titleKind("peddler")), "peddler shop keeps its own title");
+        com.hypixel.hytale.protocol.PlayerSkin skin = new com.hypixel.hytale.protocol.PlayerSkin();
+        check(AirshipCrew.applyOutfit(skin, VillageResidents.PEDDLER_OUTFIT).isEmpty(), "every slot of the peddler outfit is known");
+        check(skin.headAccessory != null && skin.headAccessory.startsWith("Merchant_Beret"), "merchant beret set");
+        check(skin.overtop != null && skin.overtop.startsWith("Jacket_Voyager"), "voyager jacket set");
+        check(skin.cape != null && skin.cape.startsWith("Cape_Scavenger"), "scavenger cape set");
+        ResidentSpec spec = new ResidentSpec("v:1:peddler", VillageResidents.PEDDLER_ROLE, ResidentSpec.Kind.PEDDLER,
+                List.of(new ResidentSpec.Point(3, 70, 5, 0f)), "peddler", 42L);
+        check(VillageResidents.changesWithDay(spec), "the peddler changes look and name with the day");
+        check(VillageResidents.lookSeed(spec, "v:1:peddler", 1) != VillageResidents.lookSeed(spec, "v:1:peddler", 2), "another look on another day");
+    }
+
+    /**
+     * The peddler shop draws 3 of 16 paintings, 2 of 18 heads and 2 of 15 fish, which are exactly the 49 items Worldgen ships.
+     * Every price is life essence, the rare pieces weigh 1 and ask void essence as a second item, the others weigh 3.
+     */
+    private static void peddlerShopItemsExist() throws Exception {
+        Map<String, Integer> life = new java.util.LinkedHashMap<>();
+        for (String id : List.of("Orbis_Tavern_Painting_Balloon", "Orbis_Tavern_Painting_Bear", "Orbis_Tavern_Painting_Feran", "Orbis_Tavern_Painting_Fish",
+                "Orbis_Tavern_Painting_Fox", "Orbis_Tavern_Painting_Goblin", "Orbis_Tavern_Painting_Horse", "Orbis_Tavern_Painting_Kweebec",
+                "Orbis_Tavern_Painting_Lighthouse", "Orbis_Tavern_Painting_Owl", "Orbis_Tavern_Painting_Sheep", "Orbis_Tavern_Painting_Stag",
+                "Orbis_Tavern_Painting_Still_Life", "Orbis_Tavern_Painting_Whale", "Orbis_Tavern_Painting_Wolf")) {
+            life.put(id, 80);
+        }
+        for (String id : List.of("Boar", "Fox", "Hyena", "Warthog", "Mouflon", "Doe", "Minnow", "Clownfish", "Pufferfish", "Tang_Blue", "Tang_Chevron",
+                "Tang_Lemon_Peel", "Tang_Sailfin")) {
+            life.put("Orbis_Trophy_" + id, 50);
+        }
+        for (String id : List.of("Stag", "Moose", "Bear", "Wolf", "Ram", "Bison", "Goat", "Antelope")) {
+            life.put("Orbis_Trophy_" + id, 100);
+        }
+        for (String id : List.of("Bluegill", "Catfish", "Pike", "Piranha", "Salmon", "Trout")) {
+            life.put("Orbis_Trophy_" + id, 70);
+        }
+        Map<String, Integer> rare = new java.util.LinkedHashMap<>();
+        rare.put("Orbis_Tavern_Painting_Dragon", 3);
+        life.put("Orbis_Tavern_Painting_Dragon", 80);
+        for (String id : List.of("Sabertooth", "Bear_Polar", "Snow_Leopard", "Wolf_White")) {
+            rare.put("Orbis_Trophy_" + id, 2);
+            life.put("Orbis_Trophy_" + id, 120);
+        }
+        for (String id : List.of("Piranha_Black", "Frostgill")) {
+            rare.put("Orbis_Trophy_" + id, 1);
+            life.put("Orbis_Trophy_" + id, 70);
+        }
+        java.util.Set<String> shipped = new java.util.TreeSet<>();
+        try (java.util.stream.Stream<Path> s = Files.list(Path.of("worldgen/Server/Item/Items/Furniture"))) {
+            s.map(f -> f.getFileName().toString()).filter(n -> n.endsWith(".json")
+                    && (n.startsWith("Orbis_Tavern_Painting_") || n.startsWith("Orbis_Trophy_")))
+                    .forEach(n -> shipped.add(n.substring(0, n.length() - 5)));
+        }
+        check(shipped.size() == 49 && life.keySet().equals(shipped), "the price table covers the 49 shipped items " + shipped);
+        org.bson.BsonDocument shopDoc = org.bson.BsonDocument.parse(Files.readString(Path.of("worldgen/Server/BarterShops/Orbis_Village_Peddler.json")));
+        check("server.orbis_horizon.chat.village.shop.peddler.title".equals(shopDoc.getString("DisplayNameKey").getValue()), "title key");
+        check(shopDoc.getDocument("RefreshInterval").getNumber("Days").intValue() == 1 && shopDoc.getNumber("RestockHour").intValue() == 6, "restock daily at 6");
+        org.bson.BsonArray slots = shopDoc.getArray("TradeSlots");
+        check(slots.size() == 3, "three slots");
+        int[] draws = {3, 2, 2};
+        int[] sizes = {16, 18, 15};
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int i = 0; i < 3; i++) {
+            org.bson.BsonDocument slot = slots.get(i).asDocument();
+            check("Pool".equals(slot.getString("Type").getValue()), "pool slot " + i);
+            check(slot.getNumber("SlotCount").intValue() == draws[i], "slot count " + i);
+            org.bson.BsonArray trades = slot.getArray("Trades");
+            check(trades.size() == sizes[i], "pool size " + i + ": " + trades.size());
+            for (org.bson.BsonValue t : trades) {
+                org.bson.BsonDocument td = t.asDocument();
+                String id = td.getDocument("Output").getString("ItemId").getValue();
+                check(seen.add(id), "no duplicate: " + id);
+                check(td.getDocument("Output").getNumber("Quantity").intValue() == 1, "quantity 1: " + id);
+                org.bson.BsonArray stock = td.getArray("Stock");
+                check(stock.size() == 2 && stock.get(0).asNumber().intValue() == 1 && stock.get(1).asNumber().intValue() == 2, "stock 1 to 2: " + id);
+                org.bson.BsonArray in = td.getArray("Input");
+                check("Ingredient_Life_Essence".equals(in.get(0).asDocument().getString("ItemId").getValue()), "life essence first: " + id);
+                check(life.get(id) != null && in.get(0).asDocument().getNumber("Quantity").intValue() == life.get(id), "price of " + id);
+                boolean isRare = rare.containsKey(id);
+                check(td.getNumber("Weight").intValue() == (isRare ? 1 : 3), "weight of " + id);
+                check(in.size() == (isRare ? 2 : 1), "price items of " + id);
+                BarterItemStack[] price = new BarterItemStack[in.size()];
+                for (int k = 0; k < price.length; k++) {
+                    price[k] = stack(in.get(k).asDocument().getString("ItemId").getValue(), in.get(k).asDocument().getNumber("Quantity").intValue());
+                }
+                Map.Entry<String, Integer> second = VillageShopLogic.secondItem(VillageShopLogic.price(new BarterTrade(stack(id, 1), price, 1)));
+                if (isRare) {
+                    check(Map.entry("Ingredient_Void_Essence", rare.get(id)).equals(second), "void essence for " + id + ": " + second);
+                } else {
+                    check(second == null, "no second item for " + id);
+                }
+            }
+        }
+        check(seen.equals(shipped), "the three pools hold the 49 shipped items");
+    }
+
+    /** The name (with {name}), the title (plain) and the shop title of the peddler exist in English and in French. */
+    private static void peddlerLanguageKeys() throws Exception {
+        String[][] expected = {{"en-US", "{name}, peddler", "Peddler", "Peddler's curiosities"},
+                {"fr-FR", "{name}, colporteur", "Colporteur", "Curiosités du colporteur"}};
+        for (String[] e : expected) {
+            String text = Files.readString(Path.of("Server/Languages/" + e[0] + "/server.lang"));
+            check(text.lines().anyMatch(l -> l.equals("orbis_horizon.chat.village.resident.peddler.name = " + e[1])), e[0] + " peddler name");
+            check(text.lines().anyMatch(l -> l.equals("orbis_horizon.chat.village.resident.peddler.title = " + e[2])), e[0] + " peddler title");
+            check(text.lines().anyMatch(l -> l.equals("orbis_horizon.chat.village.shop.peddler.title = " + e[3])), e[0] + " peddler shop title");
+        }
+    }
+
+    /** The peddler role is shipped, seated and frozen like a patron, with the title key of the peddler. */
+    private static void peddlerRoleShipped() throws Exception {
+        org.bson.BsonDocument role = org.bson.BsonDocument.parse(Files.readString(Path.of("worldgen/Server/NPC/Roles/Village/Village_Peddler.json")));
+        check("server.orbis_horizon.chat.village.resident.peddler.title"
+                .equals(role.getString("NameTranslationKey").getValue()), "peddler title key");
+        check(role.getBoolean("Invulnerable").getValue(), "peddler is invulnerable");
     }
 
     /** The witch outfit sets every slot it names, the shop maps to its asset and the role and marker ship. */
@@ -1272,6 +1648,32 @@ final class ResidentTests {
         check(ResidentsRegistry.forgotten("w").equals(Set.of(gone, pilot)), "second call changes nothing");
     }
 
+    /** The peddler comes one day in three, on days of its own: sometimes with the pilot, never always with it. */
+    private static void peddlerPresentOneDayInThree() {
+        long seed = 0x5EED_CAFE_1234L;
+        int present = 0;
+        int together = 0;
+        for (long day = 0; day < 3000; day++) {
+            boolean p = ResidentDraw.peddlerPresent(seed, day);
+            present += p ? 1 : 0;
+            together += p && ResidentDraw.pilotPresent(seed, day, null) ? 1 : 0;
+        }
+        check(present > 900 && present < 1100, "about one day in three: " + present);
+        check(together > 0 && together < present, "days of its own, not the pilot's: " + together + " of " + present);
+    }
+
+    /** A peddler spec is one seated place, wanted on its days only. */
+    private static void peddlerWantedOnItsDays() {
+        ResidentSpec spec = new ResidentSpec("v:1:peddler", "Village_Peddler", ResidentSpec.Kind.PEDDLER,
+                List.of(new ResidentSpec.Point(3, 70, 5, 0f)), "peddler", 42L);
+        List<ResidentPlan.Wanted> all = ResidentPlan.all(spec);
+        check(all.size() == 1 && all.get(0).seated() && "v:1:peddler".equals(all.get(0).key()), "one seated place: " + all);
+        for (long day = 0; day < 30; day++) {
+            int expected = ResidentDraw.peddlerPresent(42L, day) ? 1 : 0;
+            check(ResidentPlan.wanted(spec, day, null, null, false).size() == expected, "peddler wanted on its days only, day " + day);
+        }
+    }
+
     private static void pilotOneDayInThree() {
         int present = 0;
         for (long day = 0; day < 3000; day++) {
@@ -1498,7 +1900,8 @@ final class ResidentTests {
             for (org.bson.BsonValue g : cosmetics(z, "GradientSets")) {
                 gradients.put(g.asDocument().getString("Id").getValue(), g.asDocument().getDocument("Gradients"));
             }
-            for (String outfit : new String[]{AirshipCrew.OUTFIT, VillageResidents.TRAPPER_OUTFIT, VillageResidents.FARMER_OUTFIT, VillageResidents.WITCH_OUTFIT}) {
+            for (String outfit : new String[]{AirshipCrew.OUTFIT, VillageResidents.TRAPPER_OUTFIT, VillageResidents.FARMER_OUTFIT, VillageResidents.WITCH_OUTFIT,
+                    VillageResidents.PEDDLER_OUTFIT}) {
                 for (String part : outfit.split(",")) {
                     String[] kv = part.split("=", 2);
                     check(files.containsKey(kv[0]), "known slot " + kv[0]);

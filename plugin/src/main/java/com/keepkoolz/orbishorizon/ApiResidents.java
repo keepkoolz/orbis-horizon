@@ -21,6 +21,11 @@ final class ApiResidents implements Residents {
     @Override
     public void forget(World world, String settlementId) {
         VillageResidents.forget(world, settlementId);
+        try {
+            VillagerTrust.forget(world.getName(), settlementId);
+        } catch (RuntimeException e) {
+            Telemetry.error("village-order", e, null, "forget");
+        }
     }
 
     @Override

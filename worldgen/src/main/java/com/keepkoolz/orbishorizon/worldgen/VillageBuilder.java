@@ -2366,6 +2366,10 @@ final class VillageBuilder {
                     // a cell not loaded yet: the signs follow when its chunk loads
                     SaleSigns.watch(world, java.util.List.of(e));
                 }
+                // the locked doors found open are closed once (never raises)
+                if (!LodgingPass.apply(world, e)) {
+                    LodgingPass.watch(world, java.util.List.of(e));
+                }
                 // its buildings are locked against players by Orbis Horizon (never raises)
                 WorldgenApi.lockSettlements(world, SettlementLocks.single(e, VillageAssets.current()));
                 // and its residents are declared (never raises)

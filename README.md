@@ -56,11 +56,11 @@ A boat station is a station master on a shore and the end of a wooden pier. Buy 
 
 You will not always find an empty world. Orbis Horizon Worldgen, an optional add-on, raises one as you explore new land. It comes from the same CurseForge page as the mod, at the same version.
 
-Villages and hamlets appear among the hills, with residents who go about their day. Most have a tavern or an inn, where the barkeeper pours drinks and sells hot meals. Some villages have a bakery with its striped awning, a farm suited to the local climate with a farmer at the garden and chickens on the roof, or a pilot waiting at the bar who can be hired. Trappers live in their cabins and sell raw hides, and witches keep house in the swamps and brew potions. Some houses are for sale, a sign by the door tells you so, and the others belong to villagers.
+Villages and hamlets appear among the hills, with residents who go about their day. Most have a tavern or an inn, where the barkeeper pours drinks and sells hot meals. Some villages have a bakery with its striped awning, a farm suited to the local climate with a farmer at the garden and chickens on the roof, or a pilot waiting at the bar who can be hired. Trappers live in their cabins and sell raw hides, and witches keep house in the swamps and brew potions. Some houses are for sale, a sign by the door tells you so, and the others belong to villagers, who lock their doors until you have helped them out a few times. The rooms of an inn can be rented. Some days a peddler sits at a table of the tavern with paintings and hunting trophies to sell.
 
 Taverns are where rumours start. Ask the barkeeper for the news and you are pointed to a regular who has heard of a place worth the detour: a village, a trapper's cabin, a witch's house, or somewhere danger and treasure wait. Bring the regular one of the barkeeper's mugs and the place is drawn on your map. If you happen to carry their favourite drink, their cross falls right on the spot. Otherwise their hand hesitates, and you search the surroundings.
 
-Hostile creatures do not spawn inside the villages, so they are safe places to rest.
+Each village and hamlet has a name, announced the first time you step in and written on your world map. Hostile creatures do not spawn inside the villages, so they are safe places to rest.
 
 Balloon stations still appear across the land, with more of them near the portals of the Forgotten Temple, and ports rise along the sea coasts, with a partner port waiting across the water. Some villages grow around their own station. Stations have their own names and belong to nobody: discover one, talk to its station master and travel.
 
@@ -87,7 +87,7 @@ Some of the furniture you stumble upon cannot be built anywhere: a bed in a lost
 - Friends standing on board when you take off travel with you, seated, and watch the sky from outside the vehicle. Passengers can leave mid-flight with a glider. Other players see you fly by.
 - Stations keep the sky above their landing pad clear.
 
-Orbis Horizon 2.4 needs Hytale 0.7. Version 1.5 is the last one for Hytale 0.6.8.
+Orbis Horizon 2.5 needs Hytale 0.7. Version 1.5 is the last one for Hytale 0.6.8.
 
 The wiki explains how to fly each vehicle, how to found your stations and the administrator commands.
 

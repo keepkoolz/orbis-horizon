@@ -502,6 +502,7 @@ final class StationQueue {
             if (BalloonRegistry.get(world, dock, removed.quayRotation, Deployables.BALLOON_PUBLIC.id) != null) {
                 StructureShape shape = Deployables.BALLOON_PUBLIC.shape();
                 BalloonRegistry.remove(world, dock, removed.quayRotation, Deployables.BALLOON_PUBLIC.id);
+                RestingBlocks.clear(world, shape, dock, removed.quayRotation);
                 BalloonManager.removeBlocks(world, shape, dock, removed.quayRotation);
             }
         } catch (IOException | RuntimeException e) {

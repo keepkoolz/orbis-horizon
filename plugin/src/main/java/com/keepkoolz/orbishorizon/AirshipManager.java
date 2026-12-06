@@ -1261,6 +1261,7 @@ final class AirshipManager {
         }
         AirshipResume.write(f, true);
         BalloonRegistry.remove(world, origin, rotation, kind.id);
+        RestingBlocks.clear(world, s, origin, rotation);
         int removed = BalloonManager.removeBlocks(world, s, origin, rotation, true);
         floodHull(world, kind, s, origin, rotation); // a boat gives its hold back to the lake
         if (spec(kind).recall) {
@@ -3866,6 +3867,7 @@ final class AirshipManager {
                 AirshipBenches.takeFrom(world, s, o, r); // upgrade items cleared: the levels of the file are authoritative
             }
             BalloonRegistry.remove(world, o, r, kind.id);
+            RestingBlocks.clear(world, s, o, r);
             int n = BalloonManager.removeBlocks(world, s, o, r, true);
             floodHull(world, kind, s, o, r);
             if (spec(kind).recall) {

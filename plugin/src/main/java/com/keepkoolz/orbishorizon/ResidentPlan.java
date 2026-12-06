@@ -32,7 +32,7 @@ final class ResidentPlan {
     private ResidentPlan() {
     }
 
-    /** Every place of a spec, whatever the day: one for a standing resident, the waiter and the pilot, one per seat for the patrons. */
+    /** Every place of a spec, whatever the day: one for a standing resident, the waiter and the pilot, one per seat for the patrons, the single seat of the peddler. */
     static List<Wanted> all(ResidentSpec spec) {
         List<Wanted> out = new ArrayList<>();
         List<ResidentSpec.Point> points = spec.points();
@@ -41,6 +41,7 @@ final class ResidentPlan {
         }
         switch (spec.kind()) {
             case STANDING, WALKER, PILOT, ANIMAL -> out.add(new Wanted(spec.placeId(), spec.role(), points.get(0), false));
+            case PEDDLER -> out.add(new Wanted(spec.placeId(), spec.role(), points.get(0), true));
             case PATRONS -> {
                 for (int i = 0; i < points.size(); i++) {
                     out.add(new Wanted(spec.placeId() + ":" + i, spec.role(), points.get(i), true));
@@ -54,6 +55,28 @@ final class ResidentPlan {
             case OWNER -> out.add(new Wanted(spec.placeId(), spec.role(), points.get(OWNER_BED), false, true));
         }
         return out;
+    }
+
+    /**
+     * The wanted places without those whose point is in a rented room. Animals are never touched. The same list is returned
+     * when no place is in a rented room.
+     */
+    static List<Wanted> withoutRooms(ResidentSpec spec, List<Wanted> wanted, java.util.function.Predicate<ResidentSpec.Point> inRentedRoom) {
+        if (spec.kind() == ResidentSpec.Kind.ANIMAL || wanted.isEmpty()) {
+            return wanted;
+        }
+        List<Wanted> kept = null;
+        for (int i = 0; i < wanted.size(); i++) {
+            Wanted w = wanted.get(i);
+            if (inRentedRoom.test(w.point())) {
+                if (kept == null) {
+                    kept = new ArrayList<>(wanted.subList(0, i));
+                }
+            } else if (kept != null) {
+                kept.add(w);
+            }
+        }
+        return kept == null ? wanted : kept;
     }
 
     /** Time an animal stays away after its death, in seconds of the world clock: one game day. */
@@ -70,6 +93,70 @@ final class ResidentPlan {
     /** True when an animal missing since {@code firstAbsentMs} (null: seen at the last examination) has been missing long enough. Pure. */
     static boolean animalGone(Long firstAbsentMs, long nowMs) {
         return firstAbsentMs != null && nowMs - firstAbsentMs >= ANIMAL_ABSENCE_MS;
+    }
+
+    /** First game hour, inclusive, from which the poultry is judged: the coop of the game roams from hour 6, this leaves it time to release. */
+    static final int POULTRY_OUT_FROM = 8;
+    /** Game hour, exclusive, from which the poultry is no longer judged: the coop of the game takes its animals in at hour 18. */
+    static final int POULTRY_OUT_UNTIL = 17;
+    /** Horizontal reach, in blocks, around a place in which a released poultry animal is taken back. */
+    static final int COOP_REACH = 12;
+    /** Reach below the stand point of a place in which a released poultry animal is taken back, in blocks. */
+    static final int COOP_BELOW = 4;
+    /** Reach above the stand point of a place in which a released poultry animal is taken back, in blocks. */
+    static final int COOP_ABOVE = 6;
+
+    /** True for the roles the coop of the game captures and gives back as new entities. Pure. */
+    static boolean coopRole(String role) {
+        return "Chicken".equals(role) || "Chicken_Chick".equals(role);
+    }
+
+    /** True when the coop of the game has released its animals: from POULTRY_OUT_FROM (inclusive) to POULTRY_OUT_UNTIL (exclusive). Pure. */
+    static boolean poultryOut(int gameHour) {
+        return gameHour >= POULTRY_OUT_FROM && gameHour < POULTRY_OUT_UNTIL;
+    }
+
+    /** What to do for an animal place whose animal has no entity. */
+    enum AnimalStep {
+        /** Nothing to count: the timer is cleared (presumed inside the coop, or nothing to set). */
+        CLEAR,
+        /** Start or keep the waiting timer. */
+        WAIT,
+        /** Mark the animal dead. */
+        DIE,
+        /** Take back an animal released by the coop, otherwise mark the animal dead. */
+        ADOPT_OR_DIE,
+        /** Spawn the animal. */
+        SPAWN,
+        /** Take back an animal released by the coop, otherwise spawn the animal. */
+        ADOPT_OR_SPAWN
+    }
+
+    /**
+     * Decision for an animal place whose section is settled and whose registered animal has no entity (or that has none).
+     * {@code gone} is true when the waiting timer reached ANIMAL_ABSENCE_MS. The poultry is judged only inside the daytime window, and
+     * only after the wait, for a returning animal as for a missing one. A first creation (no death time) is immediate. Pure.
+     */
+    static AnimalStep animalStep(boolean registered, boolean poultry, boolean inWindow, boolean gone, Long diedAtGameSecond, long nowGameSecond) {
+        if (registered) {
+            if (!poultry) {
+                return gone ? AnimalStep.DIE : AnimalStep.WAIT;
+            }
+            if (!inWindow) {
+                return AnimalStep.CLEAR;
+            }
+            return gone ? AnimalStep.ADOPT_OR_DIE : AnimalStep.WAIT;
+        }
+        if (!animalMayReturn(diedAtGameSecond, nowGameSecond)) {
+            return AnimalStep.CLEAR;
+        }
+        if (diedAtGameSecond == null || !poultry) {
+            return AnimalStep.SPAWN;
+        }
+        if (!inWindow) {
+            return AnimalStep.CLEAR;
+        }
+        return gone ? AnimalStep.ADOPT_OR_SPAWN : AnimalStep.WAIT;
     }
 
     /**
@@ -119,6 +206,8 @@ final class ResidentPlan {
             }
             case PILOT:
                 return ResidentDraw.pilotPresent(spec.seed(), day, hiredDay) ? all : List.of();
+            case PEDDLER:
+                return ResidentDraw.peddlerPresent(spec.seed(), day) ? all : List.of();
             case PATRONS: {
                 List<Wanted> out = new ArrayList<>();
                 List<Integer> floors = new ArrayList<>(all.size());

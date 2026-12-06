@@ -15,6 +15,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.mountpoints.Ro
 import com.hypixel.hytale.server.core.cosmetics.CosmeticsModule;
 import com.hypixel.hytale.server.core.entity.AnimationUtils;
 import com.hypixel.hytale.server.core.entity.Frozen;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.nameplate.Nameplate;
 import com.hypixel.hytale.server.core.modules.entity.component.DisplayNameComponent;
@@ -113,6 +114,12 @@ final class VillageResidents {
     static final String FARMER_OUTFIT = "head=StrawHat.Cream,face=none,overtop=none,undertop=FarmerTop.Brown,"
             + "pants=LongDungarees.Blue.LongDungareesRegular,shoes=Wellies.Brown,gloves=none,overpants=none,cape=none";
 
+    /** Role of the peddler of a tavern or an inn. */
+    static final String PEDDLER_ROLE = "Village_Peddler";
+    /** Outfit of the peddler, same format: red merchant beret, green voyager jacket over a cream shirt, brown merchant trousers, boots and gloves, brown scavenger cape. */
+    static final String PEDDLER_OUTFIT = "head=Merchant_Beret.Red,face=none,overtop=Jacket_Voyager.Green,undertop=LongSleeveShirt.Cream,"
+            + "pants=Merchant_Pants.Brown,shoes=Merchant_Boots.Brown,gloves=Merchant_Gloves.Brown,overpants=none,cape=Cape_Scavenger.Brown.Neck_Piece";
+
     /** Role of the witch of a witch house. */
     static final String WITCH_ROLE = "Village_Witch";
     /**
@@ -128,6 +135,13 @@ final class VillageResidents {
     private static final Map<String, Map<String, List<ResidentSpec>>> DECLARED = new ConcurrentHashMap<>();
     private static final Map<String, State> STATES = new ConcurrentHashMap<>();
 
+    /**
+     * A resident held in place facing a player: the player, when the hold started, the place it belongs to, the distance beyond which
+     * the player is let go, the minimum duration and whether a window must stay open (the window closing then releases it).
+     */
+    private record ResidentHold(UUID player, long sinceMs, ResidentSpec spec, double releaseDistance, long minMs, boolean window) {
+    }
+
     /** Per world memory, only used on the world thread. */
     private static final class State {
         long lastExamMs;
@@ -140,6 +154,8 @@ final class VillageResidents {
         final Map<UUID, Long> lastSitReplay = new HashMap<>();
         /** Per NPC that turned to a player: until when it keeps that gaze. */
         final Map<UUID, Long> gazeUntil = new HashMap<>();
+        /** Per held resident (open shop window, talk): the player who holds it. Empty most of the time. */
+        final Map<UUID, ResidentHold> holds = new HashMap<>();
         /** The points {x, y, z} of the players mounted on a block, read once per pass of the examination. */
         List<double[]> mountedPlayers = List.of();
         /** Roles reported missing, so that the warning is given once. */
@@ -364,6 +380,40 @@ final class VillageResidents {
         return null;
     }
 
+    /** True when the point is in an inn room that has a tenant. */
+    private static boolean inRentedRoom(String worldName, ResidentSpec.Point p) {
+        return VillageLocks.roomAt(worldName, p.x(), p.y(), p.z()) instanceof VillageLocks.RoomRef r && VillageLocks.tenantOf(r.building(), r.room()) != null;
+    }
+
+    /** Removes at once every NPC whose place is in the room (it was just rented). Animals stay. Never throws. On the world thread. */
+    static void evictRoom(Store<EntityStore> store, World world, VillageLocks.RoomRef room) {
+        try {
+            if (room == null) {
+                return;
+            }
+            Map<String, List<ResidentSpec>> declared = DECLARED.get(world.getName());
+            if (declared == null) {
+                return;
+            }
+            for (List<ResidentSpec> specs : declared.values()) {
+                for (ResidentSpec spec : specs) {
+                    if (spec.kind() == ResidentSpec.Kind.ANIMAL) {
+                        continue;
+                    }
+                    for (ResidentPlan.Wanted w : ResidentPlan.all(spec)) {
+                        ResidentSpec.Point p = w.point();
+                        if (room.building().roomAt(p.x(), p.y(), p.z()) == room.room()) {
+                            removeNow(store, world, w.key());
+                        }
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Room residents not sent away");
+            Telemetry.error("village-room", e, null, "evict");
+        }
+    }
+
     /** Removes the NPC of a place (the pilot was hired) and forgets its UUID. Never throws. On the world thread. */
     static void removeNow(Store<EntityStore> store, World world, String key) {
         try {
@@ -398,6 +448,7 @@ final class VillageResidents {
         }
         st.lastExamMs = now;
         VillageResidentInteraction.tickReservations(store, world);
+        tickHolds(store, world, st, now);
         Map<String, List<ResidentSpec>> declared = DECLARED.get(name);
         if ((declared == null || declared.isEmpty()) && ResidentsRegistry.forgotten(name).isEmpty()) {
             return;
@@ -420,13 +471,14 @@ final class VillageResidents {
             Instant gameTime = time.getGameTime();
             long day = ResidentDraw.dayOf(gameTime);
             long gameSecond = gameTime.getEpochSecond();
+            int gameHour = time.getCurrentHour();
             for (List<ResidentSpec> specs : declared.values()) {
                 for (ResidentSpec spec : specs) {
                     if (!nearAPlayer(players, spec)) {
                         continue;
                     }
                     try {
-                        examine(store, world, st, spec, day, gameTime, now, gameSecond);
+                        examine(store, world, st, spec, day, gameTime, now, gameSecond, gameHour);
                     } catch (RuntimeException e) {
                         LOGGER.at(Level.WARNING).withCause(e).log("Residents of %s not examined", spec.placeId());
                         Telemetry.error("residents", e, null, null);
@@ -449,6 +501,7 @@ final class VillageResidents {
         st.lastDuplicateCheck.remove(id);
         st.lastSitReplay.remove(id);
         st.gazeUntil.remove(id);
+        st.holds.remove(id);
         String prefix = id + ":";
         st.skinned.removeIf(k -> k.startsWith(prefix));
     }
@@ -522,13 +575,16 @@ final class VillageResidents {
     // ------------------------------------------------------------------ one spec
 
     private static void examine(Store<EntityStore> store, World world, State st, ResidentSpec spec, long day, Instant gameTime, long now,
-                                long gameSecond) {
+                                long gameSecond, int gameHour) {
         String worldName = world.getName();
         boolean owner = spec.kind() == ResidentSpec.Kind.OWNER;
         Long hired = spec.kind() == ResidentSpec.Kind.PILOT ? ResidentsRegistry.hiredDay(worldName, spec.placeId()) : null;
         boolean departed = owner && ResidentsRegistry.departed(worldName, spec.placeId());
         Set<String> wantedKeys = new HashSet<>();
         List<ResidentPlan.Wanted> wanted = ResidentPlan.wanted(spec, day, hired, gameTime, departed);
+        if (VillageLocks.hasTenants(worldName)) {
+            wanted = ResidentPlan.withoutRooms(spec, wanted, p -> inRentedRoom(worldName, p));
+        }
         for (ResidentPlan.Wanted w : wanted) {
             wantedKeys.add(w.key());
         }
@@ -545,7 +601,7 @@ final class VillageResidents {
         }
         for (ResidentPlan.Wanted w : wanted) {
             try {
-                examinePlace(store, world, st, spec, w, day, now, gameSecond);
+                examinePlace(store, world, st, spec, w, day, now, gameSecond, gameHour);
             } catch (RuntimeException e) {
                 LOGGER.at(Level.WARNING).withCause(e).log("Resident %s not examined", w.key());
                 Telemetry.error("residents", e, null, null);
@@ -616,9 +672,9 @@ final class VillageResidents {
         return since != null && now - since >= ENTITY_GRACE_MS;
     }
 
-    private static void examinePlace(Store<EntityStore> store, World world, State st, ResidentSpec spec, ResidentPlan.Wanted w, long day, long now, long gameSecond) {
+    private static void examinePlace(Store<EntityStore> store, World world, State st, ResidentSpec spec, ResidentPlan.Wanted w, long day, long now, long gameSecond, int gameHour) {
         if (spec.kind() == ResidentSpec.Kind.ANIMAL) {
-            examineAnimal(store, world, st, w, now, gameSecond);
+            examineAnimal(store, world, st, spec, w, now, gameSecond, gameHour);
             return;
         }
         String worldName = world.getName();
@@ -750,28 +806,29 @@ final class VillageResidents {
         }
 
         Long until = st.gazeUntil.get(id);
-        boolean held = ResidentLook.gazeHeld(until, now);
-        if (until != null && !held) {
+        boolean gazing = ResidentLook.gazeHeld(until, now);
+        if (until != null && !gazing) {
             st.gazeUntil.remove(id); // the pose below gives the resident its own gaze back
         }
-        if (held) {
-            // a player talked to it a moment ago: pose and leash are left as they are
+        if (gazing || st.holds.containsKey(id)) {
+            // a player talked to it a moment ago, or it is held by a window or a talk: pose and leash are left as they are
         } else if (sits) {
             keepSeated(store, st, ref, id, at, yaw, now, pose);
         } else if (standsByBed) {
-            if (st.lastSitReplay.remove(id) != null) {
-                AnimationUtils.stopAnimation(ref, AnimationSlot.Movement, store); // it was asleep or seated a moment ago
-            }
+            standUp(store, st, ref, id);
             keepStanding(store, ref, at, yaw);
         } else if (spec.kind() == ResidentSpec.Kind.GUESTS) {
+            standUp(store, st, ref, id);
             keepStanding(store, ref, at, yaw);
         } else if (spec.kind() == ResidentSpec.Kind.WALKER) {
+            standUp(store, st, ref, id);
             ResidentSpec.Point next = ResidentPlan.nextWaiterPoint(spec, now);
             Vector3d to = standPoint(next);
             float toYaw = (float) Math.toRadians(next.yaw());
             setLeash(store, ref, to, toYaw);
             settleGaze(store, ref, to, toYaw);
         } else if (BARKEEPER_ROLE.equals(spec.role())) {
+            standUp(store, st, ref, id);
             int index = ResidentPlan.barkeeperIndex(spec, now);
             ResidentSpec.Point next = spec.points().get(index);
             Vector3d to = index == 0 ? homePoint(spec, next) : standPoint(next);
@@ -779,6 +836,7 @@ final class VillageResidents {
             setLeash(store, ref, to, toYaw);
             settleGaze(store, ref, to, toYaw);
         } else {
+            standUp(store, st, ref, id);
             faceGaze(store, ref, at, yaw);
         }
 
@@ -793,9 +851,12 @@ final class VillageResidents {
      * Keeps the animal of a place. It keeps the AI of the game: no pose, leash, gaze, name, skin or wiring. A registered animal that
      * has no entity for ANIMAL_ABSENCE_MS while its section is settled is dead or gone: the time is kept and the place stays empty for
      * a game day. A registered animal whose role changed (tamed by a player) leaves the place the same way, without ever being removed.
-     * No other animal of the role is adopted or removed.
+     * The poultry roles follow ResidentPlan.animalStep: the coop of the game removes them at night and gives them back in the morning as
+     * new entities, so they are judged only by day, and an unregistered one of the role near the place is taken before any decision.
+     * No animal is ever removed, and the generic adoption of orphans never applies.
      */
-    private static void examineAnimal(Store<EntityStore> store, World world, State st, ResidentPlan.Wanted w, long now, long gameSecond) {
+    private static void examineAnimal(Store<EntityStore> store, World world, State st, ResidentSpec spec, ResidentPlan.Wanted w, long now,
+                                      long gameSecond, int gameHour) {
         String worldName = world.getName();
         Vector3d at = standPoint(w.point());
         if (!settled(world, st, w.key(), at, now)) {
@@ -803,40 +864,74 @@ final class VillageResidents {
             return;
         }
         UUID known = ResidentsRegistry.uuid(worldName, w.key());
-        if (known != null) {
-            Ref<EntityStore> ref = refOf(world, known);
-            if (ref == null) {
-                Long since = st.animalAbsentSince.putIfAbsent(w.key(), now);
-                if (ResidentPlan.animalGone(since, now)) {
-                    st.animalAbsentSince.remove(w.key());
-                    ResidentsRegistry.markDead(worldName, w.key(), known, gameSecond);
-                    Telemetry.count("residents.animal.died");
-                }
-                return;
-            }
+        Ref<EntityStore> found = known == null ? null : refOf(world, known);
+        if (found != null) {
             st.animalAbsentSince.remove(w.key());
-            NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
+            NPCEntity npc = store.getComponent(found, NPCEntity.getComponentType());
             if (ResidentPlan.animalTamed(w.role(), npc == null ? null : npc.getRoleName())) {
                 ResidentsRegistry.markDead(worldName, w.key(), null, gameSecond);
             }
             return;
         }
-        st.animalAbsentSince.remove(w.key());
-        if (!ResidentPlan.animalMayReturn(ResidentsRegistry.diedAt(worldName, w.key()), gameSecond)) {
-            return;
+        Long diedAt = known == null ? ResidentsRegistry.diedAt(worldName, w.key()) : null;
+        Long since = st.animalAbsentSince.get(w.key());
+        ResidentPlan.AnimalStep step = ResidentPlan.animalStep(known != null, ResidentPlan.coopRole(w.role()),
+                ResidentPlan.poultryOut(gameHour), ResidentPlan.animalGone(since, now), diedAt, gameSecond);
+        switch (step) {
+            case CLEAR -> st.animalAbsentSince.remove(w.key());
+            case WAIT -> st.animalAbsentSince.putIfAbsent(w.key(), now);
+            case DIE, ADOPT_OR_DIE -> {
+                if (step == ResidentPlan.AnimalStep.ADOPT_OR_DIE && adoptCoopAnimal(store, st, worldName, spec, w, at, false)) {
+                    return;
+                }
+                st.animalAbsentSince.remove(w.key());
+                ResidentsRegistry.markDead(worldName, w.key(), known, gameSecond);
+                Telemetry.count("residents.animal.died");
+            }
+            case SPAWN, ADOPT_OR_SPAWN -> {
+                if (step == ResidentPlan.AnimalStep.ADOPT_OR_SPAWN && adoptCoopAnimal(store, st, worldName, spec, w, at, true)) {
+                    return;
+                }
+                st.animalAbsentSince.remove(w.key());
+                Ref<EntityStore> ref = spawn(store, world, st, w, at, (float) Math.toRadians(w.point().yaw()));
+                if (ref == null) {
+                    return;
+                }
+                UUIDComponent id = store.getComponent(ref, UUIDComponent.getComponentType());
+                if (id == null) {
+                    store.removeEntity(ref, RemoveReason.REMOVE);
+                    return;
+                }
+                ResidentsRegistry.setUuid(worldName, w.key(), id.getUuid());
+                ResidentsRegistry.clearDeath(worldName, w.key());
+                Telemetry.count("residents.animal.spawn");
+            }
         }
-        Ref<EntityStore> ref = spawn(store, world, st, w, at, (float) Math.toRadians(w.point().yaw()));
-        if (ref == null) {
-            return;
+    }
+
+    /**
+     * Records as the animal of a place an unregistered animal of its role within COOP_REACH blocks of it (one the coop of the game gave
+     * back). The UUIDs of the other places of the settlement are never taken. True when one was found.
+     */
+    private static boolean adoptCoopAnimal(Store<EntityStore> store, State st, String worldName, ResidentSpec spec, ResidentPlan.Wanted w,
+                                           Vector3d at, boolean clearDeath) {
+        Set<UUID> others = registeredOf(worldName, spec, w.key());
+        Vector3d min = new Vector3d(at.x - ResidentPlan.COOP_REACH, at.y - ResidentPlan.COOP_BELOW, at.z - ResidentPlan.COOP_REACH);
+        Vector3d max = new Vector3d(at.x + ResidentPlan.COOP_REACH, at.y + ResidentPlan.COOP_ABOVE, at.z + ResidentPlan.COOP_REACH);
+        for (Ref<EntityStore> r : npcsIn(store, w.role(), min, max)) {
+            UUIDComponent c = store.getComponent(r, UUIDComponent.getComponentType());
+            if (c == null || others.contains(c.getUuid())) {
+                continue;
+            }
+            st.animalAbsentSince.remove(w.key());
+            ResidentsRegistry.setUuid(worldName, w.key(), c.getUuid());
+            if (clearDeath) {
+                ResidentsRegistry.clearDeath(worldName, w.key());
+            }
+            Telemetry.count("residents.adopt");
+            return true;
         }
-        UUIDComponent id = store.getComponent(ref, UUIDComponent.getComponentType());
-        if (id == null) {
-            store.removeEntity(ref, RemoveReason.REMOVE);
-            return;
-        }
-        ResidentsRegistry.setUuid(worldName, w.key(), id.getUuid());
-        ResidentsRegistry.clearDeath(worldName, w.key());
-        Telemetry.count("residents.animal.spawn");
+        return false;
     }
 
     // ------------------------------------------------------------------ entities
@@ -855,6 +950,22 @@ final class VillageResidents {
      */
     private static Set<UUID> registeredOf(String worldName, ResidentSpec spec, String except) {
         return protectedUuids(settlementOf(worldName, spec), spec.role(), except, key -> ResidentsRegistry.uuid(worldName, key));
+    }
+
+    /** Id of the settlement whose declared specs hold a spec, or null. */
+    static String settlementIdOf(String worldName, ResidentSpec spec) {
+        Map<String, List<ResidentSpec>> declared = DECLARED.get(worldName);
+        return declared == null ? null : settlementIdOf(declared, spec);
+    }
+
+    /** Key of the entry of {@code declared} whose list holds a spec, or null. Pure. */
+    static String settlementIdOf(Map<String, List<ResidentSpec>> declared, ResidentSpec spec) {
+        for (Map.Entry<String, List<ResidentSpec>> e : declared.entrySet()) {
+            if (e.getValue().contains(spec)) {
+                return e.getKey();
+            }
+        }
+        return null;
     }
 
     /** The specs declared for the settlement of a spec (the spec alone when it is not declared). */
@@ -991,9 +1102,10 @@ final class VillageResidents {
         return PILOT_ROLE.equals(spec.role());
     }
 
-    /** Patrons and guests change look and name with the day, as does the pilot. */
+    /** Patrons, guests and the peddler change look and name with the day, as does the pilot. */
     static boolean changesWithDay(ResidentSpec spec) {
-        return isPilot(spec) || spec.kind() == ResidentSpec.Kind.PATRONS || spec.kind() == ResidentSpec.Kind.GUESTS;
+        return isPilot(spec) || spec.kind() == ResidentSpec.Kind.PATRONS || spec.kind() == ResidentSpec.Kind.GUESTS
+                || spec.kind() == ResidentSpec.Kind.PEDDLER;
     }
 
     /** Gender of the look and the first name of a resident: always female for the witch, drawn from the seed for the others. */
@@ -1017,7 +1129,7 @@ final class VillageResidents {
     /**
      * First names of the named residents of one settlement on a day, by place id: each draws its own name from its look seed, and a
      * name already taken in the settlement moves to the next free name of the same list. The residents that keep their name every
-     * day are served first, in the order of their place ids, then those that change with the day (the pilot), so a daily name never
+     * day are served first, in the order of their place ids, then those that change with the day (the pilot and the peddler), so a daily name never
      * pushes a lasting one aside. Pure.
      */
     static Map<String, String> distinctNames(List<ResidentSpec> specs, long day) {
@@ -1245,6 +1357,35 @@ final class VillageResidents {
         return null;
     }
 
+    /** The declared villager owner whose sign is at this cell of the world and whose place has not departed, or null. Any thread, never throws. */
+    static ResidentSpec ownerSpecAt(String worldName, int x, int y, int z) {
+        try {
+            Map<String, List<ResidentSpec>> settlements = DECLARED.get(worldName);
+            if (settlements == null) {
+                return null;
+            }
+            for (List<ResidentSpec> list : settlements.values()) {
+                ResidentSpec spec = ownerSpecIn(list, x, y, z, place -> ResidentsRegistry.departed(worldName, place));
+                if (spec != null) {
+                    return spec;
+                }
+            }
+        } catch (RuntimeException e) {
+            return null;
+        }
+        return null;
+    }
+
+    /** First owner spec among the specs whose sign is at this cell and whose place has not departed, or null. Pure. */
+    static ResidentSpec ownerSpecIn(List<ResidentSpec> specs, int x, int y, int z, java.util.function.Predicate<String> departed) {
+        for (ResidentSpec spec : specs) {
+            if (isOwnerSignCell(spec, x, y, z) && !departed.test(spec.placeId())) {
+                return spec;
+            }
+        }
+        return null;
+    }
+
     /** First name of the owner among the specs whose sign is at this cell and whose place has not departed, or null. Pure. */
     static String ownerNameIn(List<ResidentSpec> specs, int x, int y, int z, java.util.function.Predicate<String> departed) {
         for (ResidentSpec spec : specs) {
@@ -1303,7 +1444,7 @@ final class VillageResidents {
 
     /**
      * Puts the skin once per NPC and look: drawn from the look seed of the place ({@link #lookSeed}), gendered with natural hair
-     * colours, the pilot also in the outfit of an aviator, the trapper, the farmer and the witch in their own (the witch always female, with her own haircut). A refused skin falls back to the plain draw, and none is ever
+     * colours, the pilot also in the outfit of an aviator, the trapper, the farmer, the witch and the peddler in their own (the witch always female, with her own haircut). A refused skin falls back to the plain draw, and none is ever
      * put unvalidated except that draw (a refused skin crashes the client).
      */
     private static void ensureSkin(Store<EntityStore> store, State st, Ref<EntityStore> ref, UUID id, ResidentSpec spec,
@@ -1325,8 +1466,9 @@ final class VillageResidents {
             PlayerSkin chosen = new PlayerSkin(drawn);
             String outfit = pilot ? AirshipCrew.OUTFIT
                     : TRAPPER_ROLE.equals(spec.role()) ? TRAPPER_OUTFIT : FARMER_ROLE.equals(spec.role()) ? FARMER_OUTFIT
-                    : WITCH_ROLE.equals(spec.role()) ? WITCH_OUTFIT : null;
-            // first accepted wins: gendered with natural hair, gendered, then the plain draw in the outfit (a pilot, a trapper, a farmer or a witch keeps the outfit)
+                    : WITCH_ROLE.equals(spec.role()) ? WITCH_OUTFIT
+                    : PEDDLER_ROLE.equals(spec.role()) ? PEDDLER_OUTFIT : null;
+            // first accepted wins: gendered with natural hair, gendered, then the plain draw in the outfit (a pilot, a trapper, a farmer, a witch or a peddler keeps the outfit)
             boolean found = false;
             for (int attempt = 0; attempt < 3 && !found; attempt++) {
                 PlayerSkin dressed = new PlayerSkin(drawn);
@@ -1420,7 +1562,7 @@ final class VillageResidents {
     /**
      * A player talked to a resident: it turns towards the player and keeps that gaze for {@link ResidentLook#GAZE_HOLD_MS} (a new hold starts only when none is running), during
      * which the examination leaves its pose and leash alone. A standing resident turns its body (Teleport sets body and head), a
-     * waiter or barkeeper also stops on the spot, a seated patron or pilot (Frozen) turns only its head (HeadRotation), within 80 degrees of its body.
+     * waiter or barkeeper also stops on the spot, a seated patron, pilot or peddler (Frozen) turns only its head (HeadRotation), within 80 degrees of its body.
      * Never throws. On the world thread.
      */
     static void lookAt(World world, Store<EntityStore> store, Ref<EntityStore> npc, Ref<EntityStore> player, ResidentSpec spec) {
@@ -1437,8 +1579,7 @@ final class VillageResidents {
                 return; // a hold is running: it ends on time, a new one starts after it
             }
             float toPlayer = ResidentLook.yawTowards(n.getPosition().x, n.getPosition().z, p.getPosition().x, p.getPosition().z);
-            if (spec.kind() == ResidentSpec.Kind.PATRONS
-                    || ((isPilot(spec) || spec.kind() == ResidentSpec.Kind.OWNER) && store.getComponent(npc, Frozen.getComponentType()) != null)) {
+            if (turnsHeadOnly(store, npc, spec)) {
                 HeadRotation head = store.getComponent(npc, HeadRotation.getComponentType());
                 if (head == null) {
                     return;
@@ -1457,6 +1598,135 @@ final class VillageResidents {
             LOGGER.at(Level.WARNING).withCause(e).log("Resident did not turn to the player");
             Telemetry.error("residents", e, null, null);
         }
+    }
+
+    /** True for a resident that turns only its head towards a player: a patron, the peddler, or a frozen (seated) pilot or owner. */
+    private static boolean turnsHeadOnly(Store<EntityStore> store, Ref<EntityStore> npc, ResidentSpec spec) {
+        return spec.kind() == ResidentSpec.Kind.PATRONS || spec.kind() == ResidentSpec.Kind.PEDDLER
+                || ((isPilot(spec) || spec.kind() == ResidentSpec.Kind.OWNER) && store.getComponent(npc, Frozen.getComponentType()) != null);
+    }
+
+    /**
+     * A merchant's shop window opened for a player: the merchant stops its round and keeps facing the player until the window closes
+     * ({@link #releaseShop}) or the hold goes stale ({@link #tickHolds}, 8 blocks). A second player who opens the same merchant takes the
+     * hold over: the merchant then faces that player, and the first player's window closing releases nothing. Never throws. On the world thread.
+     */
+    static void holdForShop(World world, UUID npc, UUID player) {
+        hold(world, npc, player, ResidentLook.WINDOW_HOLD_DISTANCE, 0, true);
+    }
+
+    /**
+     * A player talked to a walking resident that has no window (the waiter): it stops its round and keeps facing the player for at
+     * least {@link ResidentLook#TALK_HOLD_MIN_MS}, then for as long as the player stays within {@link ResidentLook#TALK_HOLD_DISTANCE}
+     * blocks ({@link #tickHolds}), for at most 5 minutes. A second player who talks to it takes the hold over. Never throws. On the world thread.
+     */
+    static void holdForTalk(World world, UUID npc, UUID player) {
+        hold(world, npc, player, ResidentLook.TALK_HOLD_DISTANCE, ResidentLook.TALK_HOLD_MIN_MS, false);
+    }
+
+    private static void hold(World world, UUID npc, UUID player, double releaseDistance, long minMs, boolean window) {
+        try {
+            if (world == null || npc == null || player == null) {
+                return;
+            }
+            ResidentSpec spec = placeOf(world, npc);
+            if (spec == null) {
+                return;
+            }
+            State st = STATES.computeIfAbsent(world.getName(), k -> new State());
+            st.holds.put(npc, new ResidentHold(player, System.currentTimeMillis(), spec, releaseDistance, minMs, window));
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Resident not held");
+            Telemetry.error("residents", e, null, null);
+        }
+    }
+
+    /** True for a walking resident that has no window to open: a talk to it holds it in place ({@link #holdForTalk}). Pure. */
+    static boolean holdsOnTalk(ResidentSpec spec) {
+        return spec.kind() == ResidentSpec.Kind.WALKER && spec.shop() == null;
+    }
+
+    /** The shop window of {@code player} closed: the merchant is released, but only if that player still holds it. Never throws. On the world thread. */
+    static void releaseShop(World world, UUID npc, UUID player) {
+        try {
+            State st = world == null ? null : STATES.get(world.getName());
+            if (st == null || npc == null) {
+                return;
+            }
+            ResidentHold hold = st.holds.get(npc);
+            if (hold != null && hold.window() && hold.player().equals(player)) {
+                st.holds.remove(npc);
+                st.gazeUntil.remove(npc); // the round starts again at the next examination
+            }
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Merchant not released");
+            Telemetry.error("residents", e, null, null);
+        }
+    }
+
+    /**
+     * Once per examination, for the held residents only (nothing when none): releases a hold that went stale ({@link ResidentLook#holdStale}:
+     * player beyond the release distance of the hold once its minimum duration ran, not found or in another world, hold older than 5
+     * minutes, resident gone), and turns the others towards the
+     * player's current position when the heading changed by more than 5 degrees (the body of a standing resident, the head of a seated one).
+     * Never throws. On the world thread.
+     */
+    private static void tickHolds(Store<EntityStore> store, World world, State st, long now) {
+        if (st.holds.isEmpty()) {
+            return;
+        }
+        for (java.util.Iterator<Map.Entry<UUID, ResidentHold>> it = st.holds.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<UUID, ResidentHold> e = it.next();
+            try {
+                if (!examineHold(store, world, e.getKey(), e.getValue(), now)) {
+                    it.remove();
+                    st.gazeUntil.remove(e.getKey());
+                }
+            } catch (RuntimeException ex) {
+                LOGGER.at(Level.WARNING).withCause(ex).log("Resident hold not examined");
+                Telemetry.error("residents", ex, null, null);
+                it.remove();
+                st.gazeUntil.remove(e.getKey());
+            }
+        }
+    }
+
+    /** One hold: false when it is over, otherwise the resident turned to the player if needed and true. */
+    private static boolean examineHold(Store<EntityStore> store, World world, UUID npcId, ResidentHold hold, long now) {
+        Ref<EntityStore> npc = world.getEntityStore().getRefFromUUID(npcId);
+        if (npc == null || !npc.isValid()) {
+            return false;
+        }
+        Ref<EntityStore> player = null;
+        for (PlayerRef other : world.getPlayerRefs()) {
+            if (other.getUuid().equals(hold.player())) {
+                player = other.getReference();
+                break;
+            }
+        }
+        TransformComponent n = store.getComponent(npc, TransformComponent.getComponentType());
+        TransformComponent p = player == null || !player.isValid() ? null : store.getComponent(player, TransformComponent.getComponentType());
+        if (n == null || p == null) {
+            return false;
+        }
+        double distanceSq = new Vector3d(n.getPosition()).distanceSquared(new Vector3d(p.getPosition()));
+        if (ResidentLook.holdStale(distanceSq, hold.releaseDistance(), hold.minMs(), hold.sinceMs(), now)) {
+            return false;
+        }
+        float toPlayer = ResidentLook.yawTowards(n.getPosition().x, n.getPosition().z, p.getPosition().x, p.getPosition().z);
+        if (turnsHeadOnly(store, npc, hold.spec())) {
+            HeadRotation head = store.getComponent(npc, HeadRotation.getComponentType());
+            float wanted = ResidentLook.headYaw(n.getRotation().yaw(), toPlayer);
+            if (head != null && ResidentLook.holdTurnNeeded(head.getRotation().yaw(), wanted)) {
+                Rotation3f r = new Rotation3f(head.getRotation());
+                r.setYaw(wanted);
+                head.setRotation(r);
+            }
+        } else if (ResidentLook.holdTurnNeeded(n.getRotation().yaw(), toPlayer)) {
+            store.putComponent(npc, Teleport.getComponentType(), new Teleport(new Vector3d(n.getPosition()), yawRotation(toPlayer)).withoutVelocityReset());
+            setLeash(store, npc, new Vector3d(n.getPosition()), toPlayer);
+        }
+        return true;
     }
 
     private static void setLeash(Store<EntityStore> store, Ref<EntityStore> ref, Vector3d p, float yaw) {
@@ -1589,10 +1859,35 @@ final class VillageResidents {
                 head.setRotation(r);
             }
         }
+        setSitting(store, ref, ResidentLook.sitsDown(animation));
         Long last = st.lastSitReplay.get(id);
         if (last == null || now - last >= SIT_REPLAY_MS) {
             st.lastSitReplay.put(id, now);
             AnimationUtils.playAnimation(ref, AnimationSlot.Movement, animation, true, store);
+        }
+    }
+
+    /** A resident that was seated or asleep a moment ago stops its pose and is no longer marked seated. */
+    private static void standUp(Store<EntityStore> store, State st, Ref<EntityStore> ref, UUID id) {
+        if (st.lastSitReplay.remove(id) != null) {
+            AnimationUtils.stopAnimation(ref, AnimationSlot.Movement, store);
+            setSitting(store, ref, false);
+        }
+    }
+
+    /**
+     * Marks a resident as seated (or not) in its movement states, which the game sends to the clients: the name above a seated
+     * resident then sits at the height of a seated body. Written only when the value changes. Never throws.
+     */
+    private static void setSitting(Store<EntityStore> store, Ref<EntityStore> ref, boolean sitting) {
+        try {
+            MovementStatesComponent msc = store.getComponent(ref, MovementStatesComponent.getComponentType());
+            if (msc != null && msc.getMovementStates() != null && msc.getMovementStates().sitting != sitting) {
+                msc.getMovementStates().sitting = sitting;
+            }
+        } catch (RuntimeException ex) {
+            LOGGER.at(Level.WARNING).withCause(ex).log("Resident: seated state not written");
+            Telemetry.error("residents", ex, null, null);
         }
     }
 }

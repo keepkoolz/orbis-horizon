@@ -56,6 +56,11 @@ final class WorldPaste {
             BlockType t = BlockType.getAssetMap().getAsset(id);
             return t != null && t.hasSupport();
         }
+
+        @Override
+        public int lootChest(int chest, Object holder) {
+            return LootrCompat.chestFor(chest, holder);
+        }
     };
 
     /**
@@ -142,6 +147,10 @@ final class WorldPaste {
                 return PasteJob.Result.SKIPPED;
             }
             try {
+                if (e.lootOf() >= 0 && e.block() == PastePlan.EMPTY_ID && !LootrCompat.available()) {
+                    // a freed cell of a large chest that is written as the game's chest after all: the chest writes its own cells
+                    return PasteJob.Result.SKIPPED;
+                }
                 Sec s = section(x, y, z);
                 if (s == null) {
                     return PasteJob.Result.UNLOADED;
@@ -150,19 +159,10 @@ final class WorldPaste {
                 if (e.fluid() != 0 || e.level() != 0 || s.fluids().getFluidId(x, y, z) != 0) {
                     s.fluids().setFluid(x, y, z, e.fluid(), (byte) e.level());
                 }
-                BlockType type = type(e.block());
-                if (type == null) {
-                    return PasteJob.Result.SKIPPED;
-                }
-                if (e.writesBlock()) {
-                    BlockOperations.setBlock(chunks, s.ref(), s.section(), s.blocks(), s.components(), s.heightmap(), x, y, z, e.block(), type,
-                            e.rotation(), 0, SETTINGS);
-                    if (e.support() != 0) {
-                        BlockPhysics.setSupportValue(store, s.ref(), x, y, z, e.support());
-                    }
-                }
+                Holder<ChunkStore> holder = null;
+                int blockId = e.block();
                 if (e.holder() != null && s.components() != null) {
-                    Holder<ChunkStore> holder = ((Holder<ChunkStore>) e.holder()).clone();
+                    holder = ((Holder<ChunkStore>) e.holder()).clone();
                     if (e.droplist() != null) {
                         // the game rolls this list once when the container enters the world (Stash module), fills a few slots, then clears it
                         ItemContainerBlock container = holder.getComponent(ItemContainerBlock.getComponentType());
@@ -170,6 +170,30 @@ final class WorldPaste {
                             container.setDroplist(e.droplist());
                         }
                     }
+                    if (e.lootOf() >= 0 && e.block() != PastePlan.EMPTY_ID) {
+                        // the chest becomes a Lootr loot chest, or stays the game's chest when the conversion fails
+                        BlockType original = type(e.lootOf());
+                        if (original == null || !LootrCompat.convert(holder, original.getId())) {
+                            blockId = e.lootOf();
+                        }
+                    }
+                }
+                if (holder == null && e.lootOf() >= 0 && e.block() != PastePlan.EMPTY_ID) {
+                    // no components can be written here: a loot chest would keep its defaults (no list), so the game's chest is written
+                    blockId = e.lootOf();
+                }
+                BlockType type = type(blockId);
+                if (type == null) {
+                    return PasteJob.Result.SKIPPED;
+                }
+                if (e.writesBlock()) {
+                    BlockOperations.setBlock(chunks, s.ref(), s.section(), s.blocks(), s.components(), s.heightmap(), x, y, z, blockId, type,
+                            e.rotation(), 0, SETTINGS);
+                    if (e.support() != 0) {
+                        BlockPhysics.setSupportValue(store, s.ref(), x, y, z, e.support());
+                    }
+                }
+                if (holder != null) {
                     BlockEntity.setBlockEntity(store, s.ref(), s.components(), x, y, z, type, e.rotation(), holder);
                 }
                 return PasteJob.Result.WRITTEN;

@@ -59,7 +59,7 @@ public interface Buildings {
      * Any thread. Locks the buildings of generated settlements of the world against players: the cells their prefabs occupy (blocks,
      * fillers of multi-cell blocks and fluids, without the village markers) can no longer be broken nor built in, unless the server
      * setting, the unlock of the settlement or the owner of the building allows it. Using a block (door, chest, bed) and talking to an
-     * NPC stay possible. A settlement registered again under the same id replaces its buildings and keeps its unlock and the owners of
+     * NPC stay possible. Buying a building for sale gives it to its buyer. A settlement registered again under the same id replaces its buildings and keeps its unlock and the owners of
      * the buildings that did not move. Saved by Orbis Horizon, so the lock survives a restart. Never throws; does nothing by default.
      */
     default void lockSettlements(World world, java.util.List<GeneratedSettlement> settlements) {

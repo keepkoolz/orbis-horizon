@@ -6,6 +6,24 @@
   "Categories": [
     "Furniture.Furniture"
   ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Wood_Darkwood_Planks",
+        "Quantity": 2
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Furniture_Bench",
+        "Categories": [
+          "Furniture_Misc"
+        ]
+      }
+    ],
+    "TimeSeconds": 2
+  },
   "PlayerAnimationsId": "Block",
   "Interactions": {
     "Primary": "Block_Primary",

@@ -1,0 +1,888 @@
+{
+  "DisplayNameKey": "server.orbis_horizon.chat.village.shop.peddler.title",
+  "RefreshInterval": {
+    "Days": 1
+  },
+  "RestockHour": 6,
+  "TradeSlots": [
+    {
+      "Type": "Pool",
+      "SlotCount": 3,
+      "Trades": [
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Balloon",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Bear",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Feran",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Fish",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Fox",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Goblin",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Horse",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Kweebec",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Lighthouse",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Owl",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Sheep",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Stag",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Still_Life",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Whale",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Wolf",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 1,
+          "Output": {
+            "ItemId": "Orbis_Tavern_Painting_Dragon",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 80
+            },
+            {
+              "ItemId": "Ingredient_Void_Essence",
+              "Quantity": 3
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "Pool",
+      "SlotCount": 2,
+      "Trades": [
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Boar",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 50
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Fox",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 50
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Hyena",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 50
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Warthog",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 50
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Mouflon",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 50
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Doe",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 50
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Stag",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 100
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Moose",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 100
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Bear",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 100
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Wolf",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 100
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Ram",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 100
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Bison",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 100
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Goat",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 100
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Antelope",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 100
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 1,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Sabertooth",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 120
+            },
+            {
+              "ItemId": "Ingredient_Void_Essence",
+              "Quantity": 2
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 1,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Bear_Polar",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 120
+            },
+            {
+              "ItemId": "Ingredient_Void_Essence",
+              "Quantity": 2
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 1,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Snow_Leopard",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 120
+            },
+            {
+              "ItemId": "Ingredient_Void_Essence",
+              "Quantity": 2
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 1,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Wolf_White",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 120
+            },
+            {
+              "ItemId": "Ingredient_Void_Essence",
+              "Quantity": 2
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "Type": "Pool",
+      "SlotCount": 2,
+      "Trades": [
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Minnow",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 50
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Clownfish",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 50
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Pufferfish",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 50
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Tang_Blue",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 50
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Tang_Chevron",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 50
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Tang_Lemon_Peel",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 50
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Tang_Sailfin",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 50
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Bluegill",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 70
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Catfish",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 70
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Pike",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 70
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Piranha",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 70
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Salmon",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 70
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 3,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Trout",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 70
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 1,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Piranha_Black",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 70
+            },
+            {
+              "ItemId": "Ingredient_Void_Essence",
+              "Quantity": 1
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        },
+        {
+          "Weight": 1,
+          "Output": {
+            "ItemId": "Orbis_Trophy_Frostgill",
+            "Quantity": 1
+          },
+          "Input": [
+            {
+              "ItemId": "Ingredient_Life_Essence",
+              "Quantity": 70
+            },
+            {
+              "ItemId": "Ingredient_Void_Essence",
+              "Quantity": 1
+            }
+          ],
+          "Stock": [
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  ]
+}

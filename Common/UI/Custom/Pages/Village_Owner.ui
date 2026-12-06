@@ -1,0 +1,22 @@
+$C = "../Common.ui";
+
+$C.@PageOverlay {}
+$C.@Container {
+  Anchor: (Width: 600, Height: 420);
+  #Title { Label #TitleText { Style: (RenderBold: true, FontSize: 20, TextColor: #ffffff); Anchor: (Left: 20); Text: ""; } }
+  #Content {
+    LayoutMode: Top;
+    Label #Body { Style: (RenderItalics: true, Wrap: true); Anchor: (Left: 8, Bottom: 10); Text: ""; }
+    Group #Order {
+      LayoutMode: Left;
+      Anchor: (Height: 64, Bottom: 6);
+      ItemIcon #OrderIcon { Anchor: (Width: 56, Height: 56, Left: 8, Right: 10); }
+      Label #OrderText { Style: (RenderBold: true, Wrap: true, VerticalAlignment: Center); FlexWeight: 1; Text: ""; }
+    }
+    Label #Progress { Style: (TextColor: #94a7bb, Wrap: true); Anchor: (Left: 8, Bottom: 10); Text: ""; }
+    $C.@TextButton #GiveButton { Text: ""; Anchor: (Top: 8, Height: 44); }
+    $C.@TextButton #BuybackButton { Text: ""; Anchor: (Top: 8, Height: 44); }
+    $C.@TextButton #CloseButton { Text: ""; Anchor: (Top: 8, Height: 44); }
+  }
+}
+$C.@BackButton {}

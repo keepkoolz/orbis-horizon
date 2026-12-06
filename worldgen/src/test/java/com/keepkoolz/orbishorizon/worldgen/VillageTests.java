@@ -734,7 +734,7 @@ public class VillageTests {
         }
     }
 
-    private static VillageAssets.Loaded shippedAssets() {
+    static VillageAssets.Loaded shippedAssets() {
         VillageCatalog c;
         try {
             c = VillageCatalog.parse(Files.readString(Path.of("worldgen/Server/Villages/catalog.json")));
@@ -751,7 +751,7 @@ public class VillageTests {
     }
 
     /** A built village with a station, a tavern and six houses turned each way. */
-    private static GeneratedVillages.Entry saleVillage() {
+    static GeneratedVillages.Entry saleVillage() {
         GeneratedVillages.Entry e = new GeneratedVillages.Entry("w", 3, -2, 77L, GeneratedVillages.Kind.VILLAGE, List.<int[]>of(new int[] {100, 200}));
         e.state = GeneratedVillages.State.BUILT;
         e.buildings.add(new GeneratedVillages.Built("station", "Village/Station/Station_001.prefab.json", 90, 70, 190, Rotation.None, List.of()));

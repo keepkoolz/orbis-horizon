@@ -143,6 +143,9 @@ final class StructureRemoval {
         // d. Registry first (the plugin's removals do not go through the lock events).
         BalloonRegistry.remove(world, origin, rotation, kind.id);
         // e. Blocks: the marker is removed with the default options then its particles are cancelled.
+        if (kind.isBalloon() || kind.isTent() || kind.isAirship()) {
+            RestingBlocks.clear(world, shape, origin, rotation);
+        }
         int removed = BalloonManager.removeBlocks(world, shape, origin, rotation, broadAttached);
         // f. Items dropped at the location of their container.
         int items = kept != null ? kept.itemCount() : 0;

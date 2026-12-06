@@ -13,7 +13,7 @@
     "CustomModelScale": 0.5,
     "CustomModelTexture": [
       {
-        "Texture": "Items/Camping/Camping_Pack_Tent_Big_Texture.png",
+        "Texture": "Items/Back/BackpackBig_Texture.png",
         "Weight": 1
       }
     ],

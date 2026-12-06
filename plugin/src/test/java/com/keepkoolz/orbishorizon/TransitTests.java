@@ -1790,6 +1790,7 @@ public class TransitTests {
         run("pilotSeatPoint", TransitTests::pilotSeatPoint);
         run("crewPostPoint", TransitTests::crewPostPoint);
         run("helmCellFree", TransitTests::helmCellFree);
+        run("pilotWindowHold", TransitTests::pilotWindowHold);
         run("crewDialogueOptions", TransitTests::crewDialogueOptions);
         run("helmRefusal", TransitTests::helmRefusal);
         run("deskDecision", TransitTests::deskDecision);
@@ -2000,9 +2001,13 @@ public class TransitTests {
         runQuiet("stationsApiAtAndTrust", TransitTests::stationsApiAtAndTrust);
         passed += PasteTests.runAll();
         passed += VillageLockTests.runAll();
+        passed += SettlementTests.runAll();
         passed += OwnerSignTests.runAll();
         passed += ResidentTests.runAll();
         passed += RumourTests.runAll();
+        passed += LodgingTests.runAll();
+        passed += ResaleTests.runAll();
+        passed += RestingBlockTests.runAll();
         System.out.println("TransitTests: " + passed + " OK");
     }
 
@@ -2452,6 +2457,27 @@ public class TransitTests {
         eq(List.of(), AirshipVoyagePage.dialogueOptions(true, AirshipCrew.CrewState.ABSENT));
     }
 
+    private static void pilotWindowHold() {
+        long t = 1_000_000;
+        double win = ResidentLook.WINDOW_HOLD_DISTANCE;
+        check(!ResidentLook.holdStale(0, win, 0, t, t), "pilot: player at the pilot, window just opened: held");
+        check(!ResidentLook.holdStale(64, win, 0, t, t + 1000), "pilot: exactly 8 blocks: held");
+        check(ResidentLook.holdStale(64.5, win, 0, t, t + 1000), "pilot: past 8 blocks: released");
+        check(ResidentLook.holdStale(Double.POSITIVE_INFINITY, win, 0, t, t), "pilot: player not found or in another world: released");
+        check(ResidentLook.holdStale(0, win, 0, t, t + ResidentLook.HOLD_MAX_MS), "pilot: 5 minutes: released");
+        check(AirshipCrew.resumedStart(1000, 0, 9000) == 1000, "a walk that never paused keeps its start");
+        check(AirshipCrew.resumedStart(1000, 4000, 34_000) == 31_000, "a 30 s pause is not counted in the walk timeout");
+        check(AirshipCrew.resumedStart(1000, 4000, 3000) == 1000, "a clock that went back shifts nothing");
+        check(!ResidentLook.holdStale(16, ResidentLook.TALK_HOLD_DISTANCE, ResidentLook.TALK_HOLD_MIN_MS, t, t + 60_000), "pilot talk: exactly 4 blocks: held");
+        check(ResidentLook.holdStale(16.5, ResidentLook.TALK_HOLD_DISTANCE, ResidentLook.TALK_HOLD_MIN_MS, t, t + ResidentLook.TALK_HOLD_MIN_MS), "pilot talk: past 4 blocks after 6 s: released");
+        check(!ResidentLook.holdStale(10_000, ResidentLook.TALK_HOLD_DISTANCE, ResidentLook.TALK_HOLD_MIN_MS, t, t + 1000), "pilot talk: player gone at once: held for 6 s");
+        check(AirshipCrew.holdMayBeTaken(false, false), "no hold: a talk takes it");
+        check(AirshipCrew.holdMayBeTaken(true, false), "a talk hold: another talk takes it over");
+        check(!AirshipCrew.holdMayBeTaken(true, true), "an open window hold: a talk does not take it");
+        check(AirshipCrew.holdTurnsBody(true), "a paused walk turns the body");
+        check(!AirshipCrew.holdTurnsBody(false), "a pilot at rest turns only the head");
+    }
+
     private static void helmCellFree() {
         org.joml.Vector3d helm = new org.joml.Vector3d(0.5, 72.05, -9.5);
         check(AirshipCrew.helmCellFree(List.of(), helm), "empty deck");
@@ -2620,6 +2646,10 @@ public class TransitTests {
         eq(true, open.get("orbishorizon camping pack"));
         eq(true, open.get("orbishorizon map share"));
         eq(true, open.get("orbishorizon map sharestation"));
+        eq(true, open.get("orbishorizon map sharesettlement"));
+        eq(true, open.get("orbishorizon map followstation"));
+        eq(true, open.get("orbishorizon map followsettlement"));
+        eq(true, open.get("orbishorizon map unfollow"));
         eq(false, open.get("orbishorizon camping back"));
         eq(false, open.get("orbishorizon village unlock"));
         eq(false, open.get("orbishorizon village owner set"));
@@ -3647,7 +3677,6 @@ public class TransitTests {
         eq(CampTiers.Tier.TENT, PackBackView.shownTier(List.of("Camping_Pack_Bedroll", "Camping_Pack_Tent")));
         eq(CampTiers.Tier.TENT_BIG, PackBackView.shownTier(List.of("Camping_Pack_Tent_Big", "Camping_Pack_Bedroll")));
         eq(null, PackBackView.shownTier(List.of("Camping_Tent_Crate")));
-        eq("Items/Camping/Camping_Pack_Tent_Big_Texture.png", PackBackView.textureOf(CampTiers.Tier.TENT_BIG));
     }
 
     static void markerSharingSetting() throws Exception {
@@ -8273,7 +8302,12 @@ public class TransitTests {
     private static void iceBreakable() {
         check(IceBreaker.isBreakableIce("Rock_Ice"), "sea ice breaks");
         check(IceBreaker.isBreakableIce("Rock_Ice_Permafrost"), "permafrost ice breaks");
+        check(IceBreaker.isBreakableIce("Thin_ice"), "thin ice breaks");
+        check(IceBreaker.isBreakableIce("Thin_Ice"), "thin ice breaks whatever its case");
+        check(IceBreaker.isBreakableIce("SomeMod:Thin_Ice"), "thin ice with a mod prefix breaks");
+        check(IceBreaker.isBreakableIce("Snowmod_Thin_Ice_Layer"), "thin ice inside a longer id breaks");
         check(!IceBreaker.isBreakableIce("Rock_Ice_Icicles"), "icicles do not");
+        check(!IceBreaker.isBreakableIce("Ice_Thinner"), "a near match does not");
         check(!IceBreaker.isBreakableIce("Soil_Snow"), "snow does not");
         check(!IceBreaker.isBreakableIce("Rock_Stone"), "stone does not");
         check(!IceBreaker.isBreakableIce(null), "no block does not");

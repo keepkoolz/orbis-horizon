@@ -82,6 +82,18 @@ final class TransitFare {
         return counts;
     }
 
+    /** Count of one item in the hotbar, storage and backpack of a player. World thread. */
+    static int countOf(Store<EntityStore> store, Ref<EntityStore> ref, String itemId) {
+        ItemContainer inv = InventoryComponent.getCombined(store, ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
+        int count = 0;
+        for (short i = 0; i < inv.getCapacity(); i++) {
+            ItemStack s = inv.getItemStack(i);
+            if (s == null || s.isEmpty()) continue;
+            if (itemId.equals(s.getItemId())) count += s.getQuantity();
+        }
+        return count;
+    }
+
     /**
      * Takes every payment from the player's inventory at once, or nothing when one of them cannot be taken. Payments of quantity 0
      * are skipped. World thread.
@@ -269,12 +281,12 @@ final class TransitFare {
         }
     }
 
-    /** Gives the item, drops what does not fit, tells the player. World thread of the player. */
-    private static void giveBack(PlayerRef player, Payment p, String keyOk, String keyDropped, Message destination) {
-        Ref<EntityStore> ref = player.getReference();
-        if (ref == null || !ref.isValid()) throw new IllegalStateException("invalid player");
-        Store<EntityStore> store = ref.getStore();
-        ItemStack stack = new ItemStack(p.itemId(), p.quantity());
+    /**
+     * Gives an item to a player, drops what does not fit at their feet. True when all of it went into the inventory, false when part of it
+     * was dropped. Throws only when nothing was given and the drop failed, so the caller can note it for later. World thread of the player.
+     */
+    static boolean giveOrDrop(Ref<EntityStore> ref, Store<EntityStore> store, String itemId, int quantity) {
+        ItemStack stack = new ItemStack(itemId, quantity);
         ItemStack rest = stack;
         boolean gave = false;
         try {
@@ -284,7 +296,6 @@ final class TransitFare {
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Ticket: item not returned, dropped on the ground");
         }
-        Message msg;
         if (rest != null && !rest.isEmpty()) {
             try {
                 Vector3d at = store.getComponent(ref, TransformComponent.getComponentType()).getPosition();
@@ -296,10 +307,17 @@ final class TransitFare {
                 LOGGER.at(Level.WARNING).withCause(e).log("Ticket: rest of the refund not dropped on the ground");
                 Telemetry.error("transit", e, null, null);
             }
-            msg = Texts.t(keyDropped);
-        } else {
-            msg = Texts.t(keyOk);
+            return false;
         }
+        return true;
+    }
+
+    /** Gives the item, drops what does not fit, tells the player. World thread of the player. */
+    private static void giveBack(PlayerRef player, Payment p, String keyOk, String keyDropped, Message destination) {
+        Ref<EntityStore> ref = player.getReference();
+        if (ref == null || !ref.isValid()) throw new IllegalStateException("invalid player");
+        Store<EntityStore> store = ref.getStore();
+        Message msg = Texts.t(giveOrDrop(ref, store, p.itemId(), p.quantity()) ? keyOk : keyDropped);
         // The item is already given: a failure here must not send the refund to the file a second time.
         try {
             player.sendMessage(destination != null ? msg.param("name", destination) : msg);

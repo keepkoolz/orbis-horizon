@@ -35,13 +35,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.logging.Level;
 
 /**
- * Trade window of a village merchant (the barkeeper of a tavern, the shopkeeper of a bakery, the trapper of a cabin, the witch of a witch house, the farmer of a farm). It reuses the game's barter window
+ * Trade window of a village merchant (the barkeeper of a tavern, the shopkeeper of a bakery, the trapper of a cabin, the witch of a witch house, the farmer of a farm, the peddler of a tavern). It reuses the game's barter window
  * ({@code Pages/BarterPage.ui}, and its own copy of {@code Pages/BarterTradeRow.ui} with a second price slot) with the same selectors, colours and texts as the game's
  * {@code BarterPage}, but the stock belongs to the merchant's building ({@link VillageShopStore}) instead of to the shop asset.
- * A click is checked again on every purchase: stock first, then payment, then the goods.
+ * A click is checked again on every purchase: stock first, then payment, then the goods. A merchant who buys back an item they sell puts it back on the shelf.
  */
 final class VillageShopPage extends InteractiveCustomUIPage<VillageShopPage.Data> {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
@@ -60,15 +61,18 @@ final class VillageShopPage extends InteractiveCustomUIPage<VillageShopPage.Data
     private final World world;
     private final String placeId;
     private final String shopId;
+    /** The merchant NPC the window belongs to; it stays in place while the window is open. */
+    private final UUID npc;
 
-    VillageShopPage(PlayerRef player, World world, String placeId, String shopId) {
+    VillageShopPage(PlayerRef player, World world, String placeId, String shopId, UUID npc) {
         super(player, CustomPageLifetime.CanDismiss, Data.CODEC);
         this.world = world;
         this.placeId = placeId;
         this.shopId = shopId;
+        this.npc = npc;
     }
 
-    /** The id of the shop asset of a merchant kind ("tavern", "bakery", "trapper", "farmer", "farmer_warm", "farmer_cold" or "witch"), or null. Pure. */
+    /** The id of the shop asset of a merchant kind ("tavern", "bakery", "trapper", "farmer", "farmer_warm", "farmer_cold", "witch" or "peddler"), or null. Pure. */
     static String assetId(String shop) {
         if ("tavern".equals(shop)) {
             return "Orbis_Village_Tavern";
@@ -91,6 +95,9 @@ final class VillageShopPage extends InteractiveCustomUIPage<VillageShopPage.Data
         if ("witch".equals(shop)) {
             return "Orbis_Village_Witch";
         }
+        if ("peddler".equals(shop)) {
+            return "Orbis_Village_Peddler";
+        }
         return null;
     }
 
@@ -99,8 +106,11 @@ final class VillageShopPage extends InteractiveCustomUIPage<VillageShopPage.Data
         return "farmer_warm".equals(shop) || "farmer_cold".equals(shop) ? "farmer" : shop;
     }
 
-    /** Opens the window of a merchant for a player, or tells him the shop is closed when its asset is missing. On the world thread. */
-    static void open(World world, Store<EntityStore> store, Ref<EntityStore> player, PlayerRef ref, String placeId, String shop) {
+    /**
+     * Opens the window of a merchant for a player, or tells him the shop is closed when its asset is missing. The merchant ({@code npc})
+     * then stays in place, facing the player, until the window closes ({@link VillageResidents#holdForShop}). On the world thread.
+     */
+    static void open(World world, Store<EntityStore> store, Ref<EntityStore> player, PlayerRef ref, String placeId, String shop, UUID npc) {
         try {
             String id = assetId(shop);
             if (id == null || asset(shop) == null) {
@@ -111,10 +121,23 @@ final class VillageShopPage extends InteractiveCustomUIPage<VillageShopPage.Data
             if (p == null) {
                 return;
             }
-            p.getPageManager().openCustomPage(player, store, new VillageShopPage(ref, world, placeId, shop));
+            p.getPageManager().openCustomPage(player, store, new VillageShopPage(ref, world, placeId, shop, npc));
+            VillageResidents.holdForShop(world, npc, ref.getUuid());
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Shop window not opened");
             Telemetry.error("residents", e, shop, "shop.open");
+        }
+    }
+
+    /** The window closed: the merchant goes back to its round, unless another player has taken it over. */
+    @Override
+    public void onDismiss(Ref<EntityStore> ref, Store<EntityStore> store) {
+        try {
+            UUID player = playerRef.getUuid();
+            world.execute(() -> VillageResidents.releaseShop(world, npc, player));
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Shop window closing not handled");
+            Telemetry.error("residents", e, shopId, "shop.dismiss");
         }
     }
 
@@ -277,7 +300,7 @@ final class VillageShopPage extends InteractiveCustomUIPage<VillageShopPage.Data
         return true;
     }
 
-    private static String safeItemId(String id) {
+    static String safeItemId(String id) {
         return ItemModule.exists(id) ? id : "Unknown";
     }
 
@@ -376,6 +399,16 @@ final class VillageShopPage extends InteractiveCustomUIPage<VillageShopPage.Data
             return;
         }
         // The payment is taken: whatever happens next, the player gets the goods and is never told that nothing was taken.
+        try {
+            int target = VillageShopLogic.restockTarget(trades, index);
+            int units = VillageShopLogic.restockUnits(trades, index, n);
+            if (target >= 0 && units > 0) {
+                VillageShopStore.giveBack(worldName, placeId, asset, target, units, now);
+            }
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Bought-back items not put back on the shelf");
+            Telemetry.error("residents", e, shopId, "shop.restock");
+        }
         ItemStack goods = new ItemStack(trade.getOutput().getItemId(), trade.getOutput().getQuantity() * n);
         try {
             give(ref, store, inventory, goods);

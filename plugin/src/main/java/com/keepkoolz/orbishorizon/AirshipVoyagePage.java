@@ -125,6 +125,18 @@ final class AirshipVoyagePage extends InteractiveCustomUIPage<AirshipVoyagePage.
     public void onDismiss(Ref<EntityStore> ref, Store<EntityStore> store) {
         if (recall != null) {
             closedWithoutChoice();
+            return;
+        }
+        if (desk) {
+            return;
+        }
+        try {
+            UUID captain = playerRef.getUuid();
+            store.getExternalData().getWorld().execute(() -> AirshipCrew.releaseWindow(npc, captain));
+        } catch (RuntimeException e) {
+            com.hypixel.hytale.logger.HytaleLogger.forEnclosingClass().at(java.util.logging.Level.WARNING).withCause(e)
+                    .log("Pilot: window closing not handled");
+            Telemetry.error("airship.crew", e, null, "crew.dismiss");
         }
     }
 
@@ -243,7 +255,8 @@ final class AirshipVoyagePage extends InteractiveCustomUIPage<AirshipVoyagePage.
                 // Section title styled like the headers of the station master's window, with a gap above all but the first.
                 cmd.append("#List", "Pages/Airship_Voyage_Header.ui");
                 cmd.set("#List[" + row + "] #Text.Text", m(d.kind() == VoyagePlanner.Kind.MARKER ? "voyage.markers"
-                        : d.kind() == VoyagePlanner.Kind.STOP ? "voyage.stops" : "voyage.stations"));
+                        : d.kind() == VoyagePlanner.Kind.STOP ? "voyage.stops"
+                        : d.kind() == VoyagePlanner.Kind.SETTLEMENT ? "voyage.settlements" : "voyage.stations"));
                 cmd.set("#List[" + row + "] #Gap.Visible", row > 0);
                 row++;
             }

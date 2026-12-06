@@ -18,7 +18,8 @@ import java.util.logging.Level;
 
 /**
  * Interaction "Orbis_House_Sale": using the for sale sign (Orbis_Village_Sign_For_Sale block). Opens the purchase page when the sign is
- * the one declared by a building of a generated settlement that can be bought. A sign placed anywhere else does nothing.
+ * the one declared by a building of a generated settlement that can be bought, or of a house its owner put up for sale (the owner
+ * gets the page that takes it off the market). A sign placed anywhere else does nothing.
  */
 public class HouseSaleInteraction extends SimpleInstantInteraction {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
@@ -58,6 +59,13 @@ public class HouseSaleInteraction extends SimpleInstantInteraction {
                         return;
                     }
                     VillageLocks.Building b = VillageLocks.saleAt(world.getName(), x, y, z);
+                    if (b != null && b.listed) {
+                        // a house its owner put up for sale: the owner may take it off the market, anyone else may buy it
+                        if (HouseResale.offer(b.owner, true, player.getUuid()) == HouseResale.Offer.WITHDRAW) {
+                            p.getPageManager().openCustomPage(ref, store, new HouseResalePage(player, world, b, true));
+                            return;
+                        }
+                    }
                     switch (HouseSale.state(b, TransitSettings.generatedVillagesEditable())) {
                         case NOT_FOR_SALE -> {
                         }

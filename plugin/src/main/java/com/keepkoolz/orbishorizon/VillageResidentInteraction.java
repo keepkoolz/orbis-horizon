@@ -51,6 +51,7 @@ public class VillageResidentInteraction extends SimpleInstantInteraction {
     private static final String TRAPPER_ROLE = "Village_Trapper";
     private static final String FARMER_ROLE = "Village_Farmer";
     private static final String WITCH_ROLE = "Village_Witch";
+    private static final String PEDDLER_ROLE = "Village_Peddler";
 
     public VillageResidentInteraction() {
     }
@@ -80,6 +81,22 @@ public class VillageResidentInteraction extends SimpleInstantInteraction {
         }
     }
 
+    /** The barkeeper welcomes a traveller by the name of the place, once per traveller and place. Never throws. */
+    private static void greetTraveller(World world, PlayerRef ref, ResidentSpec spec) {
+        try {
+            String id = VillageResidents.settlementIdOf(world.getName(), spec);
+            VillageLocks.Settlement settlement = id == null ? null : VillageLocks.byId(world.getName(), id);
+            String name = settlement == null ? null : settlement.name;
+            if (name != null && KnownSettlements.get().greet(world.getName(), ref.getUuid(), id)) {
+                KnownSettlements.get().save();
+                ref.sendMessage(Texts.t("village.resident.barkeeper.welcome").param("name", name));
+            }
+        } catch (RuntimeException e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Barkeeper greeting failed");
+            Telemetry.error("settlement.greet", e, null, null);
+        }
+    }
+
     /** A player talks to a resident. On the world thread. */
     private static void talk(World world, Ref<EntityStore> player, Ref<EntityStore> target) {
         if (!player.isValid() || target == null || !target.isValid()) {
@@ -96,9 +113,13 @@ public class VillageResidentInteraction extends SimpleInstantInteraction {
             return;
         }
         if (spec.shop() != null && (BARKEEPER_ROLE.equals(spec.role()) || SHOPKEEPER_ROLE.equals(spec.role())
-                || TRAPPER_ROLE.equals(spec.role()) || FARMER_ROLE.equals(spec.role()) || WITCH_ROLE.equals(spec.role()))) {
+                || TRAPPER_ROLE.equals(spec.role()) || FARMER_ROLE.equals(spec.role()) || WITCH_ROLE.equals(spec.role())
+                || PEDDLER_ROLE.equals(spec.role()))) {
             VillageResidents.lookAt(world, store, target, player, spec);
-            VillageShopPage.open(world, store, player, ref, spec.placeId(), spec.shop());
+            if (BARKEEPER_ROLE.equals(spec.role()) && "tavern".equals(spec.shop())) {
+                greetTraveller(world, ref, spec);
+            }
+            VillageShopPage.open(world, store, player, ref, spec.placeId(), spec.shop(), id.getUuid());
             return;
         }
         if (spec.kind() == ResidentSpec.Kind.PILOT) {
@@ -109,6 +130,9 @@ public class VillageResidentInteraction extends SimpleInstantInteraction {
             return; // the client of the day of a tavern: the rumour conversation answered
         }
         VillageResidents.lookAt(world, store, target, player, spec);
+        if (VillageResidents.holdsOnTalk(spec)) {
+            VillageResidents.holdForTalk(world, id.getUuid(), ref.getUuid());
+        }
         if (spec.kind() == ResidentSpec.Kind.OWNER) {
             talkToOwner(world, store, player, ref, spec);
             return;
@@ -138,8 +162,8 @@ public class VillageResidentInteraction extends SimpleInstantInteraction {
     }
 
     /**
-     * A villager owner: the buyback window opens when its house can be bought back, he says it is already open when it is free, and
-     * otherwise (house bought, owner set by an administrator) makes small talk. On the world thread.
+     * A villager owner: his page opens with the order of the day and, when his house can be bought back, the buyback button. When the
+     * page does not open he makes small talk. On the world thread.
      */
     private static void talkToOwner(World world, Store<EntityStore> store, Ref<EntityStore> player, PlayerRef ref, ResidentSpec spec) {
         if (ResidentsRegistry.departed(world.getName(), spec.placeId())) {
@@ -150,18 +174,8 @@ public class VillageResidentInteraction extends SimpleInstantInteraction {
             ResidentSpec.Point sign = spec.points().get(1);
             b = VillageLocks.saleAt(world.getName(), sign.x(), sign.y(), sign.z());
         }
-        switch (HouseSale.buybackState(b, TransitSettings.generatedVillagesEditable())) {
-            case OPEN -> {
-                Player p = store.getComponent(player, Player.getComponentType());
-                String name = VillageResidents.ownerFirstName(spec);
-                if (p == null || name == null) {
-                    return;
-                }
-                p.getPageManager().openCustomPage(player, store,
-                        new HouseSalePage(ref, world, b, new HouseSalePage.Buyback(spec.placeId(), name)));
-            }
-            case FREE -> ref.sendMessage(Texts.t("village.owner.free"));
-            default -> ref.sendMessage(Texts.t("village.resident.owner.line" + ownerLineIndex(RANDOM)));
+        if (!VillageOwnerPage.open(world, store, player, ref, spec, b)) {
+            ref.sendMessage(Texts.t("village.resident.owner.line" + ownerLineIndex(RANDOM)));
         }
     }
 

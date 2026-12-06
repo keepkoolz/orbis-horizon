@@ -130,6 +130,16 @@ final class GeneratedVillages {
          */
         final java.util.BitSet ownerSigns = new java.util.BitSet();
         /**
+         * Indexes in {@link #buildings} of the buildings whose lodging pass is done (their locked doors found closed or closed once).
+         * A handled building is never touched again. Guarded by the registry monitor.
+         */
+        final java.util.BitSet lodging = new java.util.BitSet();
+        /**
+         * Indexes in {@link #buildings} of the buildings whose locked doors the lodging pass has found closed or closed once. A door a
+         * tenant leaves open afterwards stays open, even while a sign of the building still waits. Guarded by the registry monitor.
+         */
+        final java.util.BitSet lodgingDoors = new java.util.BitSet();
+        /**
          * Houses the previous format recorded as handled, read at load and never written: a house for sale among them keeps whatever its
          * cell holds (a purchase leaves it empty), the others are processed again. Guarded by the registry monitor.
          */
@@ -252,6 +262,16 @@ final class GeneratedVillages {
                 if (d.containsKey("ownerSigns") && d.get("ownerSigns").isArray()) {
                     for (var hv : d.getArray("ownerSigns")) {
                         if (hv.isInt32() && hv.asInt32().getValue() >= 0) e.ownerSigns.set(hv.asInt32().getValue());
+                    }
+                }
+                if (d.containsKey("lodging") && d.get("lodging").isArray()) {
+                    for (var hv : d.getArray("lodging")) {
+                        if (hv.isInt32() && hv.asInt32().getValue() >= 0) e.lodging.set(hv.asInt32().getValue());
+                    }
+                }
+                if (d.containsKey("lodgingDoors") && d.get("lodgingDoors").isArray()) {
+                    for (var hv : d.getArray("lodgingDoors")) {
+                        if (hv.isInt32() && hv.asInt32().getValue() >= 0) e.lodgingDoors.set(hv.asInt32().getValue());
                     }
                 }
                 boolean legacyAll = d.containsKey("saleSigns") && d.get("saleSigns").isBoolean() && d.getBoolean("saleSigns").getValue();
@@ -683,6 +703,30 @@ final class GeneratedVillages {
         return (java.util.BitSet) e.ownerSigns.clone();
     }
 
+    /** Marks the buildings of these indexes as handled by the lodging pass and saves. */
+    synchronized void markLodging(Entry e, java.util.Collection<Integer> indexes) {
+        if (indexes.isEmpty()) return;
+        for (int i : indexes) e.lodging.set(i);
+        save();
+    }
+
+    /** Marks the buildings of these indexes as having their doors handled by the lodging pass and saves. */
+    synchronized void markLodgingDoors(Entry e, java.util.Collection<Integer> indexes) {
+        if (indexes.isEmpty()) return;
+        for (int i : indexes) e.lodgingDoors.set(i);
+        save();
+    }
+
+    /** A copy of the building indexes whose doors the lodging pass has handled. */
+    synchronized java.util.BitSet lodgingDoors(Entry e) {
+        return (java.util.BitSet) e.lodgingDoors.clone();
+    }
+
+    /** A copy of the building indexes the lodging pass has handled. */
+    synchronized java.util.BitSet lodging(Entry e) {
+        return (java.util.BitSet) e.lodging.clone();
+    }
+
     synchronized void addBuilt(Entry e, Built b) {
         e.buildings.add(b);
         save();
@@ -701,6 +745,8 @@ final class GeneratedVillages {
         e.station = null;
         e.biome = null;
         e.ownerSigns.clear();
+        e.lodging.clear();
+        e.lodgingDoors.clear();
         e.legacyHandled.clear();
         e.kind = drawnKind(e);
         save();
@@ -740,6 +786,16 @@ final class GeneratedVillages {
                     BsonArray handled = new BsonArray();
                     for (int i = e.ownerSigns.nextSetBit(0); i >= 0; i = e.ownerSigns.nextSetBit(i + 1)) handled.add(new BsonInt32(i));
                     d.put("ownerSigns", handled);
+                }
+                if (!e.lodging.isEmpty()) {
+                    BsonArray handled = new BsonArray();
+                    for (int i = e.lodging.nextSetBit(0); i >= 0; i = e.lodging.nextSetBit(i + 1)) handled.add(new BsonInt32(i));
+                    d.put("lodging", handled);
+                }
+                if (!e.lodgingDoors.isEmpty()) {
+                    BsonArray handled = new BsonArray();
+                    for (int i = e.lodgingDoors.nextSetBit(0); i >= 0; i = e.lodgingDoors.nextSetBit(i + 1)) handled.add(new BsonInt32(i));
+                    d.put("lodgingDoors", handled);
                 }
                 BsonArray dropped = new BsonArray();
                 for (String k : e.dropped) dropped.add(new BsonString(k));

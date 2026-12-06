@@ -1,5 +1,65 @@
 # Changelog
 
+## v2.5.0
+
+Villages carry their names, and their people learn to trust you. With Orbis Horizon Worldgen, the optional add-on, each village and hamlet greets you by name and shows it on your map, houses lock their doors, inn rooms can be rented, a peddler visits the taverns and shops buy back what they sell. Orbis Horizon itself brings a clearer compass and vehicles that take off from under the snow.
+
+### Village and hamlet names (Orbis Horizon Worldgen)
+
+- The first time you step into a village or a hamlet, its name rises across the screen. From then on it is written on your world map, and you can pick its icon to share it, so every traveller of the world learns it too.
+- Your pilot offers the villages and hamlets your vehicle has already flown over. The airship stops above the square and the large balloon sets down just outside.
+- The first time you talk to the barkeeper of a tavern, you are welcomed by the name of the place.
+- Rumours of villages, hamlets and portal temples tell of places at least 576 blocks away.
+
+### Locked doors and rented rooms (Orbis Horizon Worldgen)
+
+- The doors of the houses in a village or a hamlet are locked. The door of a house for sale stays shut until someone buys it. A bought house belongs to its buyer alone: the door opens for them, and only they can change the house or knock it down. A locked door always opens from the inside, so nobody stays shut in a house or a room.
+- Each villager asks for one thing a day, from logs and ore to meat, fibre and fruit, depending on the land. Talk to the villager to see the request and hand it over. Bring what is asked on three different days and the villager trusts you for good: their door opens for you. A villager who trusts you also agrees to sell you their house.
+- The rooms of an inn can be rented for 50 life essences, with a blank sign above each door. You may rent one room per inn. The rental is for good and can be given back, without refund. The door opens for the tenant alone, the guest leaves the room, and other players read the tenant's name on the sign. The room is yours to sleep and store things in, and you can bring your own furniture, though what belongs to the inn stays as it is.
+- A house you bought can be sold again from its owner sign, for the price of an empty house. While it is for sale the door stays locked for everyone, you included, and the house goes to the buyer as it stands. Take it off the market at the for sale sign whenever you like. The seller receives the price at once, or at their next visit.
+- Houses and rooms in worlds you already explored follow the same rules: doors left open close the first time the area loads, and a house you bought keeps its buyer when the buyer's owner sign is up at the first world start with this version.
+
+### Shops that buy back (Orbis Horizon Worldgen)
+
+- The farmer sells the common and the eternal seeds of every crop, and buys back the seeds sold at the farm for life essences. A seed bought back goes back on the shelf.
+- The trapper buys back raw hides, light, medium and heavy, and they go back on the shelf too.
+- A shopkeeper stops and turns to face you for as long as the shop window is open.
+
+### The peddler (Orbis Horizon Worldgen)
+
+- One day in three, a peddler in a merchant's outfit sits at a table of some taverns and inns. Talk to them to see paintings and hunting and fishing trophies for life essences. What they carry is different at each visit.
+
+### Tavern furniture (Orbis Horizon Worldgen)
+
+- The tavern armchairs and settles, in red, green and brown, the low table and the pedestal table can be crafted at the game's furniture bench, in its Misc tab. You can sit on the armchairs and settles.
+
+### People who look at you (Orbis Horizon Worldgen)
+
+- The tavern waiter stops and looks at you while you stand near.
+- Your crew pilot faces you while their window is open, and for a moment when they answer that they cannot talk now.
+
+### Lootr chests (Orbis Horizon Worldgen)
+
+- When the Lootr mod is installed, the loot chests of the buildings raised by the add-on are Lootr chests, with loot for each player. Chests already in the world stay as they are.
+
+### A clearer compass
+
+- Stations, villages and hamlets you know stay on your world map wherever they are. They appear on your compass once you are within 512 blocks of them, and leave it when you arrive: inside a village or a hamlet, or within 40 blocks of a station. Rumours, your vehicles and your tents stay on the compass at any distance.
+- On your world map, the menu of a station, village or hamlet you know offers Follow on compass. The place then stays on your compass at any distance until you arrive there or choose Stop following.
+
+### Camp packs
+
+- The three camp packs share the leather colour of the backpack, in your hand, on your back and set on the ground. The picture on each icon tells them apart.
+
+### Snow and ice
+
+- Balloons, airships and boats take off from under the snow that weather mods lay on them. Whatever rests on a vehicle and touches nothing else leaves with it at take-off, and packing a tent or a camp clears its roof the same way. A roof, a cliff or a building touching your vehicle stays where it is.
+- Steamboats break the thin ice that snow mods add, as they break the game's own ice.
+
+### Before you update
+
+- Replace both files, Orbis Horizon and Orbis Horizon Worldgen, with those of this version. Each one only works with the other of the same version.
+
 ## v2.4.0
 
 The world fills with people. Orbis Horizon Worldgen, the optional add-on you download from the same page as the mod, raises villages, hamlets, trapper cabins and witch houses as you explore, with residents to meet, shops to browse and rumours to chase. Orbis Horizon itself gains a station map, routes to follow, and skiffs for hire.

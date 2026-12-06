@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.worldmap.WorldMapManager;
 import com.hypixel.hytale.server.core.universe.world.worldmap.markers.MapMarkerBuilder;
 import com.hypixel.hytale.server.core.universe.world.worldmap.markers.MarkersCollector;
+import com.keepkoolz.orbishorizon.api.GeneratedSettlement;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
@@ -18,7 +19,9 @@ import java.util.logging.Level;
  * the world) is shown at any distance, a not yet shared one with a menu entry to share it. A station he does not know is shown
  * with its name and no menu only while it is within the map view distance around him (the game filters it, like the block
  * markers of the temple portals). Registered on each world like the game's warps
- * (TeleportPlugin, AddWorldEvent then WorldMapManager.addMarkerProvider).
+ * (TeleportPlugin, AddWorldEvent then WorldMapManager.addMarkerProvider). While the map is closed, a station more
+ * than {@link CompassRange#RANGE} blocks away, or that the player is at, is not sent ({@link CompassRange#send}),
+ * unless the player follows it ({@link CompassFollow}).
  */
 final class StationMarkerProvider implements WorldMapManager.MarkerProvider {
     static final StationMarkerProvider INSTANCE = new StationMarkerProvider();
@@ -65,22 +68,47 @@ final class StationMarkerProvider implements WorldMapManager.MarkerProvider {
     }
 
     private static void fill(World world, Player player, MarkersCollector collector) {
+        boolean mapOpen = MapVisibility.isOpen(player.getUuid());
+        Vector3d viewer = CompassRange.viewer(player);
         KnownStations known = KnownStations.get();
         for (TransitNetwork.Station s : TransitNetwork.get().stations(world.getName())) {
             if (!s.inNetwork()) {
                 continue;
             }
+            Vector3d p = markerPoint(s);
+            String id = CompassFollow.stationId(s.origin.x, s.origin.y, s.origin.z);
+            boolean followed = CompassFollow.isFollowed(player.getUuid(), world.getName(), id);
+            boolean here = false;
+            if (viewer != null && (!mapOpen || followed)) {
+                VillageLocks.Settlement owner = VillageLocks.ownerOfStation(world.getName(), s.origin.x, s.origin.y, s.origin.z);
+                here = atStation(viewer.x, viewer.z, p, owner == null ? null : owner.place);
+            }
+            if (followed && here) {
+                // Arrival ends the following, in silence.
+                CompassFollow.clearIfFollowed(player.getUuid(), world.getName(), id);
+                CompassFollow.refreshLater(player.getUuid(), id);
+                followed = false;
+            }
+            if (!CompassRange.send(mapOpen, viewer, p.x, p.z, here, followed)) {
+                continue;
+            }
+            if (CompassFollow.takeRefresh(player.getUuid(), id)) {
+                // The tracker compares no menus: forget the marker so it goes out again in full.
+                player.getWorldMapTracker().getSentMarkers().remove(id);
+            }
             SkyLog.Reached key = new SkyLog.Reached(s.origin.x, s.origin.y, s.origin.z);
             boolean isKnown = known.known(world.getName(), player.getUuid(), key);
             Display mode = display(isKnown, isKnown && known.isShared(world.getName(), key), TransitSettings.markerSharing());
-            Vector3d p = markerPoint(s);
-            String id = PROVIDER_ID + ":" + s.origin.x + "," + s.origin.y + "," + s.origin.z;
             MapMarkerBuilder marker = new MapMarkerBuilder(id, StationSpec.of(s.kind).mapIcon(), new Transform(p.x, p.y, p.z))
                     .withCustomName(s.name);
             if (mode == Display.KNOWN_SHAREABLE) {
                 // Translation key as name, command without the leading slash (the client adds its own).
                 marker.withContextMenuItem(new ContextMenuItem("server.orbis_horizon.map.menu.shareStation",
                         shareCommand(s.origin.x, s.origin.y, s.origin.z)));
+            }
+            if (mode != Display.NEARBY) {
+                marker.withContextMenuItem(new ContextMenuItem(CompassFollow.menuKey(followed),
+                        CompassFollow.menuCommand(followed, CompassFollow.followStationCommand(s.origin.x, s.origin.y, s.origin.z))));
             }
             if (mode == Display.NEARBY) {
                 collector.add(marker.build());
@@ -93,6 +121,15 @@ final class StationMarkerProvider implements WorldMapManager.MarkerProvider {
     /** Command run by the menu entry that shares the station at this origin (the game registers command names in lower case). */
     static String shareCommand(int x, int y, int z) {
         return "orbishorizon map sharestation " + x + " " + y + " " + z;
+    }
+
+    /**
+     * True when the player at (px, pz) is at the station: within the discovery radius of its marker point, or inside the area
+     * of the village or hamlet that owns it (ownerPlace, null if none).
+     */
+    static boolean atStation(double px, double pz, Vector3d markerPoint, GeneratedSettlement.Place ownerPlace) {
+        return SkyLog.stationInReach(px, pz, markerPoint.x, markerPoint.z, StationDiscovery.DISCOVERY_RADIUS)
+                || (ownerPlace != null && SettlementDiscovery.inArea(px, pz, ownerPlace));
     }
 
     /** World point of the map marker of a station: the centre of its quay cell, one block up. */

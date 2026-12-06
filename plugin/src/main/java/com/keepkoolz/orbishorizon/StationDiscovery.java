@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.EventTitleUtil;
+import com.keepkoolz.orbishorizon.api.GeneratedSettlement;
 import org.joml.Vector3d;
 
 import java.util.ArrayList;
@@ -51,10 +52,20 @@ final class StationDiscovery {
             NEXT_SCAN.put(world.getName(), now + SCAN_INTERVAL_MS);
             RumourWatch.tick(store, world); // never throws
             List<TransitNetwork.Station> stations = TransitNetwork.get().stations(world.getName());
-            if (stations.isEmpty()) {
+            List<VillageLocks.Settlement> places = VillageLocks.places(world.getName());
+            if (stations.isEmpty() && places.isEmpty()) {
                 return;
             }
-            KnownStations known = KnownStations.get();
+            // The settlement that owns each station, looked up once per scan (null for a station of its own)
+            VillageLocks.Settlement[] owners = new VillageLocks.Settlement[stations.size()];
+            if (!places.isEmpty()) {
+                for (int i = 0; i < owners.length; i++) {
+                    TransitNetwork.Station s = stations.get(i);
+                    if (discoverable(s)) {
+                        owners[i] = VillageLocks.ownerOfStation(world.getName(), s.origin.x, s.origin.y, s.origin.z);
+                    }
+                }
+            }
             for (PlayerRef pr : world.getPlayerRefs()) {
                 if (!pr.isValid()) {
                     continue;
@@ -65,12 +76,26 @@ final class StationDiscovery {
                 }
                 double px = t.getPosition().x;
                 double pz = t.getPosition().z;
-                for (TransitNetwork.Station s : stations) {
+                for (VillageLocks.Settlement s : places) {
+                    GeneratedSettlement.Place p = s.place;
+                    if (p != null && SettlementDiscovery.inArea(px, pz, p)) {
+                        SettlementDiscovery.discover(world, pr, s);
+                    }
+                }
+                for (int i = 0; i < owners.length; i++) {
+                    TransitNetwork.Station s = stations.get(i);
                     if (!discoverable(s)) {
                         continue;
                     }
                     Vector3d p = StationMarkerProvider.markerPoint(s);
-                    if (SkyLog.stationInReach(px, pz, p.x, p.z, DISCOVERY_RADIUS) && KnownStations.learn(world.getName(), pr.getUuid(), s)) {
+                    if (!SkyLog.stationInReach(px, pz, p.x, p.z, DISCOVERY_RADIUS)) {
+                        continue;
+                    }
+                    VillageLocks.Settlement owner = owners[i];
+                    if (owner != null && owner.place != null) {
+                        // The station of a village or hamlet: the place is discovered, never the station alone
+                        SettlementDiscovery.discover(world, pr, owner);
+                    } else if (KnownStations.learn(world.getName(), pr.getUuid(), s)) {
                         show(pr, s.name);
                     }
                 }

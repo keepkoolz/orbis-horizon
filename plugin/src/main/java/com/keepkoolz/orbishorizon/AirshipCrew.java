@@ -7,6 +7,7 @@ import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.protocol.AnimationSlot;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.PlayerSkin;
@@ -864,7 +865,9 @@ final class AirshipCrew {
         final CrewRecord.Post target;
         final List<Vector3d> legs = new ArrayList<>();
         Vector3d finalTarget;
-        final long startMs = System.currentTimeMillis();
+        long startMs = System.currentTimeMillis();
+        /** Since when a player's open window holds the walk still, or 0 while it runs. */
+        long pausedSinceMs;
         boolean waiting;
         /** Set by standUp: the leash is applied again on the next step (a component removal may only land after the current tick). */
         boolean leashDirty;
@@ -888,6 +891,176 @@ final class AirshipCrew {
      * the stool block: the game crashes the world when the section of a block-mounted NPC unloads.
      */
     private static final Set<UUID> SEATED = ConcurrentHashMap.newKeySet();
+
+    /** The orders window of a player keeps a pilot in place and facing that player: who, since when, and whether the head was turned. */
+    private static final class Hold {
+        final UUID player;
+        final long sinceMs;
+        /** Distance beyond which the player is let go, minimum duration, and whether a window must stay open (a talk has none). */
+        final double releaseDistance;
+        final long minMs;
+        final boolean window;
+        boolean headTurned;
+        /** The window closed: the next step of the pilot ends the hold. */
+        boolean closed;
+
+        Hold(UUID player, long sinceMs, double releaseDistance, long minMs, boolean window) {
+            this.player = player;
+            this.sinceMs = sinceMs;
+            this.releaseDistance = releaseDistance;
+            this.minMs = minMs;
+            this.window = window;
+        }
+    }
+
+    /** Per pilot (npc uuid) whose orders window is open. Empty most of the time: the walk step looks at it only then. */
+    private static final Map<UUID, Hold> HOLDS = new ConcurrentHashMap<>();
+
+    /**
+     * The orders window of a pilot opened for a player (it replaces a talk hold): the pilot stops where it is and faces the player until the window closes
+     * ({@link #releaseWindow}) or the hold goes stale ({@link ResidentLook#holdStale}: 8 blocks, player not found, 5 minutes). A pilot
+     * at the helm or seated turns only its head, a walking pilot pauses its walk and turns its body. A second player who opens the
+     * window takes the hold over. Never throws.
+     */
+    static void holdForWindow(UUID npc, UUID player) {
+        hold(npc, player, ResidentLook.WINDOW_HOLD_DISTANCE, 0, true);
+    }
+
+    /**
+     * The pilot refused to talk (walking, or the player is not the captain): it stops and faces the player like a resident that was
+     * talked to, for at least {@link ResidentLook#TALK_HOLD_MIN_MS}, then while the player stays within
+     * {@link ResidentLook#TALK_HOLD_DISTANCE} blocks, for at most 5 minutes. A window hold is never replaced by a talk hold, a talk
+     * from another player takes a talk hold over. Never throws.
+     */
+    static void holdForTalk(UUID npc, UUID player) {
+        hold(npc, player, ResidentLook.TALK_HOLD_DISTANCE, ResidentLook.TALK_HOLD_MIN_MS, false);
+    }
+
+    private static void hold(UUID npc, UUID player, double releaseDistance, long minMs, boolean window) {
+        try {
+            if (npc == null || player == null) {
+                return;
+            }
+            Hold old = HOLDS.get(npc);
+            if (!window && !holdMayBeTaken(old != null, old != null && old.window && !old.closed)) {
+                return;
+            }
+            Hold fresh = new Hold(player, System.currentTimeMillis(), releaseDistance, minMs, window);
+            fresh.headTurned = old != null && old.headTurned;
+            HOLDS.put(npc, fresh);
+        } catch (RuntimeException ex) {
+            LOGGER.at(Level.WARNING).withCause(ex).log("Pilot: hold not set");
+            Telemetry.error("airship.crew", ex, null, null);
+        }
+    }
+
+    /** True when a talk may take the hold of a pilot: no hold, or a talk hold. An open window hold is kept. Pure. */
+    static boolean holdMayBeTaken(boolean held, boolean openWindow) {
+        return !held || !openWindow;
+    }
+
+    /** The orders window of {@code player} closed: the hold ends at the next step of the pilot, but only if that player still holds it. Never throws. */
+    static void releaseWindow(UUID npc, UUID player) {
+        try {
+            Hold h = npc == null ? null : HOLDS.get(npc);
+            if (h != null && h.window && h.player.equals(player)) {
+                h.closed = true;
+            }
+        } catch (RuntimeException ex) {
+            LOGGER.at(Level.WARNING).withCause(ex).log("Pilot: window hold not released");
+            Telemetry.error("airship.crew", ex, null, null);
+        }
+    }
+
+    /** Start time of a walk that was held still from {@code pausedSinceMs} to {@code nowMs}: the pause does not count towards the walk timeout. Pure. */
+    static long resumedStart(long startMs, long pausedSinceMs, long nowMs) {
+        return pausedSinceMs <= 0 ? startMs : startMs + Math.max(0, nowMs - pausedSinceMs);
+    }
+
+    /** True when a held pilot turns its whole body (a paused walk), false when it turns only its head (at the helm or seated). Pure. */
+    static boolean holdTurnsBody(boolean walkInProgress) {
+        return walkInProgress;
+    }
+
+    /**
+     * One step of a pilot whose orders window may be open (nothing when no window is open). Releases the hold when the window closed
+     * or it went stale (player more than 8 blocks away, not found or in another world, 5 minutes), otherwise faces the player when the
+     * heading changed by more than 5 degrees: the body for a paused walk (a {@code Teleport} on the same position, only the heading
+     * changes), the head only otherwise. Returns true while the pilot is held. Never throws.
+     */
+    private static boolean holdStep(Store<EntityStore> store, World world, Ref<EntityStore> ref, TransformComponent tr, UUID id,
+                                    boolean walking, long now) {
+        Hold h = HOLDS.get(id);
+        if (h == null) {
+            return false;
+        }
+        try {
+            Vector3d p = new Vector3d(tr.getPosition());
+            TransformComponent pt = null;
+            if (!h.closed) {
+                for (PlayerRef pr : world.getPlayerRefs()) {
+                    if (pr.getUuid().equals(h.player)) {
+                        Ref<EntityStore> r = pr.getReference();
+                        pt = r == null || !r.isValid() ? null : store.getComponent(r, TransformComponent.getComponentType());
+                        break;
+                    }
+                }
+            }
+            double distanceSq = pt == null ? Double.POSITIVE_INFINITY : p.distanceSquared(new Vector3d(pt.getPosition()));
+            if (h.closed || ResidentLook.holdStale(distanceSq, h.releaseDistance, h.minMs, h.sinceMs, now)) {
+                HOLDS.remove(id);
+                if (h.headTurned) {
+                    turnHead(store, ref, tr.getRotation().yaw()); // the head looks along the body again
+                }
+                return false;
+            }
+            float toPlayer = ResidentLook.yawTowards(p.x, p.z, pt.getPosition().x, pt.getPosition().z);
+            if (holdTurnsBody(walking)) {
+                if (ResidentLook.holdTurnNeeded(tr.getRotation().yaw(), toPlayer)) {
+                    store.putComponent(ref, Teleport.getComponentType(), new Teleport(p, yawRotation(toPlayer)).withoutVelocityReset());
+                }
+            } else {
+                HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
+                float wanted = ResidentLook.headYaw(tr.getRotation().yaw(), toPlayer);
+                if (head != null && ResidentLook.holdTurnNeeded(head.getRotation().yaw(), wanted)) {
+                    turnHead(store, ref, wanted);
+                    h.headTurned = true;
+                }
+            }
+            return true;
+        } catch (RuntimeException ex) {
+            HOLDS.remove(id);
+            LOGGER.at(Level.WARNING).withCause(ex).log("Pilot: window hold not examined");
+            Telemetry.error("airship.crew", ex, null, null);
+            return false;
+        }
+    }
+
+    private static void turnHead(Store<EntityStore> store, Ref<EntityStore> ref, float yaw) {
+        HeadRotation head = store.getComponent(ref, HeadRotation.getComponentType());
+        if (head != null) {
+            Rotation3f r = new Rotation3f(head.getRotation());
+            r.setYaw(yaw);
+            head.setRotation(r);
+        }
+    }
+
+    /** Holds a walk still while a window is open: the leash goes on the pilot's own position, the walk clock is kept to be shifted on resume. */
+    private static void pauseWalk(Store<EntityStore> store, Ref<EntityStore> ref, Walk walk, Vector3d p, long now) {
+        if (walk.pausedSinceMs == 0) {
+            walk.pausedSinceMs = now;
+            setLeash(store, ref, p);
+        }
+    }
+
+    /** The window is gone: the same walk goes on toward the same post, with its timeout and its stuck diagnostic started afresh. */
+    private static void resumeWalk(Walk walk, long now) {
+        walk.startMs = resumedStart(walk.startMs, walk.pausedSinceMs, now);
+        walk.pausedSinceMs = 0;
+        walk.windowStartPos = null;
+        walk.stuckWarned = false;
+        walk.leashDirty = true; // the leash goes back on the next leg at the next step
+    }
 
     /** True if no player stands within 0.8 block (horizontal) and 1.5 block (vertical) of the helm point. Pure. */
     static boolean helmCellFree(List<Vector3d> playerFeet, Vector3d helmPoint) {
@@ -1307,11 +1480,17 @@ final class AirshipCrew {
                 Telemetry.error("airship.crew", ex, null, null);
             }
         }
+        if (!HOLDS.isEmpty()) {
+            HOLDS.values().removeIf(h -> now - h.sinceMs >= ResidentLook.HOLD_MAX_MS); // the ship of a forgotten hold is no longer stepped
+        }
     }
 
     private static void pilotStep(Store<EntityStore> store, World world, BalloonRegistry.Entry e, long now) {
         Ref<EntityStore> ref = refOf(world, e);
         if (ref == null) {
+            if (!HOLDS.isEmpty()) {
+                HOLDS.remove(e.crew().uuid()); // the pilot is gone (flight, removal): nothing to hold
+            }
             return;
         }
         TransformComponent tr = store.getComponent(ref, TransformComponent.getComponentType());
@@ -1376,7 +1555,16 @@ final class AirshipCrew {
             }
         }
 
+        // An open orders window holds the pilot: a walk pauses and no walk starts (nothing is looked at when no window is open).
+        boolean held = !HOLDS.isEmpty() && holdStep(store, world, ref, tr, id, walk != null, now);
         if (walk != null) {
+            if (held) {
+                pauseWalk(store, ref, walk, p, now);
+                return;
+            }
+            if (walk.pausedSinceMs != 0) {
+                resumeWalk(walk, now);
+            }
             stepWalk(store, world, e, ref, npc, walk, p, now);
             return;
         }
@@ -1385,7 +1573,7 @@ final class AirshipCrew {
             seat(store, ref, e, id);
             return;
         }
-        if (!seated && p.distance(postPoint) > REST_DRIFT) {
+        if (!seated && !held && p.distance(postPoint) > REST_DRIFT) {
             orderWalk(store, world, e, post);
         }
     }

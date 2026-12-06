@@ -48,7 +48,6 @@ import java.util.logging.Level;
  */
 final class PackBackView {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
-    private static final String TEXTURE_FOLDER = "Items/Camping/";
     private static final long GUARD_MS = 2000L;
     /** Delay before the model is sent again to a player who has just started to see a pack wearer (after the skin packet). */
     private static final long VIEWER_RESEND_MS = 250L;
@@ -90,11 +89,6 @@ final class PackBackView {
             }
         }
         return best;
-    }
-
-    /** The texture of a tier's pack, relative to Common/ (Camping_Pack_Bedroll, Camping_Pack_Tent, Camping_Pack_Tent_Big). */
-    static String textureOf(CampTiers.Tier t) {
-        return TEXTURE_FOLDER + t.packItemId() + "_Texture.png";
     }
 
     /** Whether the True Backpack mod (DefaultQA:TrueBackpack) is loaded: its back attachment would clash, so nothing is drawn. */
@@ -165,7 +159,7 @@ final class PackBackView {
                     return;
                 }
                 Model rebuilt = SkinAttachments.build(store, player, psc.getPlayerSkin(),
-                        new ModelAttachment(SkinAttachments.BACK_MODEL, textureOf(tier), null, null, 1.0));
+                        new ModelAttachment(SkinAttachments.BACK_MODEL, SkinAttachments.BACK_TEXTURE, null, null, 1.0));
                 if (rebuilt == null) {
                     return; // another asset's model, never touched
                 }

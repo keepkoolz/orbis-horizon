@@ -267,6 +267,7 @@ final class GenerationListener {
         try {
             // the signs of the houses of a built settlement wait for the chunks of their cells, whatever the setting
             SaleSigns.onChunk(ev.getWorld(), ev.getChunk().getX(), ev.getChunk().getZ());
+            LodgingPass.onChunk(ev.getWorld(), ev.getChunk().getX(), ev.getChunk().getZ());
             if (!WorldgenSettings.enabled()) {
                 return;
             }
@@ -416,6 +417,7 @@ final class GenerationListener {
             }
             VILLAGE_REQUESTED.remove(v);
             SaleSigns.forget(v);
+            LodgingPass.forget(v);
             if (SettlementLocks.lockable(v)) {
                 WorldgenApi.forgetSettlement(world, SettlementLocks.id(v));
                 WorldgenApi.forgetResidents(liveWorld, SettlementLocks.id(v));
@@ -499,6 +501,7 @@ final class GenerationListener {
     static void onWorldStart(World world) {
         lockBuiltSettlements(world);
         watchSaleSigns(world);
+        watchLodging(world);
         WorldgenApi.setPilotHiringInTaverns(WorldgenSettings.villages());
         SettlementResidents.declareBuilt(world);
         try {
@@ -570,6 +573,19 @@ final class GenerationListener {
         } catch (RuntimeException | LinkageError e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Sale signs of %s not watched", world.getName());
             WorldgenApi.telemetry().error("worldgen", e, null, "village.sale-signs");
+        }
+    }
+
+    /** World start: the built settlements whose locked doors are not handled wait for the chunks of their doors. Never throws. */
+    static void watchLodging(World world) {
+        try {
+            if (!GeneratedStations.get().sameWorld(world.getName(), world.getWorldConfig().getUuid())) {
+                return;
+            }
+            LodgingPass.watch(world, GeneratedVillages.get().entries(world.getName()));
+        } catch (RuntimeException | LinkageError e) {
+            LOGGER.at(Level.WARNING).withCause(e).log("Lodging of %s not watched", world.getName());
+            WorldgenApi.telemetry().error("worldgen", e, null, "village.lodging");
         }
     }
 
