@@ -239,7 +239,7 @@ final class SaleSigns {
             }
             List<GeneratedVillages.Entry> list = List.copyOf(set);
             // the chunk reaches the store a little after this event: the first pass waits for it
-            world.scheduleAfter(() -> pass(world, list, cx, cz, 0), RETRY_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+            WorldgenPlugin.later(world, () -> pass(world, list, cx, cz, 0), RETRY_MS);
         } catch (RuntimeException | LinkageError ex) {
             LOGGER.at(Level.WARNING).withCause(ex).log("Sale signs of chunk (%d, %d) not handled", cx, cz);
             WorldgenApi.telemetry().error("worldgen", ex, null, "village.sale-signs");
@@ -260,7 +260,7 @@ final class SaleSigns {
                 }
             }
             if (retry) {
-                world.scheduleAfter(() -> pass(world, list, cx, cz, attempt + 1), RETRY_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+                WorldgenPlugin.later(world, () -> pass(world, list, cx, cz, attempt + 1), RETRY_MS);
             }
         } catch (RuntimeException | LinkageError ex) {
             LOGGER.at(Level.WARNING).withCause(ex).log("Sale signs of chunk (%d, %d) not placed", cx, cz);

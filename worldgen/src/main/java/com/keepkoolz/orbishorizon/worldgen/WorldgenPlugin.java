@@ -3,19 +3,36 @@ package com.keepkoolz.orbishorizon.worldgen;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.events.ChunkPreLoadProcessEvent;
 import com.keepkoolz.orbishorizon.api.OrbisHorizonApi;
 import com.keepkoolz.orbishorizon.api.Stations;
 
 import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 /** The station generation plugin: its registries, the chunk listening and the registration as an extension of Orbis Horizon. */
 public final class WorldgenPlugin extends JavaPlugin {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
 
+    private static volatile WorldgenPlugin instance;
+
     public WorldgenPlugin(JavaPluginInit init) {
         super(init);
+        instance = this;
+    }
+
+    /**
+     * Runs the task on the world thread after the delay, through the task registry of the plugin (the game stops the
+     * tasks of an unloaded plugin). Throws while the plugin is not started or is shut down.
+     */
+    static void later(World world, Runnable task, long delayMs) {
+        WorldgenPlugin plugin = instance;
+        if (plugin == null) {
+            throw new IllegalStateException("Worldgen plugin not started");
+        }
+        plugin.getTaskRegistry().schedule(task, delayMs, TimeUnit.MILLISECONDS, world);
     }
 
     /** Migrates the files of an earlier location, loads the settings and the registries, reconciles them with the network, declares the counters, starts the listener and registers the extension. */

@@ -9,7 +9,6 @@ import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.vector.Rotation3f;
-import com.hypixel.hytale.protocol.MountController;
 import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.entity.AnimationUtils;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
@@ -233,7 +232,7 @@ final class PassengerSeatView {
             }
             if (mount) { // a null mountOn still fails here for the callers that mount (no free-floating ghost)
                 store.putComponent(ref, MountedComponent.getComponentType(),
-                        new MountedComponent(mountOn, new Vector3f(mountOffset), MountController.Minecart));
+                        Mounts.attach(mountOn, new Vector3f(mountOffset)));
             }
             return ref;
         } catch (RuntimeException e) {

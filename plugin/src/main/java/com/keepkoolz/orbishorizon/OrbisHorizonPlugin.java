@@ -21,8 +21,23 @@ import java.util.logging.Level;
  */
 public class OrbisHorizonPlugin extends JavaPlugin {
 
+    private static volatile OrbisHorizonPlugin instance;
+
     public OrbisHorizonPlugin(JavaPluginInit init) {
         super(init);
+        instance = this;
+    }
+
+    /**
+     * Runs the task after the delay through the task registry of the plugin (the game stops the tasks of an unloaded
+     * plugin). The task runs off the world thread. Throws while the plugin is not started or is shut down.
+     */
+    static void later(Runnable task, long delayMs) {
+        OrbisHorizonPlugin plugin = instance;
+        if (plugin == null) {
+            throw new IllegalStateException("Orbis Horizon plugin not started");
+        }
+        plugin.getTaskRegistry().schedule(task, delayMs, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 
     @Override

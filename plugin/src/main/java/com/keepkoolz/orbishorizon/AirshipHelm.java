@@ -11,7 +11,6 @@ import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.InteractionType;
-import com.hypixel.hytale.protocol.MountController;
 import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
@@ -122,7 +121,7 @@ final class AirshipHelm {
                 return null;
             }
             store.putComponent(h.ref, MountedComponent.getComponentType(),
-                    new MountedComponent(shipRef, new Vector3f(mountOffset), MountController.Minecart));
+                    Mounts.attach(shipRef, new Vector3f(mountOffset)));
             return h;
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Airship helm entity failed");

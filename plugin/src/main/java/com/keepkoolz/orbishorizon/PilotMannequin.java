@@ -48,6 +48,8 @@ final class PilotMannequin {
         long lastAnimMs;
         int anims;
         boolean failed;
+        /** Animation set replayed: the pose set when the cloned model is a pilot variant, else Idle. */
+        String animSet = "Idle";
     }
 
     private static UUID uuid(UUID vehicle) {
@@ -83,6 +85,9 @@ final class PilotMannequin {
             s.pilotUuid = pilotUuid;
             s.createdMs = now;
             s.lastAnimMs = now;
+            if (PilotPose.isVariant(model.getAnimationSetMap())) {
+                s.animSet = PilotPose.POSE_SET;
+            }
             return s;
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Pilot mannequin failed");
@@ -106,7 +111,7 @@ final class PilotMannequin {
     }
 
     /**
-     * Every tick: copies the observer's position, sets the yaw, replays Idle. If the mannequin disappeared the body is shown again (the pilot
+     * Every tick: copies the observer's position, sets the yaw, replays the pose set (Idle without a variant). If the mannequin disappeared the body is shown again (the pilot
      * is never left invisible).
      */
     static void sync(Store<EntityStore> store, State s, Ref<EntityStore> observer, Ref<EntityStore> pilotRef, long now) {
@@ -142,7 +147,7 @@ final class PilotMannequin {
             if (now - (s.anims < 2 ? s.createdMs : s.lastAnimMs) >= due) {
                 s.anims++;
                 s.lastAnimMs = now;
-                AnimationUtils.playAnimation(s.mannequin, AnimationSlot.Movement, "Idle", true, store);
+                AnimationUtils.playAnimation(s.mannequin, AnimationSlot.Movement, s.animSet, true, store);
             }
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Pilot mannequin: update failed");
@@ -195,6 +200,7 @@ final class PilotMannequin {
             return "pilot mannequin " + (enabled ? "none" : "disabled") + " (setting " + (enabled ? "on" : "off") + ")";
         }
         return "pilot mannequin " + (PassengerSeatView.valid(s.mannequin) ? "ok" : "MISSING") + ", body hidden "
-                + (s.body != null && ViewFilter.ruleOf(s.body) != null) + (s.failed ? ", FAILED" : "");
+                + (s.body != null && ViewFilter.ruleOf(s.body) != null) + ", replays " + s.animSet + ", " + PilotPose.describe(s.pilotUuid)
+                + (s.failed ? ", FAILED" : "");
     }
 }

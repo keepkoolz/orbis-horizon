@@ -39,7 +39,7 @@ final class StationPlacement {
         if (kind == Deployables.BOAT_STATION || kind == Deployables.BOAT_STATION_PIER) {
             return new Look(BiomeWood.woodAt(world, origin.x, origin.z), null);
         }
-        if (Deployables.STATION_KIND.equals(kind.id)) {
+        if (Deployables.STATION_KIND.equals(kind.id) || kind == Deployables.STATION_FULL) {
             return new Look(BiomeWood.stationWoodAt(world, origin.x, origin.z), BiomeStone.stoneAt(world, origin.x, origin.z));
         }
         if (kind == Deployables.STATION_PAD) {
@@ -67,7 +67,7 @@ final class StationPlacement {
                 LOGGER.at(Level.WARNING).withCause(e).log("Sea station wood not applied");
                 Telemetry.error("deploy", e, Telemetry.kindId(kind), null);
             }
-        } else if (Deployables.STATION_KIND.equals(kind.id) || kind == Deployables.STATION_PAD) {
+        } else if (Deployables.STATION_KIND.equals(kind.id) || kind == Deployables.STATION_FULL || kind == Deployables.STATION_PAD) {
             applyBalloonLook(world, station, origin, rotation, kind, look.wood(), look.stone());
         }
     }
@@ -305,21 +305,40 @@ final class StationPlacement {
     /** Same test; blocks whose id satisfies treatAsEmpty count as empty (nothing is cleared by the test). */
     static Refusal balloonRoomRefusal(World world, StructureShape station, StructureShape balloon, Vector3i origin, Rotation rotation,
                                       Predicate<String> treatAsEmpty) {
-        // Room test: the station cells above the grass layer and the balloon resting at the dock. The grass layer is the ground
-        // level (the targeted block): it is never tested. Its soil yields to the existing terrain and its stone path replaces it
-        // (keepTerrainAt). Testing the path cells refused every placement on ordinary ground ("not enough space"
-        // with Soil_Grass_Full in the path cells).
+        return balloonRoomRefusal(world, station, balloon, origin, rotation, Deployables.STATION_GRASS_Y, dockOrigin(origin, rotation),
+                treatAsEmpty);
+    }
+
+    /**
+     * Cells the room test reads: the cells of the station except those of the layer skipLayerY (prefab frame), then the cells of the
+     * docked balloon at dock (world coordinates), all turned by the rotation. Pure.
+     */
+    static ArrayList<Vector3i> roomCells(StructureShape station, StructureShape balloon, Vector3i origin, Rotation rotation,
+                                         int skipLayerY, Vector3i dock) {
         ArrayList<Vector3i> cells = new ArrayList<>();
         for (StructureShape.Cell c : station.cells()) {
-            if (c.y() != Deployables.STATION_GRASS_Y) {
+            if (c.y() != skipLayerY) {
                 cells.add(c.rotated(rotation).add(origin));
             }
         }
-        Vector3i dock = dockOrigin(origin, rotation);
         for (StructureShape.Cell c : balloon.cells()) {
             cells.add(c.rotated(rotation).add(dock));
         }
-        // No deployment under water: the station (grass layer included) and the docked balloon.
+        return cells;
+    }
+
+    /**
+     * Room test with the layer to skip and the dock of the balloon given. The skipped layer is the ground level (the targeted
+     * block): it is never tested. For the Landing_zone it is the grass layer, whose soil yields to the existing terrain and whose
+     * stone path replaces it (keepTerrainAt). For the whole station of a player it is the stone foundation, which replaces the
+     * ground. Testing that layer refused every placement on ordinary ground. The other cells of the station and the balloon
+     * resting at the dock (world coordinates of its prefab origin) are tested. A liquid in any cell of the station (the skipped
+     * layer included) or of the balloon refuses.
+     */
+    static Refusal balloonRoomRefusal(World world, StructureShape station, StructureShape balloon, Vector3i origin, Rotation rotation,
+                                      int skipLayerY, Vector3i dock, Predicate<String> treatAsEmpty) {
+        ArrayList<Vector3i> cells = roomCells(station, balloon, origin, rotation, skipLayerY, dock);
+        // No deployment under water: the station (skipped layer included) and the docked balloon.
         Vector3i wet = BalloonManager.underLiquid(world, station, origin, rotation);
         if (wet == null) {
             wet = BalloonManager.underLiquid(world, balloon, dock, rotation);

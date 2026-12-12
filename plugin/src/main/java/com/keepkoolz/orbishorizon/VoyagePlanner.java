@@ -137,7 +137,7 @@ final class VoyagePlanner {
         } catch (Throwable t) {
             LOGGER.atWarning().log("Voyage: cannot read the markers: " + t);
         }
-        try { // markers shared with the whole world (0.7: world resource SharedUserMapMarkers, like the game's SharedMarkersProvider; world thread)
+        try { // markers shared with the whole world (world resource WorldMarkersResource, like the game's SharedMarkersProvider; world thread)
             var shared = world.getChunkStore().getStore().getResource(
                     com.hypixel.hytale.server.core.universe.world.worldmap.markers.worldstore.WorldMarkersResource.getResourceType());
             var markers = shared != null ? shared.getUserMapMarkers() : null;

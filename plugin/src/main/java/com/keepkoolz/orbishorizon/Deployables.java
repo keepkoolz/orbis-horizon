@@ -312,6 +312,35 @@ final class Deployables {
             STATION_PLACE_MIN, STATION_PLACE_MAX,
             "lock.station.break", "lock.station.place");
 
+    /**
+     * Whole balloon station of a player (plan "Station complète"), prefab Balloon_Station.prefab.json: the village station
+     * (Village/Station/Station_001) without its village markers. All positions are in the paste frame of the prefab (anchor
+     * (0, 0, 0), as stored in the file), whole cells, before rotation. Measured on the prefab, which spans x -4..6, y -1..8 and
+     * z -15..-2 (the door side is the z = -2 edge, the building extends towards -z). If the prefab changes, update them.
+     *
+     * Quay: the single Rock_Basalt of the prefab, centre of the 7 x 7 landing plateau on the roof (y = 6, 48 Rock_Stone_Brick around
+     * it), in the same format as the pad prefab. The plateau is replaced by the pad prefab when the station is placed. Master:
+     * the free cell behind the counter, where the village NPC point was, with the foundation under it. The master looks towards the
+     * quay. Foundation: the layer y = -1 (64 Rock_Stone) under the building, it replaces the targeted ground.
+     */
+    static final String FULL_STATION_KIND = "station_full";
+    static final int[] FULL_STATION_QUAY = {1, 6, -11};
+    static final int[] FULL_STATION_MASTER_POS = {-1, 0, -13};
+    /** Point the master looks towards (only x and z count): the quay anchor. */
+    static final float[] FULL_STATION_MASTER_LOOK = {1f, 6f, -11f};
+    static final int FULL_STATION_FOUNDATION_Y = -1;
+    /** Bounding box of the whole prefab: nothing can be placed inside the station. */
+    static final int[] FULL_STATION_PLACE_MIN = {-4, -1, -15};
+    static final int[] FULL_STATION_PLACE_MAX = {6, 8, -2};
+
+    /**
+     * The whole station of a player: marker = the Rock_Basalt of the quay (unique in the prefab). Used only to paste the prefab and
+     * to test the room: it never gets a registry entry (the quay is inscribed as the pad), so it is not in ALL and nothing
+     * recognises, locks or removes it as a structure.
+     */
+    static final Kind STATION_FULL = new Kind(FULL_STATION_KIND, "Balloon_Station.prefab.json", "Rock_Basalt", false,
+            FULL_STATION_PLACE_MIN, FULL_STATION_PLACE_MAX, "lock.station.break", "lock.station.place");
+
     static final String BOAT_STATION_KIND = "boat_station";
 
     /**

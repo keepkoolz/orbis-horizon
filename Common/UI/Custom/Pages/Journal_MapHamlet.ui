@@ -1,0 +1,4 @@
+Group #Landmark {
+  Anchor: (Width: 24, Height: 24);
+  Background: "Journal/MapHamlet.png";
+}

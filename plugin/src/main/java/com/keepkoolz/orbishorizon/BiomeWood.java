@@ -170,13 +170,13 @@ final class BiomeWood {
     static List<String[]> zoneBiomesAt(World world, int x, int z) {
         try {
             Object gen = world.getChunkStore().getGenerator();
-            if (!(gen instanceof com.hypixel.hytale.server.worldgen.chunk.ChunkGenerator generator)) {
+            if (!(gen instanceof com.hypixel.hytale.builtin.worldgen.chunk.ChunkGenerator generator)) {
                 return null;
             }
             int seed = (int) world.getWorldConfig().getSeed();
             List<String[]> samples = new ArrayList<>();
             for (int[] o : samplePoints()) {
-                com.hypixel.hytale.server.worldgen.chunk.ZoneBiomeResult r = generator.getZoneBiomeResultAt(seed, x + o[0], z + o[1]);
+                com.hypixel.hytale.builtin.worldgen.chunk.ZoneBiomeResult r = generator.getZoneBiomeResultAt(seed, x + o[0], z + o[1]);
                 if (r == null || r.getBiome() == null || r.getZoneResult() == null || r.getZoneResult().getZone() == null) {
                     samples.add(null);
                     continue;

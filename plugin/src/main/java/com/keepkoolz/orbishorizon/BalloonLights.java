@@ -10,7 +10,6 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.ColorLight;
-import com.hypixel.hytale.protocol.MountController;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.DynamicLight;
@@ -247,7 +246,7 @@ final class BalloonLights {
                 return null;
             }
             store.putComponent(light.ref, MountedComponent.getComponentType(),
-                    new MountedComponent(flight.balloonRef, BalloonManager.attachOffset(flight.kind, light.local), MountController.Minecart));
+                    Mounts.attach(flight.balloonRef, BalloonManager.attachOffset(flight.kind, light.local)));
             // dual rendering, this light is seen by the pilot only, its twin (on the observer entity) by the others.
             if (flight.dual && flight.observerRef != null && flight.observerRef.isValid()) {
                 attachTwin(store, light, flight.balloonUuid, flight.observerRef, BalloonManager.attachOffset(flight.kind, light.local),
@@ -408,7 +407,7 @@ final class BalloonLights {
             }
             ViewFilter.hide(light.twinRef, pilot);
             store.putComponent(light.twinRef, MountedComponent.getComponentType(),
-                    new MountedComponent(observer, new Vector3f(mountOffset), MountController.Minecart));
+                    Mounts.attach(observer, new Vector3f(mountOffset)));
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Twin light %s failed", light.key);
         }

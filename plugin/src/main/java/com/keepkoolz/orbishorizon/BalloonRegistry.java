@@ -642,6 +642,22 @@ final class BalloonRegistry {
         return null;
     }
 
+    /**
+     * True if the block at this world cell is the block of the entry's prefab cell (the shape given), whatever the editability of its
+     * station: the matching of lockingEntry for a broken block, without the quay core exemption and without side effect.
+     */
+    static boolean holdsBlock(Entry e, StructureShape shape, BlockType block, int x, int y, int z) {
+        if (shape == null || block == null) {
+            return false;
+        }
+        Vector3i local = e.rotation.toInverse().rotateYaw(new Vector3i(x - e.x, y - e.y, z - e.z), new Vector3i());
+        if (!shape.inBounds(local.x, local.y, local.z)) {
+            return false;
+        }
+        StructureShape.Cell cell = shape.cellAt(local.x, local.y, local.z);
+        return cell != null && BalloonManager.sameBlock(block, cell);
+    }
+
     /** True for a station entry whose station is editable and whose cell is outside the quay core: that cell is not locked. */
     private static boolean outsideQuayCore(World world, Entry e, Vector3i pos) {
         if (!Deployables.isStationKind(e.kind) && !Deployables.BOAT_STATION_KIND.equals(e.kind)) {

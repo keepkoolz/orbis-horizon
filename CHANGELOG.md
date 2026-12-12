@@ -1,5 +1,32 @@
 # Changelog
 
+## v2.6.0
+
+Orbis Horizon moves to Hytale 0.8. Along the way, the complete balloon station becomes a real stone building, your explorer's map learns the villages you have visited, and pilots stand at their post in flight.
+
+### Hytale 0.8
+
+- Orbis Horizon and Orbis Horizon Worldgen run on Hytale 0.8. Version 2.5 stays the one to use on Hytale 0.7.
+
+### A station you can walk into
+
+- The Complete station plan of your station master builds a stone station with a counter, benches and windows. The landing pad sits on its roof and the station master stands behind the counter.
+- A balloon coming down on a landing pad clears what has grown or fallen there since the last flight. Nothing of what it clears is given back, so keep your own things off the pad.
+
+### The explorer's map
+
+- The map of your explorer's journal shows the villages and hamlets you know, drawn in ink among the stations. They are landmarks: routes still run from station to station.
+- The map opens as soon as you know one station, village or hamlet.
+
+### Pilots at their post
+
+- You fly a balloon standing in the basket. On the airship and the boats, your hands reach for the wheel.
+
+### Before you update
+
+- Update your game or your server to Hytale 0.8 first. This version does not load on Hytale 0.7.
+- Replace both files, Orbis Horizon and Orbis Horizon Worldgen, with those of this version. Each one only works with the other of the same version.
+
 ## v2.5.0
 
 Villages carry their names, and their people learn to trust you. With Orbis Horizon Worldgen, the optional add-on, each village and hamlet greets you by name and shows it on your map, houses lock their doors, inn rooms can be rented, a peddler visits the taverns and shops buy back what they sell. Orbis Horizon itself brings a clearer compass and vehicles that take off from under the snow.

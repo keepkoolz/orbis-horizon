@@ -20,7 +20,6 @@ import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
-import com.hypixel.hytale.protocol.MountController;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
@@ -35,7 +34,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.TargetUtil;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import it.unimi.dsi.fastutil.Pair;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -599,7 +598,7 @@ final class AirshipCrew {
             if (ref == null || !ref.isValid()) {
                 continue;
             }
-            NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
+            NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
             if (npc != null && ROLE.equals(npc.getRoleName())) {
                 UUIDComponent id = store.getComponent(ref, UUIDComponent.getComponentType());
                 if (ownedByOther(id == null ? null : id.getUuid(), others)) {
@@ -1129,7 +1128,7 @@ final class AirshipCrew {
     }
 
     /** Diagnostics of the walk: a warning when the pilot has not moved for 5 s. Returns true when the walk has been stuck for long. Never throws. */
-    private static boolean walkDiagnostics(Store<EntityStore> store, Ref<EntityStore> ref, NPCEntity npc, Walk walk, Vector3d p, long now) {
+    private static boolean walkDiagnostics(Store<EntityStore> store, Ref<EntityStore> ref, NPCComponent npc, Walk walk, Vector3d p, long now) {
         try {
             if (walk.windowStartPos == null) {
                 walk.windowStartPos = new Vector3d(p);
@@ -1169,7 +1168,7 @@ final class AirshipCrew {
     }
 
     private static void setLeash(Store<EntityStore> store, Ref<EntityStore> ref, Vector3d p) {
-        NPCEntity n = store.getComponent(ref, NPCEntity.getComponentType());
+        NPCComponent n = store.getComponent(ref, NPCComponent.getComponentType());
         if (n == null) {
             return;
         }
@@ -1494,7 +1493,7 @@ final class AirshipCrew {
             return;
         }
         TransformComponent tr = store.getComponent(ref, TransformComponent.getComponentType());
-        NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
+        NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
         if (tr == null || npc == null) {
             return;
         }
@@ -1578,7 +1577,7 @@ final class AirshipCrew {
         }
     }
 
-    private static void stepWalk(Store<EntityStore> store, World world, BalloonRegistry.Entry e, Ref<EntityStore> ref, NPCEntity npc,
+    private static void stepWalk(Store<EntityStore> store, World world, BalloonRegistry.Entry e, Ref<EntityStore> ref, NPCComponent npc,
                                  Walk walk, Vector3d p, long now) {
         String k = key(e);
         if (walk.leashDirty) {

@@ -6,7 +6,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.accessor.SectionReader;
-import com.hypixel.hytale.server.worldgen.chunk.ChunkGenerator;
+import com.hypixel.hytale.builtin.worldgen.chunk.ChunkGenerator;
 import com.keepkoolz.orbishorizon.api.BuildingPaste;
 import com.keepkoolz.orbishorizon.api.BuildingVariation;
 import com.keepkoolz.orbishorizon.api.StationInfo;

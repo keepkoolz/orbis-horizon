@@ -7,7 +7,6 @@ import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.ChangeVelocityType;
 import com.hypixel.hytale.protocol.FlyMode;
-import com.hypixel.hytale.protocol.MountController;
 import com.hypixel.hytale.protocol.MovementSettings;
 import com.hypixel.hytale.protocol.packets.entities.ChangeVelocity;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
@@ -472,7 +471,7 @@ final class AirshipPassengers {
     private void mount(Store<EntityStore> store, AirshipFlight f, Rider r) {
         Vector3f d = new Vector3f(r.p.seatLocal).sub(AirshipManager.pivot(f.kind));
         store.putComponent(r.p.ref, MountedComponent.getComponentType(),
-                new MountedComponent(mountEntity(f), new Vector3f(-d.x, d.y, -d.z), MountController.Minecart));
+                Mounts.rider(mountEntity(f), new Vector3f(-d.x, d.y, -d.z), false));
     }
 
     /**

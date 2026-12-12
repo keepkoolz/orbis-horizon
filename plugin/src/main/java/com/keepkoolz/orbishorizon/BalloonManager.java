@@ -18,7 +18,6 @@ import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.protocol.ChangeVelocityType;
 import com.hypixel.hytale.protocol.FlyMode;
 import com.hypixel.hytale.protocol.GameMode;
-import com.hypixel.hytale.protocol.MountController;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.Position;
 import com.hypixel.hytale.protocol.packets.world.CancelParticleSystems;
@@ -118,7 +117,7 @@ public final class BalloonManager {
     /**
      * Flight model without flame: same model, asset without "Particles". The server sends a
      * ModelUpdate when the ModelComponent is replaced (EntityTrackerSystems$EntityModel, like
-     * NPCEntity changing model). That the client then removes the particles is an assumption.
+     * NPCComponent changing model). That the client then removes the particles is an assumption.
      */
     static final String UNLIT_MODEL_SUFFIX = "_Off";
     /** Lit burner state (State.Definitions of Hotair_Balloon_Burner.json). Off: "default". */
@@ -1097,7 +1096,7 @@ public final class BalloonManager {
             pilotPos.set(seat);
             Vector3f attach = found.rotation.rotateYaw(new Vector3f(modelOffset), new Vector3f());
             store.putComponent(balloon, MountedComponent.getComponentType(),
-                    new MountedComponent(pilotRef, attach, MountController.Minecart));
+                    Mounts.attach(pilotRef, attach));
             flight.attached = true;
             flight.teleportUntilMs = System.currentTimeMillis() + COLLISION_PAUSE_MS;
         }
@@ -1531,8 +1530,26 @@ public final class BalloonManager {
         return setPilotFlying(store, pilotRef, player, flying, FLY_SPEED_FACTOR);
     }
 
-    /** Same with the flight speed factor given (airship: tunable). The factor applies to the current settings. */
+    /** Same with the flight speed factor given (airship: tunable), without a helm (standing pose). The factor applies to the current settings. */
     boolean setPilotFlying(Store<EntityStore> store, Ref<EntityStore> pilotRef, PlayerRef player, boolean flying, float speedFactor) {
+        return setPilotFlying(store, pilotRef, player, flying, speedFactor, false);
+    }
+
+    /**
+     * Enables or disables the pilot's flight. While the pilot flies, the model sent to the clients is a variant without the creative
+     * flight animations (PilotPose): standing, with the arms towards the helm when helm is true. The model change resets the movement
+     * settings, so the pose is applied before the fly settings and restored before the reset.
+     */
+    boolean setPilotFlying(Store<EntityStore> store, Ref<EntityStore> pilotRef, PlayerRef player, boolean flying, float speedFactor,
+                           boolean helm) {
+        if (flying) {
+            if (store.getComponent(pilotRef, MovementManager.getComponentType()) == null) {
+                return false;
+            }
+            PilotPose.apply(store, pilotRef, player.getUuid(), helm);
+        } else {
+            PilotPose.restore(store, pilotRef, player.getUuid());
+        }
         MovementManager mm = store.getComponent(pilotRef, MovementManager.getComponentType());
         if (mm == null) {
             return false;
@@ -1547,6 +1564,14 @@ public final class BalloonManager {
             mm.resetDefaultsAndUpdate(pilotRef, store);
         }
         return true;
+    }
+
+    /** Back to the default movement settings while the pilot keeps the pose (no model is sent), before the speeds are set again. */
+    void resetPilotSettings(Store<EntityStore> store, Ref<EntityStore> pilotRef) {
+        MovementManager mm = store.getComponent(pilotRef, MovementManager.getComponentType());
+        if (mm != null) {
+            mm.resetDefaultsAndUpdate(pilotRef, store);
+        }
     }
 
     /** Only changes the pilot's flight mode (without touching the speeds). */
@@ -1897,6 +1922,10 @@ public final class BalloonManager {
             return Texts.t("error.prefabUnreadable").param("error", Deployables.BALLOON_PUBLIC.prefabPath);
         }
         Vector3i origin = StationQueue.dockOrigin(station).add(0, TransitConstants.SPAWN_HEIGHT_ABOVE_PLATFORM, 0);
+        if (station.quay != null) {
+            PadClearing.clear(world, station.quay, s, station.quayRotation, StationQueue.dockOrigin(station),
+                    TransitConstants.SPAWN_HEIGHT_ABOVE_PLATFORM);
+        }
         TransitFlight tf = new TransitFlight(station.name, TransitNetwork.get().queueHead(station), TransitFlight.Phase.APPROACH,
                 System.currentTimeMillis());
         TransitStart start = startTransit(store, world, s, origin, station.quayRotation, tf, List.of(), false);
@@ -2340,7 +2369,7 @@ public final class BalloonManager {
 
     /** marker of the collision description when the contact is the height limit (not a block). */
     /**
-     * Highest block row of a world (0.7: WORLD_MAX_Y is deprecated because of cubic sections, but a normal world keeps
+     * Highest block row of a world (the game's ChunkUtil.HEIGHT is deprecated because of cubic sections, but a normal world keeps
      * rows 0 to 319, see SectionReader.canHoldY; only the test generator CubicTestWorldGenProvider makes unbounded worlds).
      */
     static final int WORLD_MAX_Y = 319;
@@ -3572,31 +3601,30 @@ public final class BalloonManager {
     // ------------------------------------------------------------------ passengers
 
     /*
-     * Seated passengers. Mounting choice, established in the bytecode of HytaleServer.jar (builtin.mounts):
+     * Seated passengers. Mounting choice, established in the code of HytaleServer.jar (builtin.mounts):
      *
-     * - MountController only has two values. BlockMount ties the player to a BLOCK (BlockMountComponent): but the
+     * - MountedComponent.forBlock ties the player to a BLOCK (BlockMountComponent, controllers Seat and Bed): but the
      *   balloon's blocks are removed in flight, and the seat position is sent only once to the
-     *   client. With BlockMount, MountSystems$HandleMountInput also removes the mount as soon as the client
-     *   sends a movement after 600 ms. Unusable in flight. Choice: Minecart, which ties the player to an ENTITY.
+     *   client. For these controllers MountSystems$HandleMountInput also removes the mount as soon as the client
+     *   sends a movement after 600 ms. Unusable in flight. Choice: MountedComponent.forEntity, which ties the player
+     *   to an ENTITY, with the Passenger controller (Mounts.rider).
      *
-     * - The passenger gets MountedComponent(balloon entity, seat offset, Minecart). The server
-     *   then sends MountedUpdate to the clients (MountSystems$TrackerUpdate) and PlayerMount sets
-     *   the passenger's PlayerInput.mountId. Chain: passenger mounted on the entity, entity mounted on the pilot
-     *   (validated in game). That the client chains the two mounts this way is an assumption. At worst, the entity's
+     * - The server then sends MountedUpdate to the clients (MountSystems$TrackerUpdate) and PlayerMount sets
+     *   the passenger's PlayerInput.mountId. Chain: passenger mounted on the entity, entity mounted on the pilot.
+     *   That the client chains the two mounts this way is an assumption. At worst, the entity's
      *   server position (same position as the pilot, tick by tick) serves as a fallback on the client side.
      *
-     * - The passenger cannot pilot: for the Minecart controller, HandleMountInput applies their
-     *   movements to the mounted entity (position, orientation), but the balloon follows the pilot: the plugin
-     *   resets its position every tick and its orientation in updatePassengers.
+     * - The passenger cannot pilot: for the Passenger controller, HandleMountInput applies their
+     *   movements to themselves only, never to the mounted entity.
      *
-     * - The passenger cannot get off in flight: the DismountNPC packet (MountGamePacketHandler) only removes
-     *   block mounts, it does nothing for Minecart. MountInteraction (using the mount) is the
-     *   only other path, and the entity cannot be used (Intangible, no Interactable). Only the game's
-     *   /dismount command removes the mount: updatePassengers then mounts the passenger again.
+     * - One rider per seat: MountSystems$TrackedMounted removes a mount whose seat index is already taken on the
+     *   entity, so every mount takes its own index (Mounts).
+     *
+     * - Getting off in flight: the Dismount packet (MountGamePacketHandler, the mount key of the client) and the
+     *   game's /dismount command remove the mount. updatePassengers then mounts the passenger again.
      *
      * - Seated animation: no server data chooses it (MovementStates.sitting and mounting come
-     *   from the client). The client shows the pose it gives a Minecart passenger, which is seated in the game
-     *   (the game's Rail_Kart places the player at Y = 1 above the cart). Not verified.
+     *   from the client). The pose the client gives a Passenger rider on an entity without anchor node is not verified.
      *
      * Fallback (TELEPORT): without a mount, the server teleports the passenger to their seat on every drift (every
      * 150 ms at most), in forced flight at zero speed so that they do not fall. Chosen with /orbishorizon balloon passengers
@@ -3826,8 +3854,7 @@ public final class BalloonManager {
     private void mountPassenger(Store<EntityStore> store, BalloonFlight flight, BalloonFlight.Passenger p) {
         Vector3f attach = attachOffset(flight.kind, p.seatLocal);
         store.putComponent(p.ref, MountedComponent.getComponentType(),
-                new MountedComponent(mountEntity(flight), attach,
-                        p.pose.controller() ? MountController.BlockMount : MountController.Minecart));
+                Mounts.rider(mountEntity(flight), attach, p.pose.controller()));
         p.boardedMs = System.currentTimeMillis();
     }
 
@@ -5072,6 +5099,8 @@ public final class BalloonManager {
         if (v > 0f) {
             flight.descentSpeed = v;
         }
+        // the seated pilot is a passenger: his model goes back to normal (this resets the movement settings, so before they are set below)
+        PilotPose.restore(store, flight.pilotRef, player.getUuid());
         mm.getSettings().fly = FlyMode.Forced;
         mm.getSettings().horizontalFlySpeed = 0f;
         mm.getSettings().verticalFlySpeed = 0f;

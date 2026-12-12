@@ -11,7 +11,7 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.RefChangeSystem;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.vector.Rotation3f;
-import com.hypixel.hytale.protocol.BlockMountType;
+import com.hypixel.hytale.protocol.MovementControllerType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.entities.player.data.PlayerRespawnPointData;
@@ -29,9 +29,9 @@ import org.joml.Vector3f;
 import org.joml.Vector3i;
 
 /**
- * Bed of the small tent. The game never places a player who gets up or wakes up: it only removes MountedComponent
- * (DismountNPC packet, end of slumber) and the client picks its own position next to the bed, which is outside the tent
- * (the roof is too low beside the bed). This system, modelled on the game's WakeUpOnDismountSystem
+ * Bed of the small tent. When a player gets up or wakes up (Dismount packet, end of slumber), the game removes
+ * MountedComponent and its FindBedExitSystem teleports the player to a free cell around the bed, or onto the bed: beside
+ * the bed of a tent the roof is too low. This system, modelled on the game's WakeUpOnDismountSystem
  * (RefChangeSystem on MountedComponent), puts the player at the exit spot of the tent (Deployables.TentSpec.exitPoint), facing
  * outwards, and moves the bed's respawn point to the same spot. A bed is recognised through the registry (BalloonRegistry.find),
  * so tents already placed are covered and no new bed block is needed.
@@ -86,7 +86,7 @@ public final class TentBedSystem extends RefChangeSystem<EntityStore, MountedCom
     @Override
     public void onComponentAdded(Ref<EntityStore> ref, MountedComponent mount, Store<EntityStore> store,
                                  CommandBuffer<EntityStore> commandBuffer) {
-        if (mount.getBlockMountType() != BlockMountType.Bed) {
+        if (mount.getMovementControllerType() != MovementControllerType.Bed) {
             return;
         }
         try {
@@ -116,7 +116,7 @@ public final class TentBedSystem extends RefChangeSystem<EntityStore, MountedCom
     @Override
     public void onComponentRemoved(Ref<EntityStore> ref, MountedComponent mount, Store<EntityStore> store,
                                    CommandBuffer<EntityStore> commandBuffer) {
-        if (mount.getBlockMountType() != BlockMountType.Bed) {
+        if (mount.getMovementControllerType() != MovementControllerType.Bed) {
             return;
         }
         // read and drop the slumber target on every path below, so no stale entry stays.

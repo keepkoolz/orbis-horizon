@@ -1,6 +1,5 @@
 package com.keepkoolz.orbishorizon;
 
-import com.hypixel.hytale.protocol.MountController;
 import com.hypixel.hytale.builtin.mounts.MountedComponent;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
@@ -148,7 +147,7 @@ final class VehicleParts {
                 return null;
             }
             store.putComponent(part, MountedComponent.getComponentType(),
-                    new MountedComponent(host, new Vector3f(), MountController.Minecart));
+                    Mounts.attach(host, new Vector3f()));
             return part;
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Model part %s failed", modelId);
@@ -207,7 +206,7 @@ final class VehicleParts {
         if (mc != null && target.equals(mc.getMountedToEntity())) {
             return;
         }
-        store.putComponent(part, MountedComponent.getComponentType(), new MountedComponent(target, new Vector3f(), MountController.Minecart));
+        store.putComponent(part, MountedComponent.getComponentType(), Mounts.attach(target, new Vector3f()));
     }
 
     /** Dual rendering ends: the observer parts go, the main parts become visible to everybody. */

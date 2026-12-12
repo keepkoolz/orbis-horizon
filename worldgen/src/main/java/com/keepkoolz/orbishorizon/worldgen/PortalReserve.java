@@ -1,9 +1,9 @@
 package com.keepkoolz.orbishorizon.worldgen;
 
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.worldgen.chunk.ChunkGenerator;
-import com.hypixel.hytale.server.worldgen.zone.Zone;
-import com.hypixel.hytale.server.worldgen.zone.ZonePatternGenerator;
+import com.hypixel.hytale.builtin.worldgen.chunk.ChunkGenerator;
+import com.hypixel.hytale.builtin.worldgen.zone.Zone;
+import com.hypixel.hytale.builtin.worldgen.zone.ZonePatternGenerator;
 import org.joml.Vector2i;
 
 import java.util.Map;

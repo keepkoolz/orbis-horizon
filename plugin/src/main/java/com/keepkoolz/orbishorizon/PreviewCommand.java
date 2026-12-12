@@ -115,7 +115,7 @@ final class PreviewCommand extends AbstractCommandCollection {
                     Matrix4d m = new Matrix4d().translate(minX + sx / 2, minY + sy / 2, minZ + sz / 2).scale(sx, sy, sz);
                     float[] data = com.hypixel.hytale.math.matrix.Matrix4dUtil.asFloatData(m);
                     player.getPacketHandler().writeNoCache(new DisplayDebug(DebugShape.Cube, data, new Vector3f(0.2f, 0.9f, 0.3f),
-                            30f, (byte) 0, null, 0.35f));
+                            30f, (byte) 0, null, 0.35f, null));
                     ctx.sendMessage(com.hypixel.hytale.server.core.Message.raw("Box preview sent: " + (int) sx + " x " + (int) sy
                             + " x " + (int) sz + " for 30 s"));
                 }

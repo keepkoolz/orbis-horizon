@@ -56,11 +56,11 @@ final class BiomeStone {
     static Stone stoneAt(World world, int x, int z) {
         try {
             Object gen = world.getChunkStore().getGenerator();
-            if (!(gen instanceof com.hypixel.hytale.server.worldgen.chunk.ChunkGenerator generator)) {
+            if (!(gen instanceof com.hypixel.hytale.builtin.worldgen.chunk.ChunkGenerator generator)) {
                 return DEFAULT;
             }
             int seed = (int) world.getWorldConfig().getSeed();
-            com.hypixel.hytale.server.worldgen.chunk.ZoneBiomeResult r = generator.getZoneBiomeResultAt(seed, x, z);
+            com.hypixel.hytale.builtin.worldgen.chunk.ZoneBiomeResult r = generator.getZoneBiomeResultAt(seed, x, z);
             if (r == null || r.getZoneResult() == null || r.getZoneResult().getZone() == null) {
                 return DEFAULT;
             }

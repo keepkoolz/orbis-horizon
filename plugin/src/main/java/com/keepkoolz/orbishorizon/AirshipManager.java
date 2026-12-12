@@ -18,7 +18,6 @@ import com.hypixel.hytale.protocol.FlyMode;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
-import com.hypixel.hytale.protocol.MountController;
 import com.hypixel.hytale.protocol.Position;
 import com.hypixel.hytale.protocol.packets.entities.ChangeVelocity;
 import com.hypixel.hytale.protocol.packets.world.CancelParticleSystems;
@@ -1105,7 +1104,7 @@ final class AirshipManager {
         // 1. The pilot switches to flight before the blocks are removed, to avoid falling (same as the balloon).
         // A player seated on a block mount is dismounted first: the block is going to disappear.
         MountUtil.unseat(store, pilotRef);
-        if (!BalloonManager.get().setPilotFlying(store, pilotRef, player, true, flySpeedFactor)) {
+        if (!BalloonManager.get().setPilotFlying(store, pilotRef, player, true, flySpeedFactor, true)) {
             return Texts.t("error.movement");
         }
         f.baseHorizontalSpeed = readHorizontalSpeed(store, pilotRef);
@@ -1429,7 +1428,7 @@ final class AirshipManager {
     /** Mounts the ship entity on the pilot with a zero offset (the balloon's attach mode: the client glues it to the pilot). */
     private void attachShip(Store<EntityStore> store, AirshipFlight f) {
         store.putComponent(f.shipRef, MountedComponent.getComponentType(),
-                new MountedComponent(f.pilotRef, new Vector3f(), MountController.Minecart));
+                Mounts.attach(f.pilotRef, new Vector3f()));
         f.attached = true;
     }
 
@@ -1934,7 +1933,7 @@ final class AirshipManager {
             // prefab offset (point minus pivot) with x and z inverted, whatever the heading.
             Vector3f d = new Vector3f(light.local).sub(pivot(f.kind));
             store.putComponent(light.ref, MountedComponent.getComponentType(),
-                    new MountedComponent(f.shipRef, new Vector3f(-d.x, d.y, -d.z), MountController.Minecart));
+                    Mounts.attach(f.shipRef, new Vector3f(-d.x, d.y, -d.z)));
             // this light is seen by the pilot only, its twin (on the observer entity) by everybody else.
             if (f.dual && f.observerRef != null && f.observerRef.isValid()) {
                 BalloonLights.attachTwin(store, light, f.shipUuid, f.observerRef, new Vector3f(-d.x, d.y, -d.z),
@@ -3043,8 +3042,8 @@ final class AirshipManager {
             if (pr != null) {
                 try {
                     BalloonManager manager = BalloonManager.get();
-                    manager.setPilotFlying(store, f.pilotRef, pr, false, 1f);
-                    manager.setPilotFlying(store, f.pilotRef, pr, true, flySpeedFactor);
+                    manager.resetPilotSettings(store, f.pilotRef); // the pose stays, no second model is sent
+                    manager.setPilotFlying(store, f.pilotRef, pr, true, flySpeedFactor, true);
                     f.baseHorizontalSpeed = readHorizontalSpeed(store, f.pilotRef);
                     Deployables.AirshipSpec sp = spec(f.kind);
                     if (f.dry || (sp != null && sp.waterborne())) {

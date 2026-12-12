@@ -66,7 +66,6 @@ orbis_horizon.ui.config.worldgenVillages = Generated villages
 orbis_horizon.items.orbis_chimney_smoke.name = Chimney smoke
 orbis_horizon.items.orbis_village_sign_bread.name = Bakery sign
 orbis_horizon.items.orbis_village_sign_tavern.name = Tavern sign
-orbis_horizon.items.orbis_village_sign_balloon_station.name = Balloon station sign
 orbis_horizon.items.orbis_village_sign_inn.name = Inn sign
 orbis_horizon.items.orbis_village_sign_for_sale.name = For sale sign
 orbis_horizon.items.orbis_village_sign_owner_player.name = Owner sign

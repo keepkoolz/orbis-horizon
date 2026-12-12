@@ -13,7 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.accessor.SectionReader;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.TargetUtil;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -538,7 +538,7 @@ final class TransportCage {
         for (Ref<EntityStore> ref : new ArrayList<>(inBox)) {
             if (ref != null && ref.isValid()
                     && (store.getComponent(ref, Player.getComponentType()) != null
-                    || store.getComponent(ref, NPCEntity.getComponentType()) != null)) {
+                    || store.getComponent(ref, NPCComponent.getComponentType()) != null)) {
                 return true;
             }
         }

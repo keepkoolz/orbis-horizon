@@ -1,6 +1,7 @@
 package com.keepkoolz.orbishorizon;
 
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.keepkoolz.orbishorizon.api.GeneratedSettlement;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -9,7 +10,7 @@ import java.util.Map;
 import org.joml.Vector3i;
 
 /**
- * Biome category of a station for the ink background of the journal map. The category is read once per station from the world
+ * Biome category of a station or a village landmark for the ink background of the journal map. The category is read once per station from the world
  * generator (the same zone and biome lookup as {@link BiomeWood}) and kept in memory.
  */
 final class MapBiome {
@@ -91,9 +92,9 @@ final class MapBiome {
     }
 
     /**
-     * Categories of the stations, same order. Each station is read from the generator once and kept (per world, bounded): only a
+     * Categories of the stations and landmarks, same order. Each point is read from the generator once and kept (per world, bounded): only a
      * real result is kept, an unavailable one shows as unknown and is read again next time. The cache is pruned against every
-     * balloon station of the world, not the ones this player knows, so players do not evict each other. Call it on the world
+     * balloon station and every place of the world, not the ones this player knows, so players do not evict each other. Call it on the world
      * thread when the map opens, never from a tick.
      */
     static synchronized List<String> categories(World world, String worldName, List<StationRoutes.Node> nodes) {
@@ -101,6 +102,12 @@ final class MapBiome {
         java.util.Set<Vector3i> present = new java.util.HashSet<>();
         for (TransitNetwork.Station s : TransitNetwork.get().stations(worldName, Deployables.STATION_KIND)) {
             present.add(s.origin);
+        }
+        for (VillageLocks.Settlement v : VillageLocks.places(worldName)) {
+            GeneratedSettlement.Place p = v.place;
+            if (p != null) {
+                present.add(new Vector3i(p.x(), p.y(), p.z()));
+            }
         }
         cache.keySet().removeIf(o -> !present.contains(o));
         List<String> out = new ArrayList<>(nodes.size());

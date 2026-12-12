@@ -33,7 +33,7 @@ import com.hypixel.hytale.server.core.universe.world.accessor.SectionReader;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.TargetUtil;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.keepkoolz.orbishorizon.api.ResidentSpec;
 import it.unimi.dsi.fastutil.Pair;
 import org.joml.Vector3d;
@@ -867,7 +867,7 @@ final class VillageResidents {
         Ref<EntityStore> found = known == null ? null : refOf(world, known);
         if (found != null) {
             st.animalAbsentSince.remove(w.key());
-            NPCEntity npc = store.getComponent(found, NPCEntity.getComponentType());
+            NPCComponent npc = store.getComponent(found, NPCComponent.getComponentType());
             if (ResidentPlan.animalTamed(w.role(), npc == null ? null : npc.getRoleName())) {
                 ResidentsRegistry.markDead(worldName, w.key(), null, gameSecond);
             }
@@ -1007,7 +1007,7 @@ final class VillageResidents {
             if (ref == null || !ref.isValid()) {
                 continue;
             }
-            NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
+            NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
             if (npc != null && role.equals(npc.getRoleName())) {
                 out.add(ref);
             }
@@ -1730,7 +1730,7 @@ final class VillageResidents {
     }
 
     private static void setLeash(Store<EntityStore> store, Ref<EntityStore> ref, Vector3d p, float yaw) {
-        NPCEntity n = store.getComponent(ref, NPCEntity.getComponentType());
+        NPCComponent n = store.getComponent(ref, NPCComponent.getComponentType());
         if (n == null) {
             return;
         }

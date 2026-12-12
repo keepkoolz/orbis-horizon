@@ -351,10 +351,10 @@ final class SkinAttachments {
         String gradientId = !body.gradientId().isEmpty() ? body.gradientId() : base.getGradientId();
         String texture = body.texture() != null ? body.texture() : base.getTexture();
         Map<String, ModelAsset.AnimationSet> anims = new LinkedHashMap<>(base.getAnimationSetMap());
-        return new Model(base.getModelAssetId(), base.getScale(), base.getRandomAttachmentIds(), attachments.toArray(new ModelAttachment[0]),
+        return new Model(base.getModelAssetId(), base.getScale(), base.getRandomAttachmentIds(), base.getConditionalAttachmentIds(), attachments.toArray(new ModelAttachment[0]),
                 base.getBoundingBox(), base.getModel(), texture, gradientSet, gradientId, base.getEyeHeight(), base.getCrouchOffset(),
                 base.getSittingOffset(), base.getSleepingOffset(), anims, base.getCamera(), base.getLight(), base.getParticles(),
-                base.getTrails(), base.getPhysicsValues(), base.getDetailBoxes(), base.getPhobia(), base.getPhobiaModelAssetId());
+                base.getTrails(), base.getBlockCollisionEffects(), base.getPhysicsValues(), base.getDetailBoxes(), base.getPhobia(), base.getPhobiaModelAssetId());
     }
 
     /** ModelAttachment has no equals(), so the comparison goes field by field. */

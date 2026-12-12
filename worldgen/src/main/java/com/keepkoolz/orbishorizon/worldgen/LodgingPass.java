@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 /**
@@ -306,7 +305,7 @@ final class LodgingPass {
             }
             List<GeneratedVillages.Entry> list = List.copyOf(set);
             // the chunk reaches the store a little after this event: the first pass waits for it
-            world.scheduleAfter(() -> pass(world, list, cx, cz, 0), RETRY_MS, TimeUnit.MILLISECONDS);
+            WorldgenPlugin.later(world, () -> pass(world, list, cx, cz, 0), RETRY_MS);
         } catch (RuntimeException | LinkageError ex) {
             LOGGER.at(Level.WARNING).withCause(ex).log("Lodging of chunk (%d, %d) not handled", cx, cz);
             WorldgenApi.telemetry().error("worldgen", ex, null, PHASE);
@@ -327,7 +326,7 @@ final class LodgingPass {
                 }
             }
             if (retry) {
-                world.scheduleAfter(() -> pass(world, list, cx, cz, attempt + 1), RETRY_MS, TimeUnit.MILLISECONDS);
+                WorldgenPlugin.later(world, () -> pass(world, list, cx, cz, attempt + 1), RETRY_MS);
             }
         } catch (RuntimeException | LinkageError ex) {
             LOGGER.at(Level.WARNING).withCause(ex).log("Lodging of chunk (%d, %d) not handled", cx, cz);

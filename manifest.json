@@ -1,14 +1,14 @@
 {
     "Group": "KeepKoolz",
     "Name": "Orbis Horizon",
-    "Version": "2.5.0",
+    "Version": "2.6.0",
     "Description": "Adventure gear built at the Explorer's workbench: tents, hot air balloons, an airship, boats and stations, carried in a crate and set up wherever you go.",
     "Authors": [
         {
             "Name": "KeepKoolz"
         }
     ],
-    "ServerVersion": ">=0.7.0 <0.8.0",
+    "ServerVersion": ">=0.8.0 <0.9.0",
     "Main": "com.keepkoolz.orbishorizon.OrbisHorizonPlugin",
     "Dependencies": {},
     "OptionalDependencies": {},

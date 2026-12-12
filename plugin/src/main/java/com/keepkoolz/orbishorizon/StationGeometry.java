@@ -35,6 +35,15 @@ final class StationGeometry {
     }
 
     /**
+     * Geometry of the whole station of a player (Deployables.STATION_FULL) placed at origin with rotation: the master behind the
+     * counter looking towards the quay, the quay on the roof.
+     */
+    static Converted fullStation(Vector3i origin, Rotation rotation) {
+        return convert(Deployables.FULL_STATION_MASTER_POS, Deployables.FULL_STATION_MASTER_LOOK, Deployables.FULL_STATION_QUAY, origin,
+                rotation);
+    }
+
+    /**
      * Geometry of a station described by a whole prefab from its own cells, all in the paste frame of the prefab (the frame the
      * game pastes in, anchor removed) and before rotation: master cell, point the master looks towards and quay anchor.
      */

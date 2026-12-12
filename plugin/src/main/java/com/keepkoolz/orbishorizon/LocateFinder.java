@@ -2,7 +2,7 @@ package com.keepkoolz.orbishorizon;
 
 import com.hypixel.hytale.builtin.locate.PrefabPatternSearchUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.worldgen.chunk.ChunkGenerator;
+import com.hypixel.hytale.builtin.worldgen.chunk.ChunkGenerator;
 import org.joml.Vector3i;
 
 import java.util.ArrayList;

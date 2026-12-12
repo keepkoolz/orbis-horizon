@@ -1,17 +1,17 @@
 {
     "Group": "KeepKoolz",
     "Name": "Orbis Horizon Worldgen",
-    "Version": "2.5.0",
+    "Version": "2.6.0",
     "Description": "Raises villages, hamlets, trapper cabins, witch houses and balloon and boat stations in new land for Orbis Horizon.",
     "Authors": [
         {
             "Name": "KeepKoolz"
         }
     ],
-    "ServerVersion": ">=0.7.0 <0.8.0",
+    "ServerVersion": ">=0.8.0 <0.9.0",
     "Main": "com.keepkoolz.orbishorizon.worldgen.WorldgenPlugin",
     "Dependencies": {
-        "KeepKoolz:Orbis Horizon": "=2.5.0"
+        "KeepKoolz:Orbis Horizon": "=2.6.0"
     },
     "OptionalDependencies": {},
     "LoadBefore": {},

@@ -31,13 +31,13 @@
           "Type": "Transit_PlaceQuay",
           "StationKind": "station",
           "Model": "Full",
-          "PrefabPath": "Balloon_Landing_zone.prefab.json",
+          "PrefabPath": "Balloon_Station.prefab.json",
           "Offset": {
-            "X": 0,
+            "X": -1,
             "Y": 1,
             "Z": 0
           },
-          "RotationOffset": "Ninety",
+          "RotationOffset": "None",
           "Next": {
             "Type": "ModifyInventory",
             "AdjustHeldItemQuantity": -1

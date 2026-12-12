@@ -320,6 +320,9 @@ final class TransitAutopilot {
         boolean climbing = flyToward(world, s, f, t, pad.x, pad.z, dt, now, true);
         if (t.claimed && Math.hypot(pad.x - f.entityPos.x, pad.z - f.entityPos.z) < ARRIVED) {
             t.setPhase(TransitFlight.Phase.DESCEND, now);
+            if (dest.quay != null) {
+                PadClearing.clear(world, dest.quay, s, f.rotation, dock, Math.max(0, f.lastCheckedOrigin.y - dock.y));
+            }
         }
         return climbing;
     }
@@ -470,7 +473,7 @@ final class TransitAutopilot {
         return t.extent;
     }
 
-    /** True if every chunk section crossed by the flight cells at this origin is loaded (0.7: sections, not columns). */
+    /** True if every chunk section crossed by the flight cells at this origin is loaded (sections, not columns). */
     private static boolean areaLoaded(World world, Vector3i origin, int[] ext) {
         return SectionBlocks.sectionsLoaded(world.getChunkStore(), origin.x + ext[0], origin.y + ext[4], origin.z + ext[2],
                 origin.x + ext[1], origin.y + ext[5], origin.z + ext[3]);

@@ -139,7 +139,7 @@ final class BalloonFlight {
      * Seated pose of a passenger in flight. No server data alone chooses the pose on the
      * clients: the server can only (1) broadcast a player's MovementStates, including the sitting flag,
      * (2) play a model animation on an entity (AnimationUtils, "Sit" of the Player model) and (3) choose
-     * the controller of the MountedComponent (Minecart or BlockMount). Each method is a flag, so they can be compared
+     * the controller of the MountedComponent (Passenger or Seat). Each method is a flag, so they can be compared
      * in game with /orbishorizon balloon seatpose.
      *
      * states: sitting true in the passenger's MovementStates, reset every tick (other clients see them

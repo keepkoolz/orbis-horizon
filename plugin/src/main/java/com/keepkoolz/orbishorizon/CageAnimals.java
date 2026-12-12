@@ -17,7 +17,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.TargetUtil;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.role.support.WorldSupport;
 import it.unimi.dsi.fastutil.Pair;
 import org.bson.BsonArray;
@@ -131,7 +131,7 @@ final class CageAnimals {
         if (ref == null || !ref.isValid() || store.getComponent(ref, Player.getComponentType()) != null) {
             return false;
         }
-        NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
+        NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
         if (npc == null || store.getComponent(ref, DeathComponent.getComponentType()) != null) {
             return false;
         }
@@ -206,7 +206,7 @@ final class CageAnimals {
 
     private static void unfreeze(Store<EntityStore> store, Ref<EntityStore> ref) {
         store.tryRemoveComponent(ref, Frozen.getComponentType());
-        NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
+        NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
         // An animal whose role is invulnerable by itself stays so.
         boolean natural = npc != null && npc.getRole() != null && npc.getRole().isInvulnerable();
         if (!natural) {
@@ -245,7 +245,7 @@ final class CageAnimals {
             }
             UUIDComponent id = store.getComponent(ref, UUIDComponent.getComponentType());
             TransformComponent t = store.getComponent(ref, TransformComponent.getComponentType());
-            NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
+            NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
             if (id == null || t == null || npc == null) {
                 continue;
             }

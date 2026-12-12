@@ -551,7 +551,7 @@ public class WorldgenTests {
     static void worldgenLangKeysComplete() throws Exception {
         Set<String> en = langKeys(Path.of("worldgen/Server/Languages/en-US/server.lang"));
         Set<String> fr = langKeys(Path.of("worldgen/Server/Languages/fr-FR/server.lang"));
-        eq(162, en.size());
+        eq(161, en.size());
         check(en.contains("orbis_horizon.chat." + WorldgenCommands.stateKey("village") + "abandoned"), "masculine state key exists");
         check(en.contains("orbis_horizon.chat." + WorldgenCommands.stateKey("boat") + "abandoned"), "feminine state key exists");
         eq(en, fr);
@@ -749,7 +749,9 @@ public class WorldgenTests {
         };
         for (String[] entry : blocks) {
             String id = entry[0], dir = entry[1].equals("Trophy") ? "Blocks/Trophies/" : "Blocks/Decorative_Sets/" + entry[1] + "/";
-            var root = org.bson.BsonDocument.parse(Files.readString(Path.of("worldgen/Server/Item/Items/Furniture/" + id + ".json")));
+            // the balloon station sign and the shared village sign model are in the main mod (the player station prefab uses the sign)
+            boolean mainSign = id.equals("Orbis_Village_Sign_Balloon_Station");
+            var root = org.bson.BsonDocument.parse(Files.readString(Path.of((mainSign ? "" : "worldgen/") + "Server/Item/Items/Furniture/" + id + ".json")));
             eq("Furniture.Signs", root.getArray("Categories").get(0).asString().getValue());
             eq(1, root.getArray("Categories").size());
             check(!root.containsKey("Recipe"), "no Recipe " + id);
@@ -762,10 +764,13 @@ public class WorldgenTests {
             eq(dir + entry[2] + ".blockymodel", model);
             String texture = block.getArray("CustomModelTexture").get(0).asDocument().getString("Texture").getValue();
             eq(dir + id + ".png", texture);
-            check(Files.isRegularFile(Path.of("worldgen/Common", model)), "model in worldgen/Common " + id);
-            check(Files.isRegularFile(Path.of("worldgen/Common", texture)), "texture in worldgen/Common " + id);
+            boolean mainModel = model.equals("Blocks/Decorative_Sets/Village/Orbis_Village_Sign.blockymodel");
+            check(Files.isRegularFile(Path.of(mainModel ? "Common" : "worldgen/Common", model)), "model " + id);
+            check(!mainModel || !Files.exists(Path.of("worldgen/Common", model)), "model not duplicated in worldgen/Common " + id);
+            check(Files.isRegularFile(Path.of(mainSign ? "Common" : "worldgen/Common", texture)), "texture " + id);
+            check(!mainSign || !Files.exists(Path.of("worldgen/Common", texture)), "texture not duplicated in worldgen/Common " + id);
             eq("Icons/ItemsGenerated/" + id + ".png", root.getString("Icon").getValue());
-            check(Files.isRegularFile(Path.of("worldgen/Common", root.getString("Icon").getValue())), "icon in worldgen/Common " + id);
+            check(Files.isRegularFile(Path.of(mainSign ? "Common" : "worldgen/Common", root.getString("Icon").getValue())), "icon " + id);
         }
     }
 

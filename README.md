@@ -42,7 +42,7 @@ A small palm wood boat with a propeller, a lamp at the stern and room for a pilo
 
 ### Balloon stations
 
-A station is a station master and a landing pad. Talk to a station master and buy a contract with life essences, then use it where you want your own station. The station master appears first, and a plan for the landing pad comes next: a bare pad, or a ready-made station with a walkway and a little hut. Name the station and it joins the network. Build around it however you like, with your own walls, roofs and gardens. Only the pad stays locked, and the sky above it stays clear for the balloon.
+A station is a station master and a landing pad. Talk to a station master and buy a contract with life essences, then use it where you want your own station. The station master appears first, and a plan for the landing pad comes next: a bare pad, or a ready-made station, a stone building with a counter and the landing pad on its roof. Name the station and it joins the network. Build around it however you like, with your own walls, roofs and gardens. Only the pad stays locked, and the sky above it stays clear for the balloon.
 
 Talk to the station master, pick a faraway station, and a balloon floats down onto the pad. Climb in, sit on a stool, and when the countdown ends it carries you across the sky on its own while you watch it fly from the outside. You step off beside the station master of the other station, with its name across the screen. No fuel to find, nothing to steer. The station master only sends you to stations you have found yourself, or that a fellow traveller shared from their map.
 
@@ -87,7 +87,7 @@ Some of the furniture you stumble upon cannot be built anywhere: a bed in a lost
 - Friends standing on board when you take off travel with you, seated, and watch the sky from outside the vehicle. Passengers can leave mid-flight with a glider. Other players see you fly by.
 - Stations keep the sky above their landing pad clear.
 
-Orbis Horizon 2.5 needs Hytale 0.7. Version 1.5 is the last one for Hytale 0.6.8.
+Orbis Horizon 2.6 needs Hytale 0.8. Version 2.5 is the last one for Hytale 0.7, and version 1.5 the last one for Hytale 0.6.8.
 
 The wiki explains how to fly each vehicle, how to found your stations and the administrator commands.
 

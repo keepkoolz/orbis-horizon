@@ -561,7 +561,7 @@ final class StationQueue {
 
     // ------------------------------------------------------------------ helpers
 
-    /** Sections of the dock and of the balloon that comes down onto it (0.7: sections, not columns). */
+    /** Sections of the dock and of the balloon that comes down onto it (sections, not columns). */
     private static boolean dockLoaded(World world, TransitNetwork.Station s) {
         Vector3i d = dockOrigin(s);
         StructureShape shape = Deployables.BALLOON_PUBLIC.shapeOrNull();

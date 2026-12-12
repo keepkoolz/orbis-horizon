@@ -50,7 +50,7 @@ public class AirshipDeskInteraction extends SimpleInstantInteraction {
                 switch (a) {
                     case NO_PILOT -> {
                         if (owner) {
-                            pr.sendMessage(Texts.t("crew.desk.noPilot"));
+                            pr.sendMessage(Texts.t(TransitSettings.pilotHiringInTaverns() ? "crew.desk.noPilot.tavern" : "crew.desk.noPilot"));
                         }
                     }
                     case NOT_CAPTAIN -> pr.sendMessage(Texts.pilot("crew.talk.notCaptain", e.crew()));

@@ -4,17 +4,11 @@ import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.component.SystemGroup;
-import com.hypixel.hytale.component.dependency.Dependency;
-import com.hypixel.hytale.component.dependency.Order;
-import com.hypixel.hytale.component.dependency.SystemDependency;
 import com.hypixel.hytale.component.query.Query;
-import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
-import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems;
+import com.hypixel.hytale.server.core.modules.entity.tracker.EntityVisibilityFilter;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 
-import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -26,12 +20,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * see). Each entity must only be seen by the right players, so this registry says, for an entity, "only this player sees it" or
  * "everybody but this player sees it".
  *
- * Mechanism (bytecode of HytaleServer.jar, EntityTrackerSystems): for every player (EntityViewer), the
- * game's CollectVisible fills EntityViewer.visible (a public Set of refs) with the network-sendable entities in view range. The game's
- * own HideFromPlayer then removes the players hidden by the player's HiddenPlayersManager from that same set, in the same system group
- * (FIND_VISIBLE_ENTITIES_GROUP, dependency AFTER CollectVisible). The visibility components are only updated afterwards
- * (ClearPreviouslyVisible is AFTER the whole group, then EnsureVisibleComponent, then AddToVisible), and the entity updates are sent from
- * what stays in the set. This system does exactly what HideFromPlayer does, with the mod's rules instead of the hidden-players list.
+ * Mechanism (HytaleServer.jar, EntityTrackerSystems): for every player (EntityViewer), the game's tracker scans the entities in
+ * view range, then asks every registered EntityVisibilityFilter about the entities matching the filter's query, for the viewers
+ * the filter applies to. An entity a filter hides never enters EntityViewer.visible, so nothing about it is sent to that player.
+ * The game hides the players of the HiddenPlayersManager the same way (HiddenPlayersFilter). The tracker evaluates the filters
+ * every tick on the world thread: a rule added or removed applies on the next tick.
  *
  * If the system cannot be registered, available() stays false and every flight uses the single-entity display (previous behaviour).
  */
@@ -119,66 +112,38 @@ final class ViewFilter {
     }
 
     /**
-     * Removes from every player's visible set the entities of the registry that this player must not see. Same group and same
-     * dependency as the game's HideFromPlayer, so it runs after the visible set is collected and before it is applied and sent.
+     * Hides from every player the entities of the registry that this player must not see. The rules cover entities of any
+     * archetype, so the query matches them all, and the filter applies to no viewer while the registry is empty.
      */
-    static final class FilterSystem extends EntityTickingSystem<EntityStore> {
-        private final Query<EntityStore> query;
-        private final Set<Dependency<EntityStore>> dependencies;
+    static final class FilterSystem extends EntityVisibilityFilter {
         private int sinceCleanup;
-
-        @SuppressWarnings({"unchecked", "rawtypes"})
-        FilterSystem() {
-            this.query = Query.and(new Query[]{EntityTrackerSystems.EntityViewer.getComponentType(), PlayerRef.getComponentType()});
-            this.dependencies = Set.of(new SystemDependency<EntityStore, EntityTrackerSystems.CollectVisible>(
-                    Order.AFTER, EntityTrackerSystems.CollectVisible.class));
-        }
-
-        @Override
-        public SystemGroup<EntityStore> getGroup() {
-            return EntityTrackerSystems.FIND_VISIBLE_ENTITIES_GROUP;
-        }
-
-        @Override
-        public Set<Dependency<EntityStore>> getDependencies() {
-            return dependencies;
-        }
 
         @Override
         public Query<EntityStore> getQuery() {
-            return query;
+            return Query.any();
         }
 
         @Override
-        public boolean isParallel(int archetypeChunkSize, int taskCount) {
-            return false;
-        }
-
-        @Override
-        public void tick(float dt, int index, ArchetypeChunk<EntityStore> chunk, Store<EntityStore> store,
-                         CommandBuffer<EntityStore> commandBuffer) {
+        public boolean appliesTo(ArchetypeChunk<EntityStore> viewerChunk, int viewerIndex, CommandBuffer<EntityStore> commandBuffer) {
             if (RULES.isEmpty()) {
-                return;
+                return false;
             }
             if (++sinceCleanup >= 600) {
                 sinceCleanup = 0;
                 prune();
             }
-            EntityTrackerSystems.EntityViewer viewer = chunk.getComponent(index, EntityTrackerSystems.EntityViewer.getComponentType());
-            PlayerRef player = chunk.getComponent(index, PlayerRef.getComponentType());
-            if (viewer == null || player == null) {
-                return;
+            return viewerChunk.getArchetype().contains(PlayerRef.getComponentType());
+        }
+
+        @Override
+        public boolean isHidden(ArchetypeChunk<EntityStore> viewerChunk, int viewerIndex, Ref<EntityStore> targetRef,
+                                CommandBuffer<EntityStore> commandBuffer) {
+            Rule rule = RULES.get(targetRef);
+            if (rule == null) {
+                return false;
             }
-            UUID uuid = player.getUuid();
-            Iterator<Ref<EntityStore>> it = viewer.visible.iterator();
-            while (it.hasNext()) {
-                Ref<EntityStore> ref = it.next();
-                Rule rule = RULES.get(ref);
-                if (rule != null && hiddenFrom(rule, uuid)) {
-                    viewer.hiddenCount++;
-                    it.remove();
-                }
-            }
+            PlayerRef player = viewerChunk.getComponent(viewerIndex, PlayerRef.getComponentType());
+            return player != null && hiddenFrom(rule, player.getUuid());
         }
     }
 }

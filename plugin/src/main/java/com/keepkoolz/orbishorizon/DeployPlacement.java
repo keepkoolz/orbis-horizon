@@ -102,7 +102,7 @@ final class DeployPlacement {
         return (x, y, z) -> water.contains(new Vector3i(x, y, z)) ? 1 : base.at(x, y, z);
     }
 
-    /** CellState reading the world (0.7 section reader). Out of height, solid blocks and non-water liquids count as 2. */
+    /** CellState reading the world (section reader). Out of height, solid blocks and non-water liquids count as 2. */
     static CellState worldState(com.hypixel.hytale.server.core.universe.world.World world) {
         com.hypixel.hytale.server.core.universe.world.accessor.SectionReader reader =
                 new com.hypixel.hytale.server.core.universe.world.accessor.SectionReader(world.getChunkStore());
@@ -362,10 +362,12 @@ final class DeployPlacement {
             Map.entry("Steamboat_Crate", new Crate("Steamboat.prefab.json", new Vector3i(0, 0, -12), Rotation.None)),
             // the skiff: the targeted cell is the stern, as for the steamboat (its stern is at z 4, the box has a free cell behind it).
             Map.entry("Steamboat_Skiff_Crate", new Crate("Steamboat_Skiff.prefab.json", new Vector3i(0, 0, -4), Rotation.None)),
-            // the quay plans of the stations (PlaceQuayInteraction): the pad and the pier end sit on the targeted block, the whole
-            // stations are turned so that their pad or pier end faces away from the player.
+            // the quay plans of the stations (PlaceQuayInteraction): the pad and the pier end sit on the targeted block. The whole
+            // boat station is turned so that its pier end faces away from the player. The whole balloon station is turned like the
+            // player (its door side, z = -2, faces them, the building extends away) and shifted one block in X to centre it
+            // (x -4..6) on the targeted column.
             Map.entry("Hotair_Balloon_Station_Plan_Pad", new Crate("Balloon_Station_Pad.prefab.json", new Vector3i(0, 1, 0), Rotation.None)),
-            Map.entry("Hotair_Balloon_Station_Plan_Full", new Crate("Balloon_Landing_zone.prefab.json", new Vector3i(0, 1, 0), Rotation.Ninety)),
+            Map.entry("Hotair_Balloon_Station_Plan_Full", new Crate("Balloon_Station.prefab.json", new Vector3i(-1, 1, 0), Rotation.None)),
             Map.entry("Hotair_Balloon_Boat_Station_Plan_Pier", new Crate("Boat_Station_Pier.prefab.json", new Vector3i(0, 1, 0), Rotation.OneEighty)),
             Map.entry("Hotair_Balloon_Boat_Station_Plan_Full", new Crate("Boat_Station.prefab.json", new Vector3i(0, 1, 0), Rotation.OneEighty)));
 }

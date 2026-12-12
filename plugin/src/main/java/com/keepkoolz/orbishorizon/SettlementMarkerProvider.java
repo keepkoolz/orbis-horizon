@@ -78,7 +78,7 @@ final class SettlementMarkerProvider implements WorldMapManager.MarkerProvider {
             }
             if (CompassFollow.takeRefresh(uuid, id)) {
                 // The tracker compares no menus: forget the marker so it goes out again in full.
-                player.getWorldMapTracker().getSentMarkers().remove(id);
+                player.getPlayerRef().getWorldMapTracker().getSentMarkers().remove(id);
             }
             boolean isKnown = known.known(worldName, uuid, s.id, sharingOn);
             StationMarkerProvider.Display mode = StationMarkerProvider.display(isKnown, isKnown && known.isShared(worldName, s.id), sharingOn);

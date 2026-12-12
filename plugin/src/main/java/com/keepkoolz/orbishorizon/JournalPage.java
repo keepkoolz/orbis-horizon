@@ -48,7 +48,7 @@ final class JournalPage extends InteractiveCustomUIPage<JournalPage.Data> {
     private String familyId;
     /** The item chosen on the family page, null for none. */
     private String selected;
-    /** Whether the station map is shown instead of the index or a family page. */
+    /** Whether the map of stations, villages and hamlets is shown instead of the index or a family page. */
     private boolean mapMode;
     /** Whether the rumours view is shown instead of the index or a family page. */
     private boolean rumoursMode;
@@ -117,7 +117,7 @@ final class JournalPage extends InteractiveCustomUIPage<JournalPage.Data> {
 
     private void buildIndex(UICommandBuilder cmd, UIEventBuilder events, DiscoveryStore.Album album, String worldName) {
         List<JournalView.IndexRow> rows = JournalView.index(album);
-        boolean mapEntry = !JournalMap.knownBalloonStations(worldName, playerRef.getUuid()).isEmpty();
+        boolean mapEntry = JournalMap.hasMap(worldName, playerRef.getUuid());
         cmd.set("#Intro.Visible", true);
         cmd.set("#IntroSpacer.Visible", true);
         cmd.set("#IntroHeading.Text", Texts.ui("journal.intro.heading"));
@@ -348,7 +348,7 @@ final class JournalPage extends InteractiveCustomUIPage<JournalPage.Data> {
                 }
                 case "Map" -> {
                     World world = store.getExternalData().getWorld();
-                    if (!JournalMap.knownBalloonStations(world.getName(), playerRef.getUuid()).isEmpty()) {
+                    if (JournalMap.hasMap(world.getName(), playerRef.getUuid())) {
                         mapMode = true;
                         selection.reset();
                     }

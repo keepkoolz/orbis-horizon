@@ -173,12 +173,6 @@ public final class CampChestFilter extends RefSystem<ChunkStore> {
         return all;
     }
 
-    private static final java.util.concurrent.ScheduledExecutorService RETRY = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "orbis-camp-chest-filter");
-        t.setDaemon(true);
-        return t;
-    });
-
     /**
      * After a deploy: installs the filter on the camp's chests on the world thread, retrying every 250 ms for up to 10 s while a
      * chest component does not exist yet. Independent of any contents, and of the RefSystem (the registry entry may not exist
@@ -196,7 +190,7 @@ public final class CampChestFilter extends RefSystem<ChunkStore> {
                 boolean done = installAround(world, shape, origin, rotation);
                 if (!done && tries < 40) {
                     try {
-                        RETRY.schedule(() -> attempt(world, shape, origin, rotation, tries + 1), 250, java.util.concurrent.TimeUnit.MILLISECONDS);
+                        OrbisHorizonPlugin.later(() -> attempt(world, shape, origin, rotation, tries + 1), 250);
                     } catch (RuntimeException ex) {
                         LOGGER.at(Level.WARNING).withCause(ex).log("Tent chest filter: retry failed");
                     }

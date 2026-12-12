@@ -225,7 +225,7 @@ final class HeldCratePreview {
     }
 
     private static ItemStack heldItem(Store<EntityStore> store, Ref<EntityStore> ref) {
-        // 0.7: the hotbar is its own component (Player.getInventory() is deprecated for removal).
+        // The hotbar is its own component.
         InventoryComponent.Hotbar hotbar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
         return hotbar == null ? null : hotbar.getActiveItem();
     }

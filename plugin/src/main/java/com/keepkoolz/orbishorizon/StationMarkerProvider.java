@@ -94,7 +94,7 @@ final class StationMarkerProvider implements WorldMapManager.MarkerProvider {
             }
             if (CompassFollow.takeRefresh(player.getUuid(), id)) {
                 // The tracker compares no menus: forget the marker so it goes out again in full.
-                player.getWorldMapTracker().getSentMarkers().remove(id);
+                player.getPlayerRef().getWorldMapTracker().getSentMarkers().remove(id);
             }
             SkyLog.Reached key = new SkyLog.Reached(s.origin.x, s.origin.y, s.origin.z);
             boolean isKnown = known.known(world.getName(), player.getUuid(), key);

@@ -632,12 +632,133 @@ public class TransitTests {
     /** the structure a plan places, by station kind and model. */
     static void quayStructureKind() {
         eq(Deployables.STATION_PAD, PlaceQuayInteraction.structureKind(Deployables.STATION_KIND, "Pad"));
-        eq(Deployables.STATION, PlaceQuayInteraction.structureKind(Deployables.STATION_KIND, "Full"));
+        eq(Deployables.STATION_FULL, PlaceQuayInteraction.structureKind(Deployables.STATION_KIND, "Full"));
         eq(Deployables.BOAT_STATION_PIER, PlaceQuayInteraction.structureKind(Deployables.BOAT_STATION_KIND, "Pad"));
         eq(Deployables.BOAT_STATION, PlaceQuayInteraction.structureKind(Deployables.BOAT_STATION_KIND, "Full"));
         eq(null, PlaceQuayInteraction.structureKind("tent", "Pad"));
         eq(null, PlaceQuayInteraction.structureKind(Deployables.STATION_KIND, "Half"));
         eq(null, PlaceQuayInteraction.structureKind(Deployables.STATION_KIND, null));
+    }
+
+    /** The player whole station: its kind is not a registry kind, its constants match the prefab, its geometry follows the four rotations. */
+    static void fullStationGeometry() throws Exception {
+        Deployables.Kind k = Deployables.STATION_FULL;
+        eq("Balloon_Station.prefab.json", k.prefabPath);
+        eq(null, Deployables.get(k.id));
+        eq(null, Deployables.forPrefab(k.prefabPath));
+        check(!Deployables.isStationKind(k.id), "not a station registry kind");
+        StructureShape shape = prefabShape("Balloon_Station.prefab.json");
+        int[] q = Deployables.FULL_STATION_QUAY;
+        int[] m = Deployables.FULL_STATION_MASTER_POS;
+        // the quay anchor is the only marker block, in the centre of a 7 x 7 plateau
+        long markers = shape.cells().stream().filter(c -> c.baseName().equals(k.anchorBlock)).count();
+        eq(1L, markers);
+        eq(k.anchorBlock, shape.cells().stream().filter(c -> c.x() == q[0] && c.y() == q[1] && c.z() == q[2]).findFirst().get().baseName());
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                final int x = q[0] + dx;
+                final int z = q[2] + dz;
+                check(shape.cells().stream().anyMatch(c -> c.x() == x && c.y() == q[1] && c.z() == z), "plateau cell " + dx + "," + dz);
+                check(shape.cells().stream().noneMatch(c -> c.x() == x && c.y() > q[1] && c.z() == z), "free column above " + dx + "," + dz);
+            }
+        }
+        // the master cell is free with a block under it and two free cells above
+        check(shape.cells().stream().noneMatch(c -> c.x() == m[0] && c.y() == m[1] && c.z() == m[2]), "master cell free");
+        check(shape.cells().stream().anyMatch(c -> c.x() == m[0] && c.y() == m[1] - 1 && c.z() == m[2]), "master floor");
+        check(shape.cells().stream().noneMatch(c -> c.x() == m[0] && (c.y() == m[1] + 1 || c.y() == m[1] + 2) && c.z() == m[2]), "master head room");
+        // the box is the box of the prefab, the foundation is its bottom layer
+        int minY = Integer.MAX_VALUE;
+        for (StructureShape.Cell c : shape.cells()) {
+            minY = Math.min(minY, c.y());
+            check(k.inPlaceVolume(c.x(), c.y(), c.z()), "cell in the place box");
+        }
+        eq(Deployables.FULL_STATION_FOUNDATION_Y, minY);
+        Vector3i origin = new Vector3i(100, 64, -40);
+        for (Rotation r : new Rotation[] {Rotation.None, Rotation.Ninety, Rotation.OneEighty, Rotation.TwoSeventy}) {
+            StationGeometry.Converted g = StationGeometry.fullStation(origin, r);
+            eq(r.rotateYaw(new Vector3i(-1, 0, -13), new Vector3i()).add(origin), g.master());
+            eq(r.rotateYaw(new Vector3i(1, 6, -11), new Vector3i()).add(origin), g.quay());
+            eq(r, g.quayRotation());
+            // the master looks towards the quay: forward = (-sin yaw, -cos yaw) points from the master to the quay, horizontally
+            double yaw = Math.toRadians(g.masterYaw());
+            double fx = -Math.sin(yaw);
+            double fz = -Math.cos(yaw);
+            double dx = g.quay().x - g.master().x;
+            double dz = g.quay().z - g.master().z;
+            double len = Math.sqrt(dx * dx + dz * dz);
+            check(Math.abs(fx - dx / len) < 1e-4 && Math.abs(fz - dz / len) < 1e-4, "master faces the quay " + r);
+        }
+        // the generated and converted stations keep their own geometry
+        eq(StationGeometry.convert(Deployables.STATION_KIND, origin, Rotation.None).master(), new Vector3i(104, 64, -33));
+    }
+
+    /** The foundation layer covers the whole box of the building, so the paste never leaves a one-block pit in the ground. */
+    static void fullStationFoundationSlab() throws Exception {
+        StructureShape shape = prefabShape("Balloon_Station.prefab.json");
+        int y = Deployables.FULL_STATION_FOUNDATION_Y;
+        int[] min = Deployables.FULL_STATION_PLACE_MIN;
+        int[] max = Deployables.FULL_STATION_PLACE_MAX;
+        for (int x = min[0]; x <= max[0]; x++) {
+            for (int z = min[2]; z <= max[2]; z++) {
+                final int cx = x;
+                final int cz = z;
+                check(shape.cells().stream().anyMatch(c -> c.x() == cx && c.y() == y && c.z() == cz), "foundation cell " + x + "," + z);
+            }
+        }
+    }
+
+    /** The room test of a whole station: the cells tested, with the layer to skip and the dock of the docked balloon given. */
+    static void fullStationRoomCells() throws Exception {
+        StructureShape station = prefabShape("Balloon_Station.prefab.json");
+        StructureShape balloon = prefabShape("Balloon_Public_Transport.prefab.json");
+        Vector3i origin = new Vector3i(50, 70, 50);
+        for (Rotation r : new Rotation[] {Rotation.None, Rotation.Ninety, Rotation.OneEighty, Rotation.TwoSeventy}) {
+            StationGeometry.Converted g = StationGeometry.fullStation(origin, r);
+            Vector3i dock = StationGeometry.dockOrigin(g.quay());
+            List<Vector3i> cells = StationPlacement.roomCells(station, balloon, origin, r, Deployables.FULL_STATION_FOUNDATION_Y, dock);
+            int foundation = (int) station.cells().stream().filter(c -> c.y() == Deployables.FULL_STATION_FOUNDATION_Y).count();
+            eq(154, foundation);
+            eq(station.cells().size() - 154 + balloon.cells().size(), cells.size());
+            for (StructureShape.Cell c : station.cells()) {
+                Vector3i p = c.rotated(r).add(origin);
+                check(cells.contains(p) == (c.y() != Deployables.FULL_STATION_FOUNDATION_Y), "station cell " + p);
+            }
+            for (StructureShape.Cell c : balloon.cells()) {
+                check(cells.contains(c.rotated(r).add(dock)), "balloon cell");
+            }
+        }
+        // the Landing_zone call keeps its grass layer and its own dock
+        StructureShape old = prefabShape("Balloon_Landing_zone.prefab.json");
+        List<Vector3i> oldCells = StationPlacement.roomCells(old, balloon, origin, Rotation.Ninety, Deployables.STATION_GRASS_Y,
+                StationPlacement.dockOrigin(origin, Rotation.Ninety));
+        long grass = old.cells().stream().filter(c -> c.y() == Deployables.STATION_GRASS_Y).count();
+        eq(old.cells().size() - (int) grass + balloon.cells().size(), oldCells.size());
+    }
+
+    /** The plan of the whole station: the door side of the prefab (its z = -2 edge) faces the player and the building stands beyond the target. */
+    static void fullStationPlanFacesPlayer() {
+        DeployPlacement.Crate crate = DeployPlacement.CRATES.get(QuayPlanPage.BALLOON_FULL);
+        Vector3i target = new Vector3i(10, 70, 10);
+        for (int quarter = 0; quarter < 4; quarter++) {
+            double yaw = quarter * Math.PI / 2;
+            DeployPlacement.Placement p = DeployPlacement.compute(target, new org.joml.Vector3d(10.5, 71, 10.5), yaw, crate.offset(),
+                    crate.rotationOffset());
+            double fx = -Math.sin(yaw);
+            double fz = -Math.cos(yaw);
+            // forward distance, from the target, of a cell of the prefab at world position
+            java.util.function.ToDoubleFunction<int[]> ahead = c -> {
+                Vector3i w = p.rotation().rotateYaw(new Vector3i(c[0], c[1], c[2]), new Vector3i()).add(p.origin());
+                return (w.x - target.x) * fx + (w.z - target.z) * fz;
+            };
+            double door = ahead.applyAsDouble(new int[] {1, 0, -2});
+            double back = ahead.applyAsDouble(new int[] {1, 0, -15});
+            check(door > 0 && back > door, "building beyond the target, door side nearest, quarter " + quarter);
+            // the middle of the building is on the line of sight through the aimed column
+            Vector3i w = p.rotation().rotateYaw(new Vector3i(1, 0, -8), new Vector3i()).add(p.origin());
+            double lateral = (w.x - target.x) * fz - (w.z - target.z) * fx;
+            check(Math.abs(lateral) < 1e-9, "centred on the aimed column, quarter " + quarter);
+            eq(target.y, p.origin().y - 1);
+        }
     }
 
     /** the room test of a pad: the pad layer, the free column, the 25 x 25 square up to the pad plus two, vegetation, unloaded sections. */
@@ -1112,6 +1233,50 @@ public class TransitTests {
     }
 
     /** The geometry built from given cells equals the one converted from the kind, for the four rotations. */
+    static void padClearingCells() {
+        Vector3i quay = new Vector3i(0, 10, 0);
+        Vector3i dock = new Vector3i(0, 13, 0);
+        StructureShape shape = StructureShape.ofCells(new java.util.ArrayList<>(List.of(
+                new StructureShape.Cell(0, 0, 0, "Wood_Planks"), new StructureShape.Cell(0, 1, 0, "Wood_Planks"),
+                new StructureShape.Cell(5, -1, 0, "Wood_Planks"), new StructureShape.Cell(5, 0, 0, "Wood_Planks"),
+                new StructureShape.Cell(10, 1, 0, "Wood_Planks"), new StructureShape.Cell(20, 5, 0, "Wood_Planks"))));
+        List<Vector3i> cells = PadClearing.cells(quay, shape, Rotation.None, dock, 20);
+        eq(cells.size(), new java.util.HashSet<>(cells).size());
+        // The swept column over the pad, and the whole 7 x 7 column up to the top of the sweep.
+        check(cells.contains(new Vector3i(0, 13, 0)), "pad sweep bottom");
+        check(cells.contains(new Vector3i(0, 34, 0)), "pad sweep top");
+        check(cells.contains(new Vector3i(3, 11, -3)), "7 x 7 column just above the pad");
+        check(cells.contains(new Vector3i(-3, 38, 3)), "7 x 7 column up to the sweep top (highest cell 18 + 20)");
+        check(!cells.contains(new Vector3i(3, 39, 3)), "nothing above the sweep top");
+        // The pad layer and the cells below are never emptied.
+        for (Vector3i c : cells) {
+            check(c.y > quay.y, "above the pad layer");
+        }
+        // One and two cells above the pad, outside the 7 x 7 column: kept, even when swept.
+        check(!cells.contains(new Vector3i(4, 11, 0)), "outside the column at pad + 1");
+        check(!cells.contains(new Vector3i(5, 12, 0)), "swept at pad + 2 outside the column");
+        // Above pad + 2 inside the 25 x 25 square: emptied where swept.
+        check(cells.contains(new Vector3i(5, 13, 0)), "swept above pad + 2");
+        check(cells.contains(new Vector3i(5, 33, 0)), "swept column top");
+        check(cells.contains(new Vector3i(10, 14, 0)), "swept column inside the square");
+        check(!cells.contains(new Vector3i(10, 13, 0)), "below the lowest cell of the column");
+        check(!cells.contains(new Vector3i(10, 35, 0)), "above the highest cell of the column");
+        // Not swept: no cell of the shape in the column.
+        check(!cells.contains(new Vector3i(8, 20, 0)), "unswept column outside the 7 x 7");
+        // Swept but outside the 25 x 25 square.
+        for (Vector3i c : cells) {
+            check(Math.abs(c.x) <= 12 && Math.abs(c.z) <= 12, "inside the square");
+        }
+        // The sweep follows the rotated shape.
+        Vector3i turned = Rotation.Ninety.rotateYaw(new Vector3i(10, 1, 0), new Vector3i()).add(dock);
+        List<Vector3i> rotated = PadClearing.cells(quay, shape, Rotation.Ninety, dock, 20);
+        check(rotated.contains(turned), "rotated sweep");
+        check(!rotated.contains(new Vector3i(10, 14, 0)), "unrotated column no longer swept");
+        // A shorter descent shortens the sweep and the column.
+        List<Vector3i> shorter = PadClearing.cells(quay, shape, Rotation.None, dock, 5);
+        check(shorter.contains(new Vector3i(0, 23, 0)) && !shorter.contains(new Vector3i(0, 24, 0)), "descent height");
+    }
+
     static void stationGeometryFromGivenCells() {
         Vector3i origin = new Vector3i(100, 64, -40);
         int[] quay = {Deployables.STATION_DOCK_ORIGIN[0], Deployables.STATION_DOCK_ORIGIN[1] - 3, Deployables.STATION_DOCK_ORIGIN[2]};
@@ -1498,6 +1663,8 @@ public class TransitTests {
 
     public static void main(String[] args) throws Exception {
         TestSupport.installApi();
+        run("pilotPoseReplacesFlySets", TransitTests::pilotPoseReplacesFlySets);
+        run("pilotPoseDetection", TransitTests::pilotPoseDetection);
         run("apiRegisterUsesConvertedGeometry", TransitTests::apiRegisterUsesConvertedGeometry);
         run("skiffRentalStep", TransitTests::skiffRentalStep);
         run("skiffRentalState", TransitTests::skiffRentalState);
@@ -1583,6 +1750,7 @@ public class TransitTests {
         run("tentContentsVersion", TransitTests::tentContentsVersion);
         run("stationFileRoundTrip", TransitTests::stationFileRoundTrip);
         run("stationGeometryFromGivenCells", TransitTests::stationGeometryFromGivenCells);
+        run("padClearingCells", TransitTests::padClearingCells);
         run("villageExplicitQuay", TransitTests::villageExplicitQuay);
         run("villageRepeatDetection", TransitTests::villageRepeatDetection);
         run("villageStationKind", TransitTests::villageStationKind);
@@ -1731,6 +1899,7 @@ public class TransitTests {
         run("journalSlots", TransitTests::journalSlots);
         run("journalMapAccept", TransitTests::journalMapAccept);
         run("journalMapPerLink", TransitTests::journalMapPerLink);
+        run("journalMapPlaceShown", TransitTests::journalMapPlaceShown);
         run("journalNavigation", TransitTests::journalNavigation);
         run("journalHidesUntouchedFamily", TransitTests::journalHidesUntouchedFamily);
         run("furnitureDiscoveryPersists", TransitTests::furnitureDiscoveryPersists);
@@ -1762,6 +1931,10 @@ public class TransitTests {
         run("quayNearestPending", TransitTests::quayNearestPending);
         run("quayStructureKind", TransitTests::quayStructureKind);
         run("quayPadVolume", TransitTests::quayPadVolume);
+        run("fullStationGeometry", TransitTests::fullStationGeometry);
+        run("fullStationFoundationSlab", TransitTests::fullStationFoundationSlab);
+        run("fullStationRoomCells", TransitTests::fullStationRoomCells);
+        run("fullStationPlanFacesPlayer", TransitTests::fullStationPlanFacesPlayer);
         run("pierDredge", TransitTests::pierDredge);
         run("quayVegetation", TransitTests::quayVegetation);
         run("quayPierOrigin", TransitTests::quayPierOrigin);
@@ -2274,6 +2447,56 @@ public class TransitTests {
         check(!AirshipCrew.ownedByOther(mine, others), "own pilot is kept");
         check(!AirshipCrew.ownedByOther(orphan, others), "orphan is kept");
         check(!AirshipCrew.ownedByOther(null, others), "no uuid is kept");
+    }
+
+    private static com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset.AnimationSet animSet(String path) {
+        return new com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset.AnimationSet(
+                new com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset.Animation[] {
+                        new com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset.Animation(null, path, 1f, 0.2f, true, 1f, new int[0], null)},
+                null);
+    }
+
+    private static Map<String, com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset.AnimationSet> playerLikeSets(boolean withAll) {
+        Map<String, com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset.AnimationSet> m = new HashMap<>();
+        m.put("Idle", animSet("idle"));
+        m.put("Walk", animSet("walk"));
+        m.put("FlyIdlePassive", animSet("look"));
+        for (String k : PilotPose.FLY_SETS) {
+            if (withAll || !k.equals("FlyBackward")) {
+                m.put(k, animSet(k));
+            }
+        }
+        return m;
+    }
+
+    private static void pilotPoseReplacesFlySets() {
+        var original = playerLikeSets(true);
+        var pose = original.get("Idle");
+        var variant = PilotPose.variantSets(original, pose);
+        for (String k : PilotPose.FLY_SETS) {
+            check(variant.get(k) == pose, "fly set replaced: " + k);
+        }
+        check(variant.get("Idle") == original.get("Idle"), "Idle untouched");
+        check(variant.get("Walk") == original.get("Walk"), "Walk untouched");
+        check(variant.get("FlyIdlePassive") == original.get("FlyIdlePassive"), "FlyIdlePassive untouched");
+        check(variant.size() == original.size(), "no key added");
+        check(original.get("Fly") != pose, "original map not modified");
+        var partial = PilotPose.variantSets(playerLikeSets(false), pose);
+        check(!partial.containsKey("FlyBackward"), "missing fly set not added");
+        check(partial.get("Fly") == pose, "present fly set replaced");
+    }
+
+    private static void pilotPoseDetection() {
+        var original = playerLikeSets(true);
+        check(!PilotPose.isVariant(original), "normal map is not a variant");
+        check(!PilotPose.isVariant(null), "null map is not a variant");
+        var pose = animSet("helm");
+        var variant = PilotPose.variantSets(original, pose);
+        check(PilotPose.isVariant(variant), "variant detected");
+        check(PilotPose.poseOf(variant) == pose, "pose read back");
+        check(PilotPose.poseOf(original) == null, "no pose in a normal map");
+        var again = PilotPose.variantSets(variant, pose);
+        check(PilotPose.isVariant(again) && PilotPose.poseOf(again) == pose, "idempotent on a variant");
     }
 
     /** Runs a case that provokes logged failures with the loggers of Extensions and OrbisHorizonApi silenced, then restores them. */
@@ -5581,7 +5804,7 @@ public class TransitTests {
                 "Hotair_Balloon_Station_Contract", "Hotair_Balloon_Boat_Station_Contract",
                 "Hotair_Balloon_Station_Plan_Pad", "Hotair_Balloon_Station_Plan_Full",
                 "Hotair_Balloon_Boat_Station_Plan_Pier", "Hotair_Balloon_Boat_Station_Plan_Full",
-                "Ship_Wheel", "Orbis_Explorer_Journal");
+                "Ship_Wheel", "Orbis_Explorer_Journal", "Orbis_Village_Sign_Balloon_Station");
         Set<String> found = new java.util.HashSet<>();
         int hidden = 0;
         List<Path> files;
@@ -8989,6 +9212,23 @@ public class TransitTests {
         eq(12, JournalMap.perLink(10));
         eq(3, JournalMap.perLink(100));
         eq(0, JournalMap.perLink(400));
+    }
+
+    private static void journalMapPlaceShown() throws Exception {
+        com.keepkoolz.orbishorizon.api.GeneratedSettlement.Origin st = new com.keepkoolz.orbishorizon.api.GeneratedSettlement.Origin(5, 64, 7);
+        com.keepkoolz.orbishorizon.api.GeneratedSettlement.Place withStation =
+                new com.keepkoolz.orbishorizon.api.GeneratedSettlement.Place("village", 10, 64, 10, 30, st);
+        com.keepkoolz.orbishorizon.api.GeneratedSettlement.Place noStation =
+                new com.keepkoolz.orbishorizon.api.GeneratedSettlement.Place("hamlet", 10, 64, 10, 30, null);
+        Set<Vector3i> onMap = Set.of(new Vector3i(5, 64, 7));
+        Set<Vector3i> elsewhere = Set.of(new Vector3i(9, 64, 9));
+        eq(false, JournalMap.placeShown("Fondebois", null, true, onMap));
+        eq(false, JournalMap.placeShown(null, noStation, true, onMap));
+        eq(false, JournalMap.placeShown("Fondebois", noStation, false, onMap));
+        eq(false, JournalMap.placeShown("Fondebois", withStation, true, onMap));
+        eq(true, JournalMap.placeShown("Fondebois", withStation, true, elsewhere));
+        eq(true, JournalMap.placeShown("Fondebois", withStation, true, Set.of()));
+        eq(true, JournalMap.placeShown("Les Saules", noStation, true, onMap));
     }
 
     private static void journalMapAccept() throws Exception {

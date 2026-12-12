@@ -447,8 +447,8 @@ final class StationMaster {
             if (ref == null || !ref.isValid()) {
                 continue;
             }
-            com.hypixel.hytale.server.npc.entities.NPCEntity npc =
-                    store.getComponent(ref, com.hypixel.hytale.server.npc.entities.NPCEntity.getComponentType());
+            com.hypixel.hytale.server.npc.components.NPCComponent npc =
+                    store.getComponent(ref, com.hypixel.hytale.server.npc.components.NPCComponent.getComponentType());
             if (npc != null && ROLE.equals(npc.getRoleName())) {
                 out.add(ref);
             }

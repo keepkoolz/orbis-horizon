@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.ui.builder.EventData;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.keepkoolz.orbishorizon.api.GeneratedSettlement;
 import org.joml.Vector3i;
 
 import java.util.ArrayList;
@@ -19,8 +20,10 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The station map page of the explorer's journal: the known balloon stations as named dots over both pages, and a second view
- * with the links of a chosen station or the kept route. The rules that read a forged click are pure and pinned by TransitTests.
+ * The map page of the explorer's journal: the known balloon stations as named clickable dots over both pages, the known villages
+ * and hamlets as named landmarks that cannot be clicked and play no part in routes, and a second view with the links of a
+ * chosen station or the kept route. The rules that read a forged click and the choice of the landmarks are pure and pinned by
+ * TransitTests.
  */
 final class JournalMap {
 
@@ -29,6 +32,8 @@ final class JournalMap {
     private static final int DASH_SIZE = 3;
     /** Size of the ring around the dot of the station the player stands in (a 48 x 48 pixel texture). */
     private static final int HERE_SIZE = 24;
+    /** Size of the landmark of a village or a hamlet (a 48 x 48 pixel texture). */
+    private static final int LANDMARK_SIZE = 24;
     /** Extra pixels of a name box over its estimated width, so that a font wider than the estimate is not cut. */
     private static final int LABEL_SLACK = 6;
     /** Links of the selected station drawn and listed, the nearest first. */
@@ -67,6 +72,50 @@ final class JournalMap {
             }
         }
         return out;
+    }
+
+    /** A village or a hamlet drawn on the map: its kind ("village" or "hamlet") and a node at its centre. */
+    record Landmark(String kind, StationRoutes.Node node) {
+    }
+
+    /**
+     * Whether a place gets a landmark: it has a place and a name, the player knows it, and its own station is not one of the
+     * stations drawn on the map (that dot stands for it). A place without a station, or whose station is not on the map, is shown.
+     */
+    static boolean placeShown(String name, GeneratedSettlement.Place p, boolean known, Set<Vector3i> mapStations) {
+        if (p == null || name == null || !known) {
+            return false;
+        }
+        GeneratedSettlement.Origin st = p.station();
+        return st == null || !mapStations.contains(new Vector3i(st.x(), st.y(), st.z()));
+    }
+
+    /** The landmarks of the villages and hamlets of the world that the player knows, given the stations drawn on the map. */
+    static List<Landmark> landmarks(String world, UUID player, List<StationRoutes.Node> stations) {
+        List<Landmark> out = new ArrayList<>();
+        Set<Vector3i> mapStations = new HashSet<>();
+        for (StationRoutes.Node n : stations) {
+            mapStations.add(n.origin());
+        }
+        KnownSettlements known = KnownSettlements.get();
+        boolean sharing = TransitSettings.markerSharing();
+        for (VillageLocks.Settlement s : VillageLocks.places(world)) {
+            GeneratedSettlement.Place p = s.place;
+            String name = s.name;
+            if (p == null || name == null) {
+                continue;
+            }
+            if (placeShown(name, p, known.known(world, player, s.id, sharing), mapStations)) {
+                out.add(new Landmark(p.kind(), new StationRoutes.Node(new Vector3i(p.x(), p.y(), p.z()), name, p.x() + 0.5, p.z() + 0.5, p.y())));
+            }
+        }
+        return out;
+    }
+
+    /** True when the map has something to show: a known balloon station or a landmark. */
+    static boolean hasMap(String world, UUID player) {
+        List<StationRoutes.Node> stations = nodes(knownBalloonStations(world, player));
+        return !stations.isEmpty() || !landmarks(world, player, stations).isEmpty();
     }
 
     /** The origin written as "x,y,z" when it is one of the known origins, null when malformed or unknown. */
@@ -143,6 +192,7 @@ final class JournalMap {
     static void build(UICommandBuilder cmd, UIEventBuilder events, World world, String worldName, UUID player, DiscoveryStore.Album album,
                       Selection selection, double hSpeed, double vSpeed, double playerX, double playerZ) {
         List<StationRoutes.Node> nodes = nodes(knownBalloonStations(worldName, player));
+        List<Landmark> landmarks = landmarks(worldName, player, nodes);
         Map<Vector3i, StationRoutes.Node> current = byOrigin(nodes);
         double maxSeconds = TransitSettings.transitMaxMinutes() * 60.0;
         cmd.set("#BookmarkRow.Visible", true);
@@ -166,15 +216,15 @@ final class JournalMap {
         if (selection.routeView) {
             buildRouteView(cmd, events, nodes, current, firstIdx, route, keptRoute, selection, maxSeconds, hSpeed, vSpeed);
         } else {
-            buildMapView(cmd, events, world, worldName, nodes, current, firstIdx, route, keptRoute, showable, selection, maxSeconds, hSpeed, vSpeed,
+            buildMapView(cmd, events, world, worldName, nodes, landmarks, current, firstIdx, route, keptRoute, showable, selection, maxSeconds, hSpeed, vSpeed,
                     StationMapView.currentStation(nodes, playerX, playerZ, StationDiscovery.DISCOVERY_RADIUS));
         }
     }
 
     /** The map over both pages. */
     private static void buildMapView(UICommandBuilder cmd, UIEventBuilder events, World world, String worldName,
-                                     List<StationRoutes.Node> nodes, Map<Vector3i, StationRoutes.Node> current, int firstIdx, DiscoveryStore.Route route,
-                                     boolean keptRoute, boolean showable, Selection selection, double maxSeconds,
+                                     List<StationRoutes.Node> nodes, List<Landmark> landmarks, Map<Vector3i, StationRoutes.Node> current,
+                                     int firstIdx, DiscoveryStore.Route route, boolean keptRoute, boolean showable, Selection selection, double maxSeconds,
                                      double hSpeed, double vSpeed, int here) {
         cmd.set("#MapSpread.Visible", true);
         cmd.set("#CompassBox #CompassN.Text", Texts.ui("journal.map.compass.n"));
@@ -186,17 +236,25 @@ final class JournalMap {
             cmd.set("#RouteButton #RouteButtonLabel.Text", Texts.ui("journal.map.showRoute"));
             events.addEventBinding(CustomUIEventBindingType.Activating, "#RouteButton", EventData.of("Action", "ShowRoute"));
         }
-        // Geographic projection, then stations pushed apart so that dots and names do not overlap.
-        List<String> names = new ArrayList<>(nodes.size());
-        List<Integer> labelWidths = new ArrayList<>(nodes.size());
-        for (StationRoutes.Node n : nodes) {
+        // Stations first (their indices are the ones of the events and routes), then the landmarks, for drawing only.
+        int stationCount = nodes.size();
+        List<StationRoutes.Node> all = new ArrayList<>(stationCount + landmarks.size());
+        all.addAll(nodes);
+        for (Landmark l : landmarks) {
+            all.add(l.node());
+        }
+        // Geographic projection, then points pushed apart so that dots, landmarks and names do not overlap.
+        List<String> names = new ArrayList<>(all.size());
+        List<Integer> labelWidths = new ArrayList<>(all.size());
+        for (StationRoutes.Node n : all) {
             names.add(n.name());
             labelWidths.add(n.name().length() * StationMapView.LABEL_CHAR_WIDTH);
         }
-        List<StationMapView.Point> points = StationMapView.spread(
-                StationMapView.project(nodes, StationMapView.MAP_WIDTH, StationMapView.MAP_HEIGHT, StationMapView.MARGIN),
+        List<StationMapView.Point> allPoints = StationMapView.spread(
+                StationMapView.project(all, StationMapView.MAP_WIDTH, StationMapView.MAP_HEIGHT, StationMapView.MARGIN),
                 labelWidths, StationMapView.MAP_WIDTH, StationMapView.MAP_HEIGHT, StationMapView.FORBIDDEN_ZONES);
-        appendStamps(cmd, nodes, points, labelWidths, worldName, world);
+        List<StationMapView.Point> points = allPoints.subList(0, stationCount);
+        appendStamps(cmd, all, allPoints, labelWidths, worldName, world);
         // Which stations stay inked, which dotted segments are drawn.
         Set<Integer> inked = new HashSet<>();
         List<int[]> segments = new ArrayList<>();
@@ -227,10 +285,15 @@ final class JournalMap {
             for (int i = 0; i < nodes.size(); i++) {
                 inked.add(i);
             }
-            cmd.set("#MapCaption.Text", Texts.ui("journal.map.hint"));
+            if (nodes.isEmpty()) {
+                // Landmarks only: no departure to pick.
+                cmd.set("#MapCaption.Text", "");
+            } else {
+                cmd.set("#MapCaption.Text", Texts.ui("journal.map.hint"));
+            }
         }
 
-        // Children of #MapArea, in drawing order: dashes, dots, then the names on top.
+        // Children of #MapArea, in drawing order: dashes, landmarks, dots, then the names on top.
         int child = 0;
         int perLink = perLink(segments.size());
         for (int[] seg : segments) {
@@ -238,6 +301,11 @@ final class JournalMap {
                 cmd.append("#MapArea", "Pages/Journal_MapDash.ui");
                 place(cmd, "#MapArea[" + child++ + "]", d.left() - DASH_SIZE / 2, d.top() - DASH_SIZE / 2, DASH_SIZE, DASH_SIZE);
             }
+        }
+        for (int i = 0; i < landmarks.size(); i++) {
+            StationMapView.Point p = allPoints.get(stationCount + i);
+            cmd.append("#MapArea", "hamlet".equals(landmarks.get(i).kind()) ? "Pages/Journal_MapHamlet.ui" : "Pages/Journal_MapVillage.ui");
+            place(cmd, "#MapArea[" + child++ + "]", p.left() - LANDMARK_SIZE / 2, p.top() - LANDMARK_SIZE / 2, LANDMARK_SIZE, LANDMARK_SIZE);
         }
         for (int i = 0; i < nodes.size(); i++) {
             StationMapView.Point p = points.get(i);
@@ -252,10 +320,15 @@ final class JournalMap {
             events.addEventBinding(CustomUIEventBindingType.Activating, sel,
                     new EventData().append("Action", "Station").append("Key", key(nodes.get(i).origin())));
         }
-        List<StationMapView.Label> labels = StationMapView.labels(points, names, StationMapView.MAP_WIDTH, StationMapView.MAP_HEIGHT);
+        List<StationMapView.Label> labels = StationMapView.labels(allPoints, names, StationMapView.MAP_WIDTH, StationMapView.MAP_HEIGHT);
         for (int i = 0; i < labels.size(); i++) {
             StationMapView.Label l = labels.get(i);
-            cmd.append("#MapArea", l.leftSide() ? "Pages/Journal_MapLabelRight.ui" : "Pages/Journal_MapLabel.ui");
+            boolean placeLabel = i >= stationCount;
+            if (placeLabel) {
+                cmd.append("#MapArea", l.leftSide() ? "Pages/Journal_MapPlaceLabelRight.ui" : "Pages/Journal_MapPlaceLabel.ui");
+            } else {
+                cmd.append("#MapArea", l.leftSide() ? "Pages/Journal_MapLabelRight.ui" : "Pages/Journal_MapLabel.ui");
+            }
             String sel = "#MapArea[" + child++ + "]";
             int width = names.get(i).length() * StationMapView.LABEL_CHAR_WIDTH + LABEL_SLACK;
             // The box keeps its edge next to the dot: the slack goes away from it.
@@ -271,7 +344,7 @@ final class JournalMap {
     }
 
     /**
-     * The ink stamps behind the dots in #MapStamps, one small .ui per texture (Journal_MapPine.ui and so on). The biome of each station is read once and kept (see {@link MapBiome}); a failure
+     * The ink stamps behind the dots in #MapStamps, one small .ui per texture (Journal_MapPine.ui and so on), for the stations and the landmarks together. The biome of each point is read once and kept (see {@link MapBiome}); a failure
      * leaves the background empty and the rest of the map intact.
      */
     private static void appendStamps(UICommandBuilder cmd, List<StationRoutes.Node> nodes, List<StationMapView.Point> points,

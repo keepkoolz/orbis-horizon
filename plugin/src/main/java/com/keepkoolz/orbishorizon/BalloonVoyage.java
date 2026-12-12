@@ -346,6 +346,10 @@ final class BalloonVoyage {
                 f.lastCheckedOrigin.z = v.dock[2];
                 v.phase = Phase.DESCEND;
                 m.lastProgressMs = now;
+                if (f.recall != null && f.recall.station.quay != null) {
+                    PadClearing.clear(world, f.recall.station.quay, s, f.rotation, new Vector3i(v.dock[0], v.dock[1], v.dock[2]),
+                            Math.max(0, f.lastCheckedOrigin.y - v.dock[1]));
+                }
             }
             return climbing;
         }

@@ -103,7 +103,7 @@ public class PlaceQuayInteraction extends SimpleInstantInteraction {
     /**
      * Message key of the refusal of a quay at the given anchor for a station without a quay, null when there is none. Pure. op is
      * whether the player is an operator. A pad alone must be at most PAD_REACH blocks from the master (horizontal distance, balloon
-     * station only): a whole station moves the master into its hut, and the pier end of a boat station has no reach.
+     * station only): a whole station moves the master to its counter, and the pier end of a boat station has no reach.
      */
     static String refusal(TransitNetwork.Station pending, UUID player, boolean op, Vector3i quay, String kind, boolean full) {
         if (!op && (pending.owner == null || !pending.owner.equals(player))) {
@@ -167,7 +167,7 @@ public class PlaceQuayInteraction extends SimpleInstantInteraction {
             return boat ? Deployables.BOAT_STATION_PIER : Deployables.STATION_PAD;
         }
         if ("Full".equals(model)) {
-            return boat ? Deployables.BOAT_STATION : Deployables.STATION;
+            return boat ? Deployables.BOAT_STATION : Deployables.STATION_FULL;
         }
         return null;
     }
@@ -304,7 +304,8 @@ public class PlaceQuayInteraction extends SimpleInstantInteraction {
                 return;
             }
         }
-        StationGeometry.Converted conv = full ? StationGeometry.convert(stationKind, origin, rotation) : null;
+        StationGeometry.Converted conv = !full ? null
+                : boat ? StationGeometry.convert(stationKind, origin, rotation) : StationGeometry.fullStation(origin, rotation);
         Vector3i quay = full ? conv.quay() : origin;
 
         String refusal = refusal(pending, uuid, op, quay, stationKind, full);
@@ -315,7 +316,7 @@ public class PlaceQuayInteraction extends SimpleInstantInteraction {
         }
 
         if (full) {
-            // The master walks into the hut: the 64-block rule is read again on its final cell.
+            // The master moves to its cell in the prefab: the 64-block rule is read again on its final cell.
             List<TransitNetwork.Station> sameKindAll = new ArrayList<>();
             for (TransitNetwork.Station s : TransitNetwork.get().stations(world.getName())) {
                 if (s.kind.equals(stationKind)) {
@@ -370,7 +371,8 @@ public class PlaceQuayInteraction extends SimpleInstantInteraction {
             // Wood and stone follow the biome and zone (read before the paste, applied after it).
             StationPlacement.Look look = StationPlacement.readLook(world, kind, origin);
             IPrefabBuffer buffer = PrefabBufferUtil.getCached(path);
-            int keepLayerY = full && !boat ? Deployables.STATION_GRASS_Y : Integer.MIN_VALUE;
+            // The stone foundation of the whole station replaces the ground: no layer of the terrain is kept.
+            int keepLayerY = Integer.MIN_VALUE;
             // A whole station inscribes only its quay: the pad or pier end, pasted again below like a plan of the quay alone.
             BalloonManager.pasteKeepingTerrain(buffer, world, shape, origin, rotation, 1 | 8, commandBuffer, kind.id,
                     Ownership.of(uuid, null), keepLayerY, !full);
@@ -407,7 +409,7 @@ public class PlaceQuayInteraction extends SimpleInstantInteraction {
             try {
                 Store<EntityStore> store = world.getEntityStore().getStore();
                 if (full) {
-                    // The master walks into the hut of the whole station: the same NPC is created again at the new cell.
+                    // The master moves to the cell of the whole station: the same NPC is created again there.
                     StationMaster.moveMaster(store, world, station);
                 }
                 openNameWindow(world, playerRef, station);
@@ -478,8 +480,9 @@ public class PlaceQuayInteraction extends SimpleInstantInteraction {
             return new Room(berth, List.of(), dig, water);
         }
         if (full) {
+            // The stone foundation replaces the targeted ground: its layer is not tested. The balloon docks above the quay.
             Refusal room = StationPlacement.balloonRoomRefusal(world, shape, Deployables.BALLOON_PUBLIC.shape(), origin, rotation,
-                    StationPlacement::isVegetation);
+                    Deployables.FULL_STATION_FOUNDATION_Y, StationGeometry.dockOrigin(quay), StationPlacement::isVegetation);
             if (room != null) {
                 return Room.refused(room);
             }
