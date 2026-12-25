@@ -18,6 +18,9 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 
+import com.keepkoolz.orbishorizon.api.ConfigChoiceRow;
+import com.keepkoolz.orbishorizon.api.ConfigEntry;
+import com.keepkoolz.orbishorizon.api.ConfigNumberRow;
 import com.keepkoolz.orbishorizon.api.ConfigRow;
 
 import java.util.ArrayList;
@@ -25,12 +28,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.IntSupplier;
 import java.util.logging.Level;
 
 /**
- * Configuration window of the mod (/orbishorizon config, ops only): a search box and a scrolling list with one section per
- * topic (recipes, world, map, transit, camping, passengers). Every change is applied and saved at once, then the list is redrawn. The search
- * box is not rebuilt, so typing is not interrupted. Each event checks that the player is still an op.
+ * Configuration window of the mod (/orbishorizon config, ops only): a search box, a row of tabs and a scrolling list with one
+ * section per topic. A search lists the matching rows of every tab. Every change is applied and saved at once, then the tabs and
+ * the list are redrawn. The search box is not rebuilt, so typing is not interrupted. Each event checks that the player is still
+ * an op.
  */
 final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
@@ -69,7 +75,14 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
         Double number;
     }
 
+    /** Adds one row to the list. */
+    @FunctionalInterface
+    private interface Row {
+        void add(UICommandBuilder cmd, UIEventBuilder events, int[] index);
+    }
+
     private String query = "";
+    private ConfigLayout.Tab tab = ConfigLayout.Tab.RECIPES;
 
     ConfigPage(PlayerRef player) {
         super(player, CustomPageLifetime.CanDismiss, Data.CODEC);
@@ -81,104 +94,143 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
         cmd.set("#TitleText.Text", Message.translation("server.orbis_horizon.ui.config.title"));
         events.addEventBinding(CustomUIEventBindingType.ValueChanged, "#SearchInput",
                 EventData.of("@SearchQuery", "#SearchInput.Value"), false);
-        fillList(cmd, events);
+        fill(cmd, events);
     }
 
-    /** Clears and refills the list for the current search query. A section with no visible row is left out. */
-    private void fillList(UICommandBuilder cmd, UIEventBuilder events) {
+    /** Clears and refills the tab row and the list for the active tab and the current search query. */
+    private void fill(UICommandBuilder cmd, UIEventBuilder events) {
+        List<ConfigLayout.Section<Row>> sections = sections(playerRef.getLanguage());
+        List<ConfigLayout.Tab> tabs = ConfigLayout.tabs(sections);
+        tab = ConfigLayout.active(tabs, tab);
+        fillTabs(cmd, events, sections, tabs);
         cmd.clear("#List");
         int[] index = {0};
-        String lang = playerRef.getLanguage();
+        boolean first = true;
+        for (ConfigLayout.Section<Row> s : ConfigLayout.listed(sections, tab, query)) {
+            if (!first) {
+                cmd.append("#List", "Pages/Config_Separator.ui");
+                index[0]++;
+            }
+            first = false;
+            section(cmd, index, s.titleKey());
+            for (ConfigLayout.Item<Row> item : s.items()) {
+                item.row().add(cmd, events, index);
+            }
+        }
+    }
 
-        List<String> recipes = new ArrayList<>();
+    private void fillTabs(UICommandBuilder cmd, UIEventBuilder events, List<ConfigLayout.Section<Row>> sections,
+                          List<ConfigLayout.Tab> tabs) {
+        cmd.clear("#Tabs");
+        for (int i = 0; i < tabs.size(); i++) {
+            ConfigLayout.Tab t = tabs.get(i);
+            cmd.append("#Tabs", t == tab ? "Pages/Config_TabActive.ui" : "Pages/Config_Tab.ui");
+            String sel = "#Tabs[" + i + "]";
+            String label = switch (t) {
+                case RECIPES -> UI + "tab.recipes";
+                // The world tab belongs to the extension and takes the name of its first section.
+                case WORLD -> sections.stream().filter(s -> s.tab() == ConfigLayout.Tab.WORLD).findFirst().orElseThrow().titleKey();
+                case GAMEPLAY -> UI + "tab.gameplay";
+                case SERVER -> UI + "tab.server";
+            };
+            cmd.set(sel + ".Text", Message.translation(label));
+            events.addEventBinding(CustomUIEventBindingType.Activating, sel,
+                    new EventData().append("Action", "Tab").append("Key", t.name()), false);
+        }
+    }
+
+    /** Every section of the page with all its rows, whatever the tab and the query. */
+    private List<ConfigLayout.Section<Row>> sections(String lang) {
+        List<ConfigLayout.Section<Row>> out = new ArrayList<>();
+        List<ConfigLayout.Item<Row>> recipes = new ArrayList<>();
         for (String id : ModRecipes.ITEMS) {
-            if (ConfigSearch.matches(recipeLabel(id, lang), query) || ConfigSearch.matches(id, query)) {
-                recipes.add(id);
-            }
+            recipes.add(new ConfigLayout.Item<>((cmd, events, index) -> toggleRow(cmd, events, index, id,
+                    Message.translation(recipeKey(id)), id, RecipeToggles.enabled(id)), List.of(recipeLabel(id, lang), id)));
         }
-        if (!recipes.isEmpty()) {
-            section(cmd, index, "section.recipes");
-            for (String id : recipes) {
-                toggleRow(cmd, events, index, id, Message.translation(recipeKey(id)), id, RecipeToggles.enabled(id));
-            }
-        }
-        fillExtensionRows(cmd, events, index, lang);
-        if (settingVisible(MARKER_SHARING, lang)) {
-            section(cmd, index, "section.map");
-            toggleRow(cmd, events, index, MARKER_SHARING, Message.translation(UI + MARKER_SHARING), null, TransitSettings.markerSharing());
-        }
-        boolean fareShown = settingVisible(FARE, lang);
-        boolean editableShown = settingVisible(GENERATED_EDITABLE, lang);
-        boolean villagesShown = settingVisible(VILLAGES_EDITABLE, lang);
-        boolean essencesShown = settingVisible(CONTRACT_ESSENCES, lang);
-        boolean concentratedShown = settingVisible(CONTRACT_CONCENTRATED, lang);
-        boolean maxMinutesShown = settingVisible(TRANSIT_MAX_MINUTES, lang);
-        if (fareShown || editableShown || villagesShown || essencesShown || concentratedShown || maxMinutesShown) {
-            section(cmd, index, "section.transit");
-        }
-        if (fareShown) {
-            toggleRow(cmd, events, index, FARE, Message.translation(UI + FARE), null, TransitSettings.fareEnabled());
-        }
-        if (editableShown) {
-            toggleRow(cmd, events, index, GENERATED_EDITABLE, Message.translation(UI + GENERATED_EDITABLE), null,
-                    TransitSettings.generatedStationsEditable());
-        }
-        if (villagesShown) {
-            toggleRow(cmd, events, index, VILLAGES_EDITABLE, Message.translation(UI + VILLAGES_EDITABLE), null,
-                    TransitSettings.generatedVillagesEditable());
-        }
-        if (essencesShown) {
-            numberRow(cmd, events, index, CONTRACT_ESSENCES, TransitSettings.contractEssences());
-        }
-        if (concentratedShown) {
-            numberRow(cmd, events, index, CONTRACT_CONCENTRATED, TransitSettings.contractConcentrated());
-        }
-        if (maxMinutesShown) {
-            numberRow(cmd, events, index, TRANSIT_MAX_MINUTES, TransitSettings.transitMaxMinutes());
-        }
-        if (settingVisible(PACK_BACK, lang)) {
-            section(cmd, index, "section.camping");
-            toggleRow(cmd, events, index, PACK_BACK, Message.translation(UI + PACK_BACK), null, TransitSettings.packBackView());
-        }
-        if (settingVisible(DISCOVERY, lang)) {
-            section(cmd, index, "section.exploration");
-            toggleRow(cmd, events, index, DISCOVERY, Message.translation(UI + DISCOVERY), null, TransitSettings.furnitureDiscovery());
-        }
-        if (settingVisible(PROTECT, lang)) {
-            section(cmd, index, "section.passengers");
-            choiceRow(cmd, events, index, PROTECT, PassengerProtection.Mode.values(), PassengerProtection.mode());
-        }
-        if (settingVisible(CONSOLE_LOG_LEVEL, lang)) {
-            section(cmd, index, "section.server");
-            choiceRow(cmd, events, index, CONSOLE_LOG_LEVEL, ConsoleLogs.Threshold.values(), TransitSettings.consoleLogLevel());
-        }
+        out.add(new ConfigLayout.Section<>(ConfigLayout.Tab.RECIPES, UI + "section.recipes", recipes));
+        out.addAll(extensionSections(lang));
+        out.add(gameplay("section.map", List.of(
+                toggle(lang, MARKER_SHARING, TransitSettings::markerSharing))));
+        out.add(gameplay("section.transit", List.of(
+                toggle(lang, FARE, TransitSettings::fareEnabled),
+                toggle(lang, GENERATED_EDITABLE, TransitSettings::generatedStationsEditable),
+                toggle(lang, VILLAGES_EDITABLE, TransitSettings::generatedVillagesEditable),
+                number(lang, CONTRACT_ESSENCES, TransitSettings::contractEssences),
+                number(lang, CONTRACT_CONCENTRATED, TransitSettings::contractConcentrated),
+                number(lang, TRANSIT_MAX_MINUTES, TransitSettings::transitMaxMinutes))));
+        out.add(gameplay("section.camping", List.of(toggle(lang, PACK_BACK, TransitSettings::packBackView))));
+        out.add(gameplay("section.exploration", List.of(toggle(lang, DISCOVERY, TransitSettings::furnitureDiscovery))));
+        out.add(gameplay("section.passengers", List.of(setting(lang, PROTECT, (cmd, events, index) ->
+                choiceRow(cmd, events, index, PROTECT, PassengerProtection.Mode.values(), PassengerProtection.mode())))));
+        out.add(new ConfigLayout.Section<>(ConfigLayout.Tab.SERVER, UI + "section.server", List.of(
+                setting(lang, CONSOLE_LOG_LEVEL, (cmd, events, index) -> choiceRow(cmd, events, index, CONSOLE_LOG_LEVEL,
+                        ConsoleLogs.Threshold.values(), TransitSettings.consoleLogLevel())))));
+        return out;
     }
 
-    /** The rows of the extension, grouped by section in order of arrival. A section with no visible row is left out. */
-    private void fillExtensionRows(UICommandBuilder cmd, UIEventBuilder events, int[] index, String lang) {
-        List<ConfigRow> rows = Extensions.configRows();
-        Map<String, List<ConfigRow>> bySection = new LinkedHashMap<>();
-        for (ConfigRow r : rows) {
-            if (ConfigSearch.matches(ItemNames.translate(lang, r.labelKey()), query) || ConfigSearch.matches(r.key(), query)) {
-                bySection.computeIfAbsent(r.sectionKey(), k -> new ArrayList<>()).add(r);
-            }
-        }
-        for (Map.Entry<String, List<ConfigRow>> e : bySection.entrySet()) {
-            cmd.append("#List", "Pages/Config_Section.ui");
-            cmd.set("#List[" + index[0]++ + "] #Label.Text", Message.translation(e.getKey()));
-            for (ConfigRow r : e.getValue()) {
-                toggleRow(cmd, events, index, r.key(), Message.translation(r.labelKey()), null, Extensions.readRow(r));
-            }
-        }
+    private static ConfigLayout.Section<Row> gameplay(String key, List<ConfigLayout.Item<Row>> items) {
+        return new ConfigLayout.Section<>(ConfigLayout.Tab.GAMEPLAY, UI + key, items);
     }
 
-    private boolean settingVisible(String key, String lang) {
-        return ConfigSearch.matches(ItemNames.translate(lang, UI + key), query) || ConfigSearch.matches(key, query);
+    /** A built-in setting, searched by its translated label and its key. */
+    private static ConfigLayout.Item<Row> setting(String lang, String key, Row row) {
+        String label = ItemNames.translate(lang, UI + key);
+        return new ConfigLayout.Item<>(row, List.of(label == null ? "" : label, key));
+    }
+
+    private ConfigLayout.Item<Row> toggle(String lang, String key, BooleanSupplier read) {
+        return setting(lang, key, (cmd, events, index) ->
+                toggleRow(cmd, events, index, key, Message.translation(UI + key), null, read.getAsBoolean()));
+    }
+
+    private ConfigLayout.Item<Row> number(String lang, String key, IntSupplier read) {
+        return setting(lang, key, (cmd, events, index) -> numberRow(cmd, events, index, "Pages/Config_NumberRow.ui", key,
+                Message.translation(UI + key), read.getAsInt()));
+    }
+
+    /** The rows of the extension, grouped by section in order of arrival. */
+    private List<ConfigLayout.Section<Row>> extensionSections(String lang) {
+        Map<String, List<ConfigLayout.Item<Row>>> bySection = new LinkedHashMap<>();
+        for (ConfigEntry entry : Extensions.configEntries()) {
+            String label = ItemNames.translate(lang, entry.labelKey());
+            label = label == null ? "" : label;
+            List<String> searched = new ArrayList<>();
+            searched.add(entry.key());
+            Row row;
+            if (entry instanceof ConfigRow t) {
+                Message message = Message.translation(t.labelKey());
+                if (t.param() != null) {
+                    message = message.param(t.param().name(), t.param().value());
+                    label = label.replace("{" + t.param().name() + "}", t.param().value());
+                    searched.add(t.param().value());
+                }
+                Message shown = message;
+                row = (cmd, events, index) -> toggleRow(cmd, events, index, t.key(), shown, null, Extensions.readRow(t));
+            } else if (entry instanceof ConfigNumberRow n) {
+                String template = n.min() == 0 ? "Pages/Config_PercentRow.ui" : "Pages/Config_NumberRow.ui";
+                row = (cmd, events, index) -> numberRow(cmd, events, index, template, n.key(),
+                        Message.translation(n.labelKey()), Extensions.readNumber(n));
+            } else {
+                ConfigChoiceRow c = (ConfigChoiceRow) entry;
+                row = (cmd, events, index) -> {
+                    List<DropdownEntryInfo> entries = new ArrayList<>();
+                    for (String value : c.values()) {
+                        entries.add(new DropdownEntryInfo(LocalizableString.fromMessageId(c.labelKey() + "." + value), value));
+                    }
+                    dropdownRow(cmd, events, index, c.key(), Message.translation(c.labelKey()), entries, Extensions.readChoice(c));
+                };
+            }
+            searched.add(label);
+            bySection.computeIfAbsent(entry.sectionKey(), k -> new ArrayList<>()).add(new ConfigLayout.Item<>(row, searched));
+        }
+        List<ConfigLayout.Section<Row>> out = new ArrayList<>();
+        bySection.forEach((key, items) -> out.add(new ConfigLayout.Section<>(ConfigLayout.Tab.WORLD, key, items)));
+        return out;
     }
 
     private static void section(UICommandBuilder cmd, int[] index, String key) {
         cmd.append("#List", "Pages/Config_Section.ui");
-        cmd.set("#List[" + index[0]++ + "] #Label.Text", Message.translation(UI + key));
+        cmd.set("#List[" + index[0]++ + "] #Label.Text", Message.translation(key));
     }
 
     private void toggleRow(UICommandBuilder cmd, UIEventBuilder events, int[] index, String key, Message label, String itemId, boolean on) {
@@ -195,28 +247,34 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
                 new EventData().append("Action", "Toggle").append("Key", key).append("@Checked", sel + " #Input.Value"), false);
     }
 
-    /** A whole number row. The label is the key {@code ui.config.<key>}. */
-    private void numberRow(UICommandBuilder cmd, UIEventBuilder events, int[] index, String key, int value) {
-        cmd.append("#List", "Pages/Config_NumberRow.ui");
+    /** A whole number row of the given template, which sets the bounds of the field. */
+    private void numberRow(UICommandBuilder cmd, UIEventBuilder events, int[] index, String template, String key, Message label,
+                           int value) {
+        cmd.append("#List", template);
         String sel = "#List[" + index[0]++ + "]";
-        cmd.set(sel + " #Label.Text", Message.translation(UI + key));
+        cmd.set(sel + " #Label.Text", label);
         cmd.set(sel + " #Input.Value", value);
         events.addEventBinding(CustomUIEventBindingType.ValueChanged, sel + " #Input",
                 new EventData().append("Action", "Number").append("Key", key).append("@Number", sel + " #Input.Value"), false);
     }
 
-    /** A dropdown row. Entry labels are the keys {@code <key>.<constant name in lower case>}, values the constant names. */
+    /** A dropdown row of a built-in setting. Entry labels are the keys {@code <key>.<constant name in lower case>}, values the constant names. */
     private void choiceRow(UICommandBuilder cmd, UIEventBuilder events, int[] index, String key, Enum<?>[] choices, Enum<?> current) {
-        cmd.append("#List", "Pages/Config_ChoiceRow.ui");
-        String sel = "#List[" + index[0]++ + "]";
-        cmd.set(sel + " #Label.Text", Message.translation(UI + key));
         List<DropdownEntryInfo> entries = new ArrayList<>();
         for (Enum<?> c : choices) {
             entries.add(new DropdownEntryInfo(
                     LocalizableString.fromMessageId(UI + key + "." + c.name().toLowerCase(java.util.Locale.ROOT)), c.name()));
         }
+        dropdownRow(cmd, events, index, key, Message.translation(UI + key), entries, current.name());
+    }
+
+    private void dropdownRow(UICommandBuilder cmd, UIEventBuilder events, int[] index, String key, Message label,
+                             List<DropdownEntryInfo> entries, String current) {
+        cmd.append("#List", "Pages/Config_ChoiceRow.ui");
+        String sel = "#List[" + index[0]++ + "]";
+        cmd.set(sel + " #Label.Text", label);
         cmd.set(sel + " #Input.Entries", entries);
-        cmd.set(sel + " #Input.Value", current.name());
+        cmd.set(sel + " #Input.Value", current);
         events.addEventBinding(CustomUIEventBindingType.ValueChanged, sel + " #Input",
                 new EventData().append("Action", "Choice").append("Key", key).append("@Choice", sel + " #Input.Value"), false);
     }
@@ -237,12 +295,14 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
                 return; // the list is not redrawn: the field being typed in keeps its text
             } else if ("Choice".equals(data.action) && data.key != null && data.choice != null) {
                 applyChoice(data.key, data.choice);
+            } else if ("Tab".equals(data.action) && data.key != null) {
+                tab = ConfigLayout.Tab.valueOf(data.key);
             } else {
                 return;
             }
             UICommandBuilder cmd = new UICommandBuilder();
             UIEventBuilder events = new UIEventBuilder();
-            fillList(cmd, events);
+            fill(cmd, events);
             sendUpdate(cmd, events, false);
         } catch (RuntimeException e) {
             LOGGER.at(Level.WARNING).withCause(e).log("Configuration page: event not handled");
@@ -251,8 +311,7 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
     }
 
     private static void applyToggle(String key, boolean on) {
-        ConfigRow row = Extensions.configRow(key);
-        if (row != null) {
+        if (Extensions.configEntry(key) instanceof ConfigRow row) {
             Extensions.writeRow(row, on);
             return;
         }
@@ -268,6 +327,10 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
     }
 
     private static void applyNumber(String key, double value) {
+        if (Extensions.configEntry(key) instanceof ConfigNumberRow row) {
+            Extensions.writeNumber(row, value);
+            return;
+        }
         if (Double.isNaN(value) || value < 1 || value > 1_000_000) return;
         int n = (int) Math.round(value);
         switch (key) {
@@ -279,6 +342,10 @@ final class ConfigPage extends InteractiveCustomUIPage<ConfigPage.Data> {
     }
 
     private static void applyChoice(String key, String name) {
+        if (Extensions.configEntry(key) instanceof ConfigChoiceRow row) {
+            Extensions.writeChoice(row, name);
+            return;
+        }
         try {
             switch (key) {
                 case PROTECT -> PassengerProtection.setMode(PassengerProtection.Mode.valueOf(name));

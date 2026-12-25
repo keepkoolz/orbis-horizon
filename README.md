@@ -87,7 +87,7 @@ Some of the furniture you stumble upon cannot be built anywhere: a bed in a lost
 - Friends standing on board when you take off travel with you, seated, and watch the sky from outside the vehicle. Passengers can leave mid-flight with a glider. Other players see you fly by.
 - Stations keep the sky above their landing pad clear.
 
-Orbis Horizon 2.6 needs Hytale 0.8. Version 2.5 is the last one for Hytale 0.7, and version 1.5 the last one for Hytale 0.6.8.
+Orbis Horizon 2.7 needs Hytale 0.8. Version 2.5 is the last one for Hytale 0.7, and version 1.5 the last one for Hytale 0.6.8.
 
 The wiki explains how to fly each vehicle, how to found your stations and the administrator commands.
 

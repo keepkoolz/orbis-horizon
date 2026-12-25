@@ -1,0 +1,5 @@
+$C = "../Common.ui";
+
+$C.@ContentSeparator {
+  @Anchor = (Top: 8);
+}

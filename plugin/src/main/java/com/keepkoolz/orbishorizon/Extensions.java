@@ -4,6 +4,9 @@ import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.server.core.command.system.AbstractCommand;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.keepkoolz.orbishorizon.api.ConfigChoiceRow;
+import com.keepkoolz.orbishorizon.api.ConfigEntry;
+import com.keepkoolz.orbishorizon.api.ConfigNumberRow;
 import com.keepkoolz.orbishorizon.api.ConfigRow;
 import com.keepkoolz.orbishorizon.api.Extension;
 import com.keepkoolz.orbishorizon.api.OrbisHorizonApi;
@@ -128,38 +131,51 @@ final class Extensions {
     }
 
     /** The extension's rows without the null and invalid ones, the reserved keys and the duplicates. Never null. */
-    static List<ConfigRow> configRows() {
+    static List<ConfigEntry> configEntries() {
         Extension e = extension();
-        List<ConfigRow> out = new ArrayList<>();
+        List<ConfigEntry> out = new ArrayList<>();
         if (e == null) {
             return out;
         }
-        List<ConfigRow> rows;
         try {
-            rows = e.configRows();
-        } catch (RuntimeException | LinkageError ex) {
-            fail(ex, "configRows");
-            return out;
-        }
-        if (rows == null) {
-            return out;
-        }
-        Set<String> seen = new HashSet<>();
-        for (ConfigRow r : rows) {
-            if (!valid(r) || reserved(r.key()) || !seen.add(r.key())) {
-                if (r != null && REPORTED.add(String.valueOf(r.key()))) {
-                    LOGGER.at(Level.WARNING).log("Extension config row ignored: %s", r.key());
-                }
-                continue;
+            List<? extends ConfigEntry> rows = e.configEntries();
+            if (rows == null) {
+                return out;
             }
-            out.add(r);
+            Set<String> seen = new HashSet<>();
+            for (ConfigEntry r : rows) {
+                if (!valid(r) || reserved(r.key()) || !seen.add(r.key())) {
+                    if (r != null && REPORTED.add(String.valueOf(r.key()))) {
+                        LOGGER.at(Level.WARNING).log("Extension config row ignored: %s", r.key());
+                    }
+                    continue;
+                }
+                out.add(r);
+            }
+        } catch (RuntimeException | LinkageError ex) {
+            fail(ex, "configEntries");
         }
         return out;
     }
 
-    private static boolean valid(ConfigRow r) {
-        return r != null && notEmpty(r.key()) && notEmpty(r.sectionKey()) && notEmpty(r.labelKey()) && r.read() != null
-                && r.write() != null;
+    private static boolean valid(ConfigEntry r) {
+        if (r == null || !notEmpty(r.key()) || !notEmpty(r.sectionKey()) || !notEmpty(r.labelKey())) {
+            return false;
+        }
+        if (r instanceof ConfigRow t) {
+            return t.read() != null && t.write() != null
+                    && (t.param() == null || notEmpty(t.param().name()) && t.param().value() != null);
+        }
+        if (r instanceof ConfigNumberRow n) {
+            boolean offered = n.min() >= 0 && n.max() <= 100 || n.min() >= 1 && n.max() <= 1_000_000;
+            return offered && n.min() <= n.max() && n.read() != null && n.write() != null;
+        }
+        if (r instanceof ConfigChoiceRow c) {
+            return c.read() != null && c.write() != null && c.values() != null && !c.values().isEmpty()
+                    && c.values().stream().allMatch(Extensions::notEmpty)
+                    && c.values().stream().distinct().count() == c.values().size();
+        }
+        return false;
     }
 
     private static boolean notEmpty(String s) {
@@ -170,8 +186,8 @@ final class Extensions {
         return ConfigPage.BUILT_IN_KEYS.contains(key) || ModRecipes.ITEMS.contains(key);
     }
 
-    static ConfigRow configRow(String key) {
-        for (ConfigRow r : configRows()) {
+    static ConfigEntry configEntry(String key) {
+        for (ConfigEntry r : configEntries()) {
             if (r.key().equals(key)) {
                 return r;
             }
@@ -191,6 +207,55 @@ final class Extensions {
     static boolean writeRow(ConfigRow r, boolean on) {
         try {
             r.write().accept(on);
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            fail(e, "writeRow");
+            return false;
+        }
+    }
+
+    /** The row's value within its bounds, the minimum when the reader fails. */
+    static int readNumber(ConfigNumberRow r) {
+        try {
+            return Math.max(r.min(), Math.min(r.max(), r.read().getAsInt()));
+        } catch (RuntimeException | LinkageError e) {
+            fail(e, "readRow");
+            return r.min();
+        }
+    }
+
+    /** Writes the value rounded and brought back within the row's bounds. False for a value that is not a number or a failed write. */
+    static boolean writeNumber(ConfigNumberRow r, double value) {
+        if (Double.isNaN(value)) {
+            return false;
+        }
+        try {
+            r.write().accept((int) Math.round(Math.max(r.min(), Math.min(r.max(), value))));
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            fail(e, "writeRow");
+            return false;
+        }
+    }
+
+    /** The selected value, the first one when the reader fails or gives an unlisted value. */
+    static String readChoice(ConfigChoiceRow r) {
+        try {
+            String value = r.read().get();
+            return value != null && r.values().contains(value) ? value : r.values().get(0);
+        } catch (RuntimeException | LinkageError e) {
+            fail(e, "readRow");
+            return r.values().get(0);
+        }
+    }
+
+    /** False for an unlisted value or a failed write. */
+    static boolean writeChoice(ConfigChoiceRow r, String value) {
+        try {
+            if (value == null || !r.values().contains(value)) {
+                return false;
+            }
+            r.write().accept(value);
             return true;
         } catch (RuntimeException | LinkageError e) {
             fail(e, "writeRow");

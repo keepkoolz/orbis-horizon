@@ -268,10 +268,10 @@ final class GenerationListener {
             // the signs of the houses of a built settlement wait for the chunks of their cells, whatever the setting
             SaleSigns.onChunk(ev.getWorld(), ev.getChunk().getX(), ev.getChunk().getZ());
             LodgingPass.onChunk(ev.getWorld(), ev.getChunk().getX(), ev.getChunk().getZ());
-            if (!WorldgenSettings.enabled()) {
+            World world = ev.getWorld();
+            if (!WorldgenSettings.generatesIn(world.getName())) {
                 return;
             }
-            World world = ev.getWorld();
             TerrainProbe probe = probeOf(world);
             if (probe == null) {
                 return;
@@ -505,7 +505,7 @@ final class GenerationListener {
         WorldgenApi.setPilotHiringInTaverns(WorldgenSettings.villages());
         SettlementResidents.declareBuilt(world);
         try {
-            if (!WorldgenSettings.enabled()) {
+            if (!WorldgenSettings.generatesIn(world.getName())) {
                 return;
             }
             if (probeOf(world) == null) {
@@ -1049,7 +1049,7 @@ final class GenerationListener {
                     vreg.settlements(name, true), reg.allSites(name, StationKinds.AIR), vreg.hasCabin(name, cellX, cellZ));
             VillagePlanning.Outcome outcome = VillagePlanning.planCell(seed, cellX, cellZ, probe, VillageAssets.current(),
                     existing(name, StationKinds.AIR, false), vreg.positions(name, false), WorldgenSettings.villages(), knownOldChunks(world),
-                    existing(name, StationKinds.BOAT, false), vreg.settlements(name, false), cabins);
+                    existing(name, StationKinds.BOAT, false), vreg.settlements(name, false), cabins, WorldgenSettings.villageChance());
             if (outcome.kind() != null) {
                 int[] at = outcome.sites().get(0);
                 GeneratedVillages.Entry v = vreg.add(name, cellX, cellZ, seed, outcome.kind(), outcome.sites(), outcome.plan(),
@@ -1173,6 +1173,9 @@ final class GenerationListener {
             }
             for (World world : Universe.get().getWorlds().values()) {
                 try {
+                    if (!WorldgenSettings.generatesIn(world.getName())) {
+                        continue;
+                    }
                     TerrainProbe probe = probeOf(world);
                     if (probe != null) {
                         world.execute(() -> queueAround(world, probe));
@@ -1490,7 +1493,7 @@ final class GenerationListener {
             }
             for (World world : Universe.get().getWorlds().values()) {
                 try {
-                    if (probeOf(world) != null) {
+                    if (WorldgenSettings.generatesIn(world.getName()) && probeOf(world) != null) {
                         world.execute(() -> reviveWorld(world));
                     }
                 } catch (RuntimeException | LinkageError e) {
@@ -1507,7 +1510,7 @@ final class GenerationListener {
     /** World thread: takes up the abandoned entries of the world (see {@link #reviveEntries}) and decides on them. */
     private static void reviveWorld(World world) {
         try {
-            if (!WorldgenSettings.enabled() || !WorldgenSettings.oldTerrain()) {
+            if (!WorldgenSettings.generatesIn(world.getName()) || !WorldgenSettings.oldTerrain()) {
                 return;
             }
             String name = world.getName();

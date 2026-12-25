@@ -1,0 +1,7 @@
+$C = "../Common.ui";
+
+$C.@TextButton #TabButton {
+  @Text = "";
+  Anchor: (Width: 150, Height: 32, Right: 4);
+  Padding: (Horizontal: 16);
+}

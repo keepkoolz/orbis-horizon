@@ -1,0 +1,6 @@
+$C = "../Common.ui";
+
+$C.@SmallSecondaryTextButton #TabButton {
+  @Text = "";
+  Anchor: (Width: 150, Height: 32, Right: 4);
+}

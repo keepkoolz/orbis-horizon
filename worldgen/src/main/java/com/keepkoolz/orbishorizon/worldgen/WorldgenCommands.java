@@ -97,7 +97,7 @@ final class WorldgenCommands {
     }
 
     private static void teleportToPlanned(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, World world, Target target) {
-        if (!WorldgenSettings.enabled()) {
+        if (!WorldgenSettings.generatesIn(world.getName())) {
             ctx.sendMessage(WorldgenTexts.t("transit.cmd.plannedWorldgenOff"));
             return;
         }
@@ -301,7 +301,7 @@ final class WorldgenCommands {
     private static void force(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world,
                               GenerationListener.Forcing what) {
         try {
-            if (!WorldgenSettings.enabled()) {
+            if (!WorldgenSettings.generatesIn(world.getName())) {
                 ctx.sendMessage(WorldgenTexts.t("transit.cmd.forceWorldgenOff"));
                 return;
             }
@@ -329,7 +329,8 @@ final class WorldgenCommands {
         Worldgen() {
             super("worldgen", WorldgenTexts.cmd("station.worldgen.desc"));
             setPermissionGroups(HytalePermissionsProvider.GROUP_ADMIN);
-            addUsageVariant(new OldTerrain());
+            addUsageVariant(new Topic());
+            addUsageVariant(new WorldList());
         }
 
         @Override
@@ -348,26 +349,44 @@ final class WorldgenCommands {
         }
     }
 
-    /** /orbishorizon station worldgen oldterrain on|off|show: lets the generated stations also be built on terrain explored before. */
-    static final class OldTerrain extends AbstractPlayerCommand {
-        private final RequiredArg<String> topic = withRequiredArg("topic", WorldgenTexts.cmd("station.worldgen.oldterrain.topic"), ArgTypes.STRING);
-        private final RequiredArg<String> mode = withRequiredArg("mode", WorldgenTexts.cmd("station.worldgen.mode"), ArgTypes.STRING);
+    /** The chance the argument of worldgen villages names (0 to 100), or null. */
+    static Integer chanceOf(String arg) {
+        try {
+            int chance = Integer.parseInt(arg.trim());
+            return chance >= 0 && chance <= 100 ? chance : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
 
-        OldTerrain() {
-            super(WorldgenTexts.cmd("station.worldgen.oldterrain.desc"));
+    /**
+     * The two-argument forms of /orbishorizon station worldgen: oldterrain on|off|show (generation on terrain explored before),
+     * villages 0-100|show (chance of a village or hamlet) and worlds all|only|except|show (world mode).
+     */
+    static final class Topic extends AbstractPlayerCommand {
+        private final RequiredArg<String> topic = withRequiredArg("topic", WorldgenTexts.cmd("station.worldgen.topic.name"), ArgTypes.STRING);
+        private final RequiredArg<String> value = withRequiredArg("value", WorldgenTexts.cmd("station.worldgen.topic.value"), ArgTypes.STRING);
+
+        Topic() {
+            super(WorldgenTexts.cmd("station.worldgen.topic.desc"));
             setPermissionGroups(HytalePermissionsProvider.GROUP_ADMIN);
         }
 
         @Override
         protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
-            if (!topic.get(ctx).trim().equalsIgnoreCase("oldterrain")) {
-                ctx.sendMessage(WorldgenTexts.t("transit.worldgen.oldTerrain.usage"));
-                return;
+            String v = value.get(ctx).trim().toLowerCase(java.util.Locale.ROOT);
+            switch (topic.get(ctx).trim().toLowerCase(java.util.Locale.ROOT)) {
+                case "oldterrain" -> oldTerrain(ctx, v);
+                case "villages" -> villages(ctx, v);
+                case "worlds" -> worlds(ctx, v);
+                default -> ctx.sendMessage(WorldgenTexts.t("transit.worldgen.usage"));
             }
-            String m = mode.get(ctx).trim().toLowerCase(java.util.Locale.ROOT);
-            switch (m) {
+        }
+
+        private static void oldTerrain(CommandContext ctx, String v) {
+            switch (v) {
                 case "on", "off" -> {
-                    boolean on = m.equals("on");
+                    boolean on = v.equals("on");
                     WorldgenSettings.setOldTerrain(on);
                     ctx.sendMessage(WorldgenTexts.t(on ? "transit.worldgen.oldTerrain.on" : "transit.worldgen.oldTerrain.off"));
                 }
@@ -375,6 +394,63 @@ final class WorldgenCommands {
                         .param("state", WorldgenSettings.oldTerrain() ? "on" : "off"));
                 default -> ctx.sendMessage(WorldgenTexts.t("transit.worldgen.oldTerrain.usage"));
             }
+        }
+
+        private static void villages(CommandContext ctx, String v) {
+            if (v.equals("show")) {
+                ctx.sendMessage(WorldgenTexts.t("transit.worldgen.villages.show").param("chance", WorldgenSettings.villageChance()));
+                return;
+            }
+            Integer chance = chanceOf(v);
+            if (chance == null) {
+                ctx.sendMessage(WorldgenTexts.t("transit.worldgen.villages.usage"));
+                return;
+            }
+            WorldgenSettings.setVillageChance(chance);
+            ctx.sendMessage(WorldgenTexts.t("transit.worldgen.villages.set").param("chance", chance.intValue()));
+        }
+
+        private static void worlds(CommandContext ctx, String v) {
+            if (v.equals("show")) {
+                List<String> names = WorldgenSettings.worlds();
+                var shown = WorldgenTexts.t(names.isEmpty() ? "transit.worldgen.worlds.showEmpty" : "transit.worldgen.worlds.show")
+                        .param("mode", WorldgenSettings.worldMode());
+                ctx.sendMessage(names.isEmpty() ? shown : shown.param("worlds", String.join(", ", names)));
+                return;
+            }
+            String mode = WorldgenSettings.worldModeOf(v);
+            if (mode == null) {
+                ctx.sendMessage(WorldgenTexts.t("transit.worldgen.worlds.usage"));
+                return;
+            }
+            WorldgenSettings.setWorldMode(mode);
+            ctx.sendMessage(WorldgenTexts.t("transit.worldgen.worlds.mode." + mode));
+        }
+    }
+
+    /** /orbishorizon station worldgen worlds add|remove [world]: edits the world list of the world mode. */
+    static final class WorldList extends AbstractPlayerCommand {
+        private final RequiredArg<String> topic = withRequiredArg("topic", WorldgenTexts.cmd("station.worldgen.worlds.topic"), ArgTypes.STRING);
+        private final RequiredArg<String> action = withRequiredArg("action", WorldgenTexts.cmd("station.worldgen.worlds.action"), ArgTypes.STRING);
+        private final RequiredArg<String> name = withRequiredArg("world", WorldgenTexts.cmd("station.worldgen.worlds.world"), ArgTypes.STRING);
+
+        WorldList() {
+            super(WorldgenTexts.cmd("station.worldgen.worlds.desc"));
+            setPermissionGroups(HytalePermissionsProvider.GROUP_ADMIN);
+        }
+
+        @Override
+        protected void execute(CommandContext ctx, Store<EntityStore> store, Ref<EntityStore> ref, PlayerRef player, World world) {
+            String a = action.get(ctx).trim().toLowerCase(java.util.Locale.ROOT);
+            if (!topic.get(ctx).trim().equalsIgnoreCase("worlds") || !a.equals("add") && !a.equals("remove")) {
+                ctx.sendMessage(WorldgenTexts.t("transit.worldgen.worlds.usage"));
+                return;
+            }
+            String listed = name.get(ctx).trim();
+            String key = a.equals("add")
+                    ? (WorldgenSettings.addWorld(listed) ? "added" : "alreadyListed")
+                    : (WorldgenSettings.removeWorld(listed) ? "removed" : "notListed");
+            ctx.sendMessage(WorldgenTexts.t("transit.worldgen.worlds." + key).param("world", listed));
         }
     }
 }

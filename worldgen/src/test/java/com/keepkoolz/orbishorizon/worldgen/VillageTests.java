@@ -4265,6 +4265,31 @@ public class VillageTests {
         check(o.kind() != null && o.plan() != null && !o.sites().isEmpty() && o.station() == null, "plains: village or hamlet");
     }
 
+    static void settlesCellFollowsTheChance() {
+        int half = 0;
+        for (int cx = -25; cx < 25; cx++) {
+            for (int cz = -10; cz < 10; cz++) {
+                check(!VillagePlanning.settlesCell(7L, cx, cz, 0), "0 never");
+                check(!VillagePlanning.settlesCell(7L, cx, cz, -5), "below 0 never");
+                check(VillagePlanning.settlesCell(7L, cx, cz, 100), "100 always");
+                check(VillagePlanning.settlesCell(7L, cx, cz, 150), "above 100 always");
+                eq(VillagePlanning.settlesCell(7L, cx, cz, 50), VillagePlanning.settlesCell(7L, cx, cz, 50));
+                check(!VillagePlanning.settlesCell(7L, cx, cz, 25) || VillagePlanning.settlesCell(7L, cx, cz, 60), "raising the chance only adds");
+                if (VillagePlanning.settlesCell(7L, cx, cz, 50)) half++;
+            }
+        }
+        check(half >= 350 && half <= 650, "share at 50: " + half + " of 1000");
+    }
+
+    static void villageChanceZeroGivesStationAndCabin() throws Exception {
+        var probe = biomeProbe(x -> "Plains_Shire", (x, z) -> 120);
+        VillageAssets.Loaded assets = testAssets();
+        VillagePlanning.Outcome full = VillagePlanning.planCell(1L, 0, 0, probe, assets, List.of(), List.of(), true, (cx, cz) -> false, List.of(), List.of(), null, 100);
+        check(full.kind() != null, "100: village or hamlet");
+        VillagePlanning.Outcome none = VillagePlanning.planCell(1L, 0, 0, probe, assets, List.of(), List.of(), true, (cx, cz) -> false, List.of(), List.of(), null, 0);
+        check(none.kind() == null && none.station() != null, "0: lone station");
+    }
+
     static void villagesOffGivesStation() throws Exception {
         VillagePlanning.Outcome o = VillagePlanning.planCell(1L, 0, 0, biomeProbe(x -> "Plains_Shire", (x, z) -> 120), testAssets(), List.of(), List.of(), false);
         check(o.kind() == null && o.station() != null, "setting off");

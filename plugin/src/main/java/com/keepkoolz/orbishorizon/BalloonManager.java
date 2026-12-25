@@ -2370,7 +2370,7 @@ public final class BalloonManager {
     /** marker of the collision description when the contact is the height limit (not a block). */
     /**
      * Highest block row of a world (the game's ChunkUtil.HEIGHT is deprecated because of cubic sections, but a normal world keeps
-     * rows 0 to 319, see SectionReader.canHoldY; only the test generator CubicTestWorldGenProvider makes unbounded worlds).
+     * rows 0 to 319; only the test generator CubicTestWorldGenProvider makes cubic worlds, see ChunkStore.supportsCubicSections).
      */
     static final int WORLD_MAX_Y = 319;
     static final String HEIGHT_HIT = "build height limit";

@@ -221,6 +221,21 @@ final class VillagePlanning {
     }
 
     /**
+     * True when the cell tries a village or a hamlet, with chancePercent the share of cells that do. The draw of a cell does not
+     * depend on the chance, so raising the chance only adds settlements.
+     */
+    static boolean settlesCell(long seed, int cellX, int cellZ, int chancePercent) {
+        if (chancePercent >= 100) {
+            return true;
+        }
+        if (chancePercent <= 0) {
+            return false;
+        }
+        SplittableRandom rnd = new SplittableRandom(seed ^ (cellX * 0x9E3779B97F4A7C15L) ^ (cellZ * 0xC2B2AE3D27D4EB4FL) ^ 0x5E771E5 ^ 0x4C9B);
+        return rnd.nextInt(100) < chancePercent;
+    }
+
+    /**
      * Same as the eleven-argument planCell, and with cabins (null: no cabin is planned, as in the eleven-argument form). Villages and
      * hamlets keep their priority, and their layouts keep CABIN_CLEARANCE from the cabins. A cell without village or hamlet plans its lone
      * station first, keeping CABIN_CLEARANCE from the cabins when it can and without them otherwise (a cabin never takes the room of a
@@ -230,8 +245,18 @@ final class VillagePlanning {
     static Outcome planCell(long seed, int cellX, int cellZ, TerrainProbe t, VillageAssets.Loaded assets, List<int[]> existingAir,
                             List<int[]> existingVillages, boolean villagesOn, ChunkKnowledge known, List<int[]> existingBoat,
                             List<StationClearance.Settlement> settlements, CabinContext cabins) {
+        return planCell(seed, cellX, cellZ, t, assets, existingAir, existingVillages, villagesOn, known, existingBoat, settlements, cabins, 100);
+    }
+
+    /**
+     * Same as the twelve-argument planCell, and with villageChance: a cell that does not settle (see {@link #settlesCell}) tries no
+     * village or hamlet and goes on with its station and cabin.
+     */
+    static Outcome planCell(long seed, int cellX, int cellZ, TerrainProbe t, VillageAssets.Loaded assets, List<int[]> existingAir,
+                            List<int[]> existingVillages, boolean villagesOn, ChunkKnowledge known, List<int[]> existingBoat,
+                            List<StationClearance.Settlement> settlements, CabinContext cabins, int villageChance) {
         List<int[]> cabinSpots = cabins == null ? List.of() : cabins.cabins();
-        if (villagesOn && assets.usable()) {
+        if (villagesOn && assets.usable() && settlesCell(seed, cellX, cellZ, villageChance)) {
             boolean drawn = drawsVillage(seed, cellX, cellZ);
             List<StationClearance.Station> stations = StationClearance.of(existingAir, existingBoat);
             if (drawn) {

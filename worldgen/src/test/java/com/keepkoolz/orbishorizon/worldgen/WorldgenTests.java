@@ -1,6 +1,9 @@
 package com.keepkoolz.orbishorizon.worldgen;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
+import com.keepkoolz.orbishorizon.api.ConfigChoiceRow;
+import com.keepkoolz.orbishorizon.api.ConfigEntry;
+import com.keepkoolz.orbishorizon.api.ConfigNumberRow;
 import com.keepkoolz.orbishorizon.api.ConfigRow;
 import com.keepkoolz.orbishorizon.api.OrbisHorizonApi;
 import com.keepkoolz.orbishorizon.api.StationInfo;
@@ -132,6 +135,8 @@ public class WorldgenTests {
         run("berthWaterBetter", WorldgenTests::berthWaterBetter);
         runQuiet("worldgenSettingsFromLegacy", WorldgenTests::worldgenSettingsFromLegacy);
         runQuiet("worldgenSettingsBadFile", WorldgenTests::worldgenSettingsBadFile);
+        runQuiet("worldgenSettingsRarityAndWorlds", WorldgenTests::worldgenSettingsRarityAndWorlds);
+        run("worldFilterModes", WorldgenTests::worldFilterModes);
         runQuiet("migrationCopiesAndRenames", WorldgenTests::migrationCopiesAndRenames);
         runQuiet("migrationRetryAfterFailure", WorldgenTests::migrationRetryAfterFailure);
         runQuiet("migrationNeverOverwrites", WorldgenTests::migrationNeverOverwrites);
@@ -350,6 +355,8 @@ public class WorldgenTests {
         run("villagesSettingDefaultsOn", VillageTests::villagesSettingDefaultsOn);
         run("villagesSettingAbsentKeyReadsOn", VillageTests::villagesSettingAbsentKeyReadsOn);
         run("cellTriesVillageThenStation", VillageTests::cellTriesVillageThenStation);
+        run("settlesCellFollowsTheChance", VillageTests::settlesCellFollowsTheChance);
+        run("villageChanceZeroGivesStationAndCabin", VillageTests::villageChanceZeroGivesStationAndCabin);
         run("villagesOffGivesStation", VillageTests::villagesOffGivesStation);
         run("cellWithoutCatalogTypesGivesStation", VillageTests::cellWithoutCatalogTypesGivesStation);
         run("cellDrawsVillageTwoOutOfThree", VillageTests::cellDrawsVillageTwoOutOfThree);
@@ -551,7 +558,7 @@ public class WorldgenTests {
     static void worldgenLangKeysComplete() throws Exception {
         Set<String> en = langKeys(Path.of("worldgen/Server/Languages/en-US/server.lang"));
         Set<String> fr = langKeys(Path.of("worldgen/Server/Languages/fr-FR/server.lang"));
-        eq(161, en.size());
+        eq(185, en.size());
         check(en.contains("orbis_horizon.chat." + WorldgenCommands.stateKey("village") + "abandoned"), "masculine state key exists");
         check(en.contains("orbis_horizon.chat." + WorldgenCommands.stateKey("boat") + "abandoned"), "feminine state key exists");
         eq(en, fr);
@@ -1662,6 +1669,77 @@ public class WorldgenTests {
         }
     }
 
+    static void worldgenSettingsRarityAndWorlds() throws Exception {
+        Path dir = Files.createTempDirectory("wg-worlds");
+        Path file = dir.resolve("worldgen-settings.json");
+        try {
+            WorldgenSettings.load(dir, dir);
+            eq(100, WorldgenSettings.villageChance());
+            eq("all", WorldgenSettings.worldMode());
+            eq(List.of(), WorldgenSettings.worlds());
+            check(WorldgenSettings.generatesIn("default"), "every world by default");
+
+            WorldgenSettings.setVillageChance(35);
+            WorldgenSettings.setWorldMode("only");
+            check(!WorldgenSettings.generatesIn("default"), "empty list, only: nowhere");
+            eq(true, WorldgenSettings.addWorld("  Survival "));
+            eq(false, WorldgenSettings.addWorld("survival"));
+            eq(false, WorldgenSettings.addWorld("  "));
+            eq(true, WorldgenSettings.addWorld("arena"));
+            WorldgenSettings.load(dir, dir);
+            eq(35, WorldgenSettings.villageChance());
+            eq("only", WorldgenSettings.worldMode());
+            eq(List.of("Survival", "arena"), WorldgenSettings.worlds());
+            check(WorldgenSettings.generatesIn("SURVIVAL") && !WorldgenSettings.generatesIn("default"), "only the listed worlds");
+            eq(true, WorldgenSettings.removeWorld("ARENA"));
+            eq(false, WorldgenSettings.removeWorld("arena"));
+            eq(List.of("Survival"), WorldgenSettings.worlds());
+            WorldgenSettings.setEnabled(false);
+            check(!WorldgenSettings.generatesIn("Survival"), "switched off wins over the list");
+            WorldgenSettings.setEnabled(true);
+
+            WorldgenSettings.setVillageChance(250);
+            eq(100, WorldgenSettings.villageChance());
+            WorldgenSettings.setVillageChance(-3);
+            eq(0, WorldgenSettings.villageChance());
+
+            Files.writeString(file, "{\"worldgenVillageChance\": 400, \"worldgenWorldMode\": \"sometimes\", \"worldgenWorlds\": [\" a \", \"A\", 3, \"\"]}");
+            WorldgenSettings.load(dir, dir);
+            eq(100, WorldgenSettings.villageChance());
+            eq("all", WorldgenSettings.worldMode());
+            eq(List.of("a"), WorldgenSettings.worlds());
+
+            Files.writeString(file, "{\"worldgenEnabled\": false, \"worldgenVillageChance\": \"many\", \"worldgenWorlds\": \"a\"}");
+            WorldgenSettings.load(dir, dir);
+            eq(false, WorldgenSettings.enabled());
+            eq(100, WorldgenSettings.villageChance());
+            eq(List.of(), WorldgenSettings.worlds());
+
+            Files.writeString(file, "{\"worldgenVillageChance\": -20}");
+            WorldgenSettings.load(dir, dir);
+            eq(0, WorldgenSettings.villageChance());
+        } finally {
+            Path reset = Files.createTempDirectory("wg-reset");
+            WorldgenSettings.load(reset, dir);
+            deleteAll(reset);
+            deleteAll(dir);
+        }
+    }
+
+    static void worldFilterModes() {
+        List<String> names = List.of("Survival");
+        eq(true, WorldgenSettings.passes("all", names, "other"));
+        eq(true, WorldgenSettings.passes("only", names, "survival"));
+        eq(false, WorldgenSettings.passes("only", names, "other"));
+        eq(false, WorldgenSettings.passes("except", names, "SURVIVAL"));
+        eq(true, WorldgenSettings.passes("except", names, "other"));
+        eq(false, WorldgenSettings.passes("only", List.of(), "other"));
+        eq(true, WorldgenSettings.passes("except", List.of(), "other"));
+        eq(Integer.valueOf(0), WorldgenCommands.chanceOf("0"));
+        eq(Integer.valueOf(100), WorldgenCommands.chanceOf(" 100 "));
+        check(WorldgenCommands.chanceOf("101") == null && WorldgenCommands.chanceOf("-1") == null && WorldgenCommands.chanceOf("lots") == null, "rejected");
+    }
+
     static void migrationCopiesAndRenames() throws Exception {
         TestSupport.installApi();
         Path legacy = Files.createTempDirectory("mig-legacy");
@@ -2059,12 +2137,15 @@ public class WorldgenTests {
         Path dir = Files.createTempDirectory("worldgen-rows");
         try {
             WorldgenSettings.load(dir, dir);
-            List<com.keepkoolz.orbishorizon.api.ConfigRow> rows = new WorldgenExtension().configRows();
-            eq(3, rows.size());
+            List<ConfigEntry> entries = new WorldgenExtension().configEntries();
+            eq(5, entries.size());
+            eq("worldgenVillageChance", entries.get(3).key());
+            eq("worldgenWorldMode", entries.get(4).key());
+            List<ConfigRow> rows = entries.subList(0, 3).stream().map(ConfigRow.class::cast).toList();
             eq("worldgen", rows.get(0).key());
             eq("worldgenOldTerrain", rows.get(1).key());
             eq("worldgenVillages", rows.get(2).key());
-            for (com.keepkoolz.orbishorizon.api.ConfigRow r : rows) {
+            for (ConfigEntry r : entries) {
                 eq("server.orbis_horizon.ui.config.section.world", r.sectionKey());
             }
             eq("server.orbis_horizon.ui.config.worldgen", rows.get(0).labelKey());
@@ -2081,7 +2162,43 @@ public class WorldgenTests {
             eq(WorldgenSettings.villages(), rows.get(2).read().getAsBoolean());
             rows.get(2).write().accept(false);
             eq(false, WorldgenSettings.villages());
+
+            ConfigNumberRow chance = (ConfigNumberRow) entries.get(3);
+            eq(0, chance.min());
+            eq(100, chance.max());
+            chance.write().accept(30);
+            eq(30, chance.read().getAsInt());
+            eq(30, WorldgenSettings.villageChance());
+
+            ConfigChoiceRow mode = (ConfigChoiceRow) entries.get(4);
+            eq(List.of("all", "only", "except"), mode.values());
+            eq("all", mode.read().get());
+            WorldgenSettings.addWorld("Zeta");
+            WorldgenSettings.addWorld("DEFAULT");
+            eq(5, WorldgenExtension.entries(List.of("default")).size());
+
+            for (String m : List.of("only", "except")) {
+                mode.write().accept(m);
+                List<ConfigEntry> with = WorldgenExtension.entries(List.of("default", "arena"));
+                eq(List.of("worldgenWorld:arena", "worldgenWorld:default", "worldgenWorld:Zeta"),
+                        with.subList(5, with.size()).stream().map(ConfigEntry::key).toList());
+                ConfigRow arena = (ConfigRow) with.get(5);
+                eq("server.orbis_horizon.ui.config.worldgenWorld", arena.labelKey());
+                eq(new ConfigRow.LabelParam("world", "arena"), arena.param());
+                eq(m.equals("except"), arena.read().getAsBoolean());
+                arena.write().accept(true);
+                eq(true, arena.read().getAsBoolean());
+                eq(m.equals("only"), WorldgenSettings.worlds().contains("arena"));
+                arena.write().accept(false);
+                eq(false, arena.read().getAsBoolean());
+                eq(m.equals("except"), WorldgenSettings.worlds().contains("arena"));
+                WorldgenSettings.removeWorld("arena");
+            }
         } finally {
+            WorldgenSettings.setVillageChance(100);
+            WorldgenSettings.setWorldMode("all");
+            WorldgenSettings.removeWorld("Zeta");
+            WorldgenSettings.removeWorld("DEFAULT");
             WorldgenSettings.setVillages(true);
             WorldgenSettings.setEnabled(true);
             deleteAll(dir);

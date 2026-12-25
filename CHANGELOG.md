@@ -1,5 +1,30 @@
 # Changelog
 
+## v2.7.0
+
+Server administrators decide how crowded the world gets. Villages and hamlets can be made rarer, Orbis Horizon Worldgen can be kept out of the worlds you choose, and the configuration window sorts its settings into tabs.
+
+### Rarer villages (Orbis Horizon Worldgen)
+
+- A new setting gives the chance, from 0 to 100, that an area of land receives a village or a hamlet. At 100 the world is settled as before. Lower it and more areas keep only their balloon station.
+- The setting applies to land nobody has travelled yet. Villages that already stand, or that are already planned around the players, stay where they are.
+- Villages raised by a temple portal, trapper cabins and witch houses appear whatever the chance.
+
+### Worlds of your choice (Orbis Horizon Worldgen)
+
+- The add-on builds in every world, only in the worlds you tick, or in every world but the ones you untick.
+- In a world left out, nothing new is planned or built. What already stands there stays and keeps working.
+
+### A configuration window with tabs
+
+- `/orbishorizon config` opens on four tabs: recipes, world (with the add-on), gameplay and server. A line separates the sections of a tab.
+- The search box looks through every tab at once.
+- The world tab holds the two new settings. Administrators who prefer the chat can use `/orbishorizon station worldgen villages` and `/orbishorizon station worldgen worlds`, described in the wiki.
+
+### Before you update
+
+- Replace both files, Orbis Horizon and Orbis Horizon Worldgen, with those of this version. Each one only works with the other of the same version.
+
 ## v2.6.0
 
 Orbis Horizon moves to Hytale 0.8. Along the way, the complete balloon station becomes a real stone building, your explorer's map learns the villages you have visited, and pilots stand at their post in flight.

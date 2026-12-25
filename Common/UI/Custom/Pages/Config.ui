@@ -15,6 +15,11 @@ $C.@Container {
   #Content {
     LayoutMode: Top;
 
+    Group #Tabs {
+      LayoutMode: Left;
+      Anchor: (Height: 32, Bottom: 10);
+    }
+
     Group #List {
       FlexWeight: 1;
       LayoutMode: TopScrolling;

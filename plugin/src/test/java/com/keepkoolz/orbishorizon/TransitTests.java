@@ -3,6 +3,9 @@ package com.keepkoolz.orbishorizon;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.command.system.AbstractCommand;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.keepkoolz.orbishorizon.api.ConfigChoiceRow;
+import com.keepkoolz.orbishorizon.api.ConfigEntry;
+import com.keepkoolz.orbishorizon.api.ConfigNumberRow;
 import com.keepkoolz.orbishorizon.api.ConfigRow;
 import com.keepkoolz.orbishorizon.api.Extension;
 import com.keepkoolz.orbishorizon.api.OrbisHorizonApi;
@@ -1702,6 +1705,8 @@ public class TransitTests {
         runQuiet("extensionsHooksNeverThrow", TransitTests::extensionsHooksNeverThrow);
         runQuiet("extensionRegisterTwice", TransitTests::extensionRegisterTwice);
         runQuiet("extensionRowsSanitized", TransitTests::extensionRowsSanitized);
+        runQuiet("extensionNumberAndChoiceRows", TransitTests::extensionNumberAndChoiceRows);
+        runQuiet("configTabsAndSearch", TransitTests::configTabsAndSearch);
         runQuiet("extensionDeliversStartedWorldsOnce", TransitTests::extensionDeliversStartedWorldsOnce);
         runQuiet("extensionDeliveryClaimedOnce", TransitTests::extensionDeliveryClaimedOnce);
         runQuiet("extensionSubCommandsNullsDropped", TransitTests::extensionSubCommandsNullsDropped);
@@ -5178,6 +5183,7 @@ public class TransitTests {
         int stops;
         int removed;
         List<ConfigRow> rows = List.of();
+        List<ConfigEntry> entries;
         List<AbstractCommand> commands = List.of();
 
         TestExtension(boolean throwing) {
@@ -5214,6 +5220,11 @@ public class TransitTests {
         }
 
         @Override
+        public List<ConfigEntry> configEntries() {
+            return entries != null ? entries : Extension.super.configEntries();
+        }
+
+        @Override
         public List<AbstractCommand> stationSubCommands() {
             if (throwing) throw new IllegalStateException("commands");
             return commands;
@@ -5232,7 +5243,7 @@ public class TransitTests {
         Extensions.worldStart(null);
         Extensions.worldStop(null);
         Extensions.stationRemoved(null, s);
-        eq(List.of(), Extensions.configRows());
+        eq(List.of(), Extensions.configEntries());
         eq(List.of(), Extensions.stationSubCommands());
         TestExtension bad = new TestExtension(true);
         check(OrbisHorizonApi.get().register(bad), "registered");
@@ -5240,7 +5251,7 @@ public class TransitTests {
         Extensions.worldStart(null);
         Extensions.worldStop(null);
         Extensions.stationRemoved(null, s);
-        eq(List.of(), Extensions.configRows());
+        eq(List.of(), Extensions.configEntries());
         eq(List.of(), Extensions.stationSubCommands());
         eq(1, bad.starts);
         eq(1, bad.stops);
@@ -5274,9 +5285,9 @@ public class TransitTests {
                 new ConfigRow("x", "s", "l2", () -> false, v -> { }),
                 null);
         OrbisHorizonApi.get().register(e);
-        eq(List.of(good), Extensions.configRows());
-        check(Extensions.configRow("x") == good, "row by key");
-        eq(null, Extensions.configRow("markerSharing"));
+        eq(List.of(good), Extensions.configEntries());
+        check(Extensions.configEntry("x") == good, "row by key");
+        eq(null, Extensions.configEntry("markerSharing"));
         check(Extensions.readRow(good), "read");
         check(!Extensions.readRow(new ConfigRow("y", "s", "l", () -> { throw new IllegalStateException(); }, v -> { })),
                 "read throws");
@@ -5284,6 +5295,72 @@ public class TransitTests {
                 "write throws");
         check(Extensions.writeRow(good, true), "write ok");
         check(written[0], "written value");
+    }
+
+    private static void extensionNumberAndChoiceRows() throws Exception {
+        TestSupport.installApi();
+        Extensions.reset();
+        TestExtension e = new TestExtension(false);
+        int[] number = {250};
+        String[] choice = {"b"};
+        ConfigNumberRow n = new ConfigNumberRow("n", "s", "l", 0, 100, () -> number[0], v -> number[0] = v);
+        ConfigChoiceRow c = new ConfigChoiceRow("c", "s", "l", List.of("a", "b"), () -> choice[0], v -> choice[0] = v);
+        ConfigRow t = new ConfigRow("t", "s", "l", () -> true, v -> { }, new ConfigRow.LabelParam("world", "w"));
+        e.entries = Arrays.asList(n, c, t, null,
+                new ConfigNumberRow("markerSharing", "s", "l", 0, 100, () -> 0, v -> { }),
+                new ConfigNumberRow("bounds", "s", "l", 5, 4, () -> 0, v -> { }),
+                new ConfigNumberRow("wide", "s", "l", 0, 500, () -> 0, v -> { }),
+                new ConfigNumberRow("reader", "s", "l", 0, 100, null, v -> { }),
+                new ConfigChoiceRow("empty", "s", "l", List.of(), () -> "a", v -> { }),
+                new ConfigChoiceRow("twice", "s", "l", List.of("a", "a"), () -> "a", v -> { }),
+                new ConfigChoiceRow("n", "s", "l", List.of("a"), () -> "a", v -> { }),
+                new ConfigRow("param", "s", "l", () -> true, v -> { }, new ConfigRow.LabelParam("world", null)));
+        OrbisHorizonApi.get().register(e);
+        eq(List.of(n, c, t), Extensions.configEntries());
+        eq(100, Extensions.readNumber(n));
+        check(Extensions.writeNumber(n, -3), "written");
+        eq(0, number[0]);
+        check(Extensions.writeNumber(n, 101), "written");
+        eq(100, number[0]);
+        check(Extensions.writeNumber(n, 29.6), "written");
+        eq(30, number[0]);
+        check(!Extensions.writeNumber(n, Double.NaN), "not a number");
+        eq(30, number[0]);
+        eq("b", Extensions.readChoice(c));
+        check(!Extensions.writeChoice(c, "z"), "unlisted value");
+        eq("b", choice[0]);
+        check(Extensions.writeChoice(c, "a"), "written");
+        eq("a", choice[0]);
+        choice[0] = "z";
+        eq("a", Extensions.readChoice(c));
+        ConfigNumberRow badNumber = new ConfigNumberRow("y", "s", "l", 7, 9, () -> { throw new IllegalStateException(); },
+                v -> { throw new IllegalStateException(); });
+        ConfigChoiceRow badChoice = new ConfigChoiceRow("y", "s", "l", List.of("a", "b"), () -> { throw new IllegalStateException(); },
+                v -> { throw new IllegalStateException(); });
+        eq(7, Extensions.readNumber(badNumber));
+        check(!Extensions.writeNumber(badNumber, 8), "number write throws");
+        eq("a", Extensions.readChoice(badChoice));
+        check(!Extensions.writeChoice(badChoice, "b"), "choice write throws");
+    }
+
+    private static void configTabsAndSearch() throws Exception {
+        ConfigLayout.Section<String> recipes = new ConfigLayout.Section<>(ConfigLayout.Tab.RECIPES, "recipes",
+                List.of(new ConfigLayout.Item<>("tent", List.of("Grande tente", "Tent"))));
+        ConfigLayout.Section<String> world = new ConfigLayout.Section<>(ConfigLayout.Tab.WORLD, "world", List.of());
+        ConfigLayout.Section<String> map = new ConfigLayout.Section<>(ConfigLayout.Tab.GAMEPLAY, "map",
+                List.of(new ConfigLayout.Item<>("sharing", List.of("Partage", "markerSharing"))));
+        ConfigLayout.Section<String> server = new ConfigLayout.Section<>(ConfigLayout.Tab.SERVER, "server",
+                List.of(new ConfigLayout.Item<>("logs", List.of("Journaux", "consoleLogLevel"))));
+        List<ConfigLayout.Section<String>> all = List.of(server, recipes, world, map);
+        List<ConfigLayout.Tab> tabs = ConfigLayout.tabs(all);
+        eq(List.of(ConfigLayout.Tab.RECIPES, ConfigLayout.Tab.GAMEPLAY, ConfigLayout.Tab.SERVER), tabs);
+        eq(ConfigLayout.Tab.SERVER, ConfigLayout.active(tabs, ConfigLayout.Tab.SERVER));
+        eq(ConfigLayout.Tab.RECIPES, ConfigLayout.active(tabs, ConfigLayout.Tab.WORLD));
+        eq(null, ConfigLayout.active(List.of(), ConfigLayout.Tab.WORLD));
+        eq(List.of(map), ConfigLayout.listed(all, ConfigLayout.Tab.GAMEPLAY, " "));
+        eq(List.of(recipes, map, server), ConfigLayout.listed(all, ConfigLayout.Tab.GAMEPLAY, "E"));
+        eq(List.of(map), ConfigLayout.listed(all, ConfigLayout.Tab.RECIPES, "marker"));
+        eq(List.of(), ConfigLayout.listed(all, ConfigLayout.Tab.RECIPES, "dirigeable"));
     }
 
     private static void extensionDeliversStartedWorldsOnce() throws Exception {

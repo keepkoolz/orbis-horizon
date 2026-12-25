@@ -3,6 +3,7 @@ package com.keepkoolz.orbishorizon.api;
 import com.hypixel.hytale.server.core.command.system.AbstractCommand;
 import com.hypixel.hytale.server.core.universe.world.World;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** What an extension gives Orbis Horizon. Orbis Horizon calls every method inside a try/catch. */
@@ -22,9 +23,15 @@ public interface Extension {
     default void onStationRemovedByOperator(World world, StationInfo station) {
     }
 
-    /** Rows added to the configuration page. */
+    /** Checkbox rows added to the configuration page. */
     default List<ConfigRow> configRows() {
         return List.of();
+    }
+
+    /** Every row added to the configuration page, of any kind, in page order. By default the rows of {@link #configRows()}. */
+    default List<ConfigEntry> configEntries() {
+        List<ConfigRow> rows = configRows();
+        return rows == null ? List.of() : new ArrayList<>(rows);
     }
 
     /** Sub-commands added under /orbishorizon station. */
